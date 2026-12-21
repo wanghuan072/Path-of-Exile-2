@@ -1,3 +1,4 @@
+import { dailyLimit } from "./plan";
 import { randomUUID } from "node:crypto";
 import { mkdirSync } from "node:fs";
 import { dirname, resolve } from "node:path";
@@ -55,7 +56,8 @@ function billingPool() {
     process.env.VERCEL !== "1" &&
     process.env.WAFFO_MODE === "test" &&
     process.env.WAFFO_LOCAL_ISOLATION === "1"
-  ) return undefined;
+  )
+    return undefined;
   return postgresPool();
 }
 
@@ -80,7 +82,116 @@ async function query<T>(sql: string, values: Parameter[] = []): Promise<T[]> {
     .all(...(values as SQLInputValue[])) as T[];
 }
 
-export const dailyLimit = 5;
+export { dailyLimit };
+
+// One shared row per model, including across serverless instances. Never log
+// prompts, provider response bodies, keys or account IDs in health records.
+const healthSchema = `CREATE TABLE IF NOT EXISTS ai_service_health (
+  model TEXT PRIMARY KEY, last_success BIGINT NOT NULL, last_failure BIGINT NOT NULL,
+  reason TEXT NOT NULL, failures INTEGER NOT NULL, blocked INTEGER NOT NULL,
+  failure_count BIGINT NOT NULL, last_reason TEXT NOT NULL
+)`;
+let healthReady: Promise<unknown> | undefined;
+function ensureHealth() {
+  return (healthReady ??= query(healthSchema).catch((error) => {
+    healthReady = undefined;
+    throw error;
+  }));
+}
+
+export type ServiceIssue = "quota" | "auth" | "rate" | "timeout" | "generation";
+const streakMs = 5 * 60_000;
+export async function recordChatOutcome(
+  model: string,
+  issue?: ServiceIssue,
+  now = Date.now(),
+  startedAt = now,
+) {
+  try {
+    await ensureHealth();
+    const hard = issue === "quota" || issue === "auth";
+    const [state] = await query<{ blocked: number; failures: number }>(
+      `
+      INSERT INTO ai_service_health
+        (model,last_success,last_failure,reason,failures,blocked,failure_count,last_reason)
+      VALUES (?,?,?,?,?,?,?,?)
+      ON CONFLICT (model) DO UPDATE SET
+        last_success = CASE WHEN excluded.failures=0 THEN excluded.last_success ELSE ai_service_health.last_success END,
+        last_failure = CASE WHEN excluded.failures=1 THEN excluded.last_failure ELSE ai_service_health.last_failure END,
+        last_reason = CASE WHEN excluded.failures=1 THEN excluded.reason ELSE ai_service_health.last_reason END,
+        reason = CASE WHEN excluded.failures=0 THEN ''
+          WHEN excluded.blocked=1 OR ai_service_health.blocked=0 THEN excluded.reason ELSE ai_service_health.reason END,
+        failures = CASE WHEN excluded.failures=0 THEN 0
+          WHEN ai_service_health.last_failure < ? THEN 1 ELSE ai_service_health.failures+1 END,
+        blocked = CASE WHEN excluded.failures=0 THEN 0
+          WHEN excluded.blocked=1 OR ai_service_health.blocked=1
+            OR (ai_service_health.last_failure >= ? AND ai_service_health.failures>=2) THEN 1 ELSE 0 END,
+        failure_count = ai_service_health.failure_count + excluded.failure_count
+      WHERE excluded.failures=1 OR ai_service_health.last_failure <= ?
+      RETURNING blocked, failures`,
+      [
+        model,
+        issue ? 0 : now,
+        issue ? now : 0,
+        issue ?? "",
+        Number(!!issue),
+        Number(hard),
+        Number(!!issue),
+        issue ?? "",
+        now - streakMs,
+        now - streakMs,
+        startedAt,
+      ],
+    );
+    if (issue)
+      console.warn("ai_chat_failure", {
+        model,
+        issue,
+        failures: state.failures,
+        paused: !!state.blocked,
+      });
+  } catch {
+    // Telemetry must never turn a delivered answer into a failed turn.
+    console.error("Could not persist AI service health.");
+  }
+}
+
+export async function chatHealth(model: string) {
+  await ensureHealth();
+  const [row] = await query<{
+    last_success: number | string;
+    last_failure: number | string;
+    reason: ServiceIssue | "";
+    failures: number;
+    blocked: number;
+    failure_count: number | string;
+    last_reason: ServiceIssue | "";
+  }>("SELECT * FROM ai_service_health WHERE model=?", [model]);
+  return row;
+}
+
+export async function canSellAI(
+  config: { chatEnabled: boolean; chatModel?: string },
+  environment: "test" | "prod",
+) {
+  if (environment === "test") return true;
+  if (!config.chatEnabled || !config.chatModel) return false;
+  try {
+    const health = await chatHealth(config.chatModel);
+    return !!health && !health.blocked && Number(health.last_success) > 0;
+  } catch {
+    console.error("Cannot verify AI availability. New checkouts paused.");
+    return false;
+  }
+}
+
+export async function modelTokens(model: string) {
+  const [row] = await query<{ tokens: string | number }>(
+    "SELECT COALESCE(SUM(total_tokens),0) AS tokens FROM ai_token_usage WHERE model=?",
+    [model],
+  );
+  return Number(row.tokens);
+}
 const dayMs = 86_400_000;
 export type TrialKind = "chat" | "vision" | "related";
 let lastPrunedDay = -1;

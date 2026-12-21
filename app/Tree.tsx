@@ -310,7 +310,7 @@ export function Tree({
       if (file.size > 250_000) throw Error("This build file is too large.");
       const content = JSON.parse(await file.text());
       if (content.format !== "exile-ai-passives" || content.version !== 1)
-        throw Error("Choose an Exile AI passive build JSON file.");
+        throw Error("Choose a Path of Exile 2 passive build JSON file.");
       if (content.snapshot !== commit)
         throw Error("This build uses a different version of the passive tree.");
       const parsed = readDraft(content.draft);
@@ -825,7 +825,7 @@ export function Tree({
         <>
           <div className={layout.toolbar}>
             <div className={layout.identity}>
-              <a aria-label="Back to Exile AI" href="/">
+              <a aria-label="Back to Path of Exile 2" href="/">
                 <ArrowLeft size={17} aria-hidden="true" />
               </a>
               <h1>PoE 2 Passive Skill Tree</h1>

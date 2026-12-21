@@ -35,9 +35,9 @@ try {
     await goto("/classes/witch");
     const button = p
         .locator("main button:visible")
-        .filter({ hasText: /Ask Exile AI/ })
+        .filter({ hasText: /Ask AI/ })
         .first(),
-      dialog = p.locator('dialog[open][aria-label="Exile AI"]'),
+      dialog = p.locator('dialog[open][aria-label="AI Assistant"]'),
       compose = dialog.locator("textarea[data-composer]").first();
     const state = () =>
       p.evaluate(() =>
@@ -106,7 +106,7 @@ try {
     await draft.fill("Guest");
     await draft.press("Enter");
     await p
-      .getByText("Sign in to use Exile AI", { exact: true })
+      .getByText("Sign in to use the AI assistant", { exact: true })
       .first()
       .waitFor();
     assert.deepEqual(errors, []);

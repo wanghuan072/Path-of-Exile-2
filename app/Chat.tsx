@@ -29,7 +29,7 @@ import type { Starters } from "./chat-starters";
 import type { config } from "./db";
 import { compareItems, type Values } from "./compare";
 import { compactText, conversationPatch, recentContext } from "./chat-context";
-import { monthlyPlan } from "./billing/plan";
+import { dailyLimit, monthlyPlan } from "./billing/plan";
 import {
   englishStatName,
   hasNonLatinText,
@@ -301,7 +301,7 @@ export function AssistantLink() {
         )
       }
     >
-      ✦ Ask Exile AI
+      ✦ Ask AI
     </a>
   );
 }
@@ -312,7 +312,7 @@ export function Ask({
   question = "",
   stage,
   patch,
-  label = "Ask Exile AI",
+  label = "Ask AI",
 }: {
   settings: Settings;
   context?: Context[];
@@ -391,17 +391,17 @@ export function Chat({ settings, floating }: ChatProps) {
       <button
         type="button"
         aria-haspopup="dialog"
-        aria-label="Open Exile AI"
+        aria-label="Open AI Assistant"
         className={s.launcher}
         onClick={() => open(null)}
       >
         <Eye size={23} />
-        <span>Exile AI</span>
+        <span>AI Assistant</span>
       </button>
       <dialog
         className={s.dialog}
         ref={dialog}
-        aria-label="Exile AI"
+        aria-label="AI Assistant"
         onClose={(e) => {
           if (!e.currentTarget.open) {
             setRequest(undefined);
@@ -433,7 +433,7 @@ function ChatSession(props: WorkspaceProps) {
     const loading = (
       <div className={s.waiting} role="status">
         <Eye />
-        Opening Exile AI…
+        Opening the AI assistant…
       </div>
     );
     return props.panel ? (
@@ -869,13 +869,13 @@ function ChatWorkspace({
             </div>
             <h2 id={limitTitle}>
               {limit.loginRequired
-                ? "Sign in to use Exile AI"
+                ? "Sign in to use the AI assistant"
                 : "Daily free allowance used"}
             </h2>
             <p>
               {limit.loginRequired
-                ? "Sign in to ask up to 5 free questions each day."
-                : `Keep this conversation going with unlimited questions for ${monthlyPlan.label}.`}
+                ? `Sign in to ask up to ${dailyLimit} free questions each day.`
+                : `You’ve used your ${dailyLimit} free questions today. AI Assistant Monthly offers unlimited questions for ${monthlyPlan.label}.`}
             </p>
             {limit.resetsAt && (
               <p className={s.trialReset}>
@@ -990,7 +990,7 @@ function ChatWorkspace({
           >
             <History />
           </button>
-          <b>✧ Exile AI</b>
+          <b>✧ AI Assistant</b>
           <small>Path of Exile 2</small>
           {close ? (
             <>
@@ -1037,7 +1037,7 @@ function ChatWorkspace({
               <Eye size={38} />
               <h2>
                 {pagePrompts?.title ??
-                  (initial ? "Ask Exile AI" : "What brings you to Wraeclast?")}
+                  (initial ? "Ask AI" : "What brings you to Wraeclast?")}
               </h2>
               <div>
                 {(pagePrompts?.questions ?? (initial ? [] : homeQuestions)).map(
@@ -1265,7 +1265,7 @@ function ChatWorkspace({
               error ||
               (!settings.ai
                 ? "AI offline · local search and calculations available"
-                : "Questions and character details go to the model provider.")}
+                : <>AI-generated answers can be wrong. Check in-game. <a href="/legal/ai-disclaimer">AI details</a> · <a href="/legal/privacy-policy#ai">What goes to Tencent Cloud</a></>)}
           </small>
           <div className={s.input}>
             {settings.vision && (

@@ -443,6 +443,6 @@ export const guideEntries: Entry[] = fieldGuides.map((g) => ({
   aliases: g.aliases,
   source: g.source,
   patch: "1.0",
-  props: { Author: "Exile AI" },
+  props: { Author: "Path of Exile 2" },
   links: [],
 }));

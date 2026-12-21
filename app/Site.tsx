@@ -27,7 +27,7 @@ import {
 } from "./Library";
 import { classQuestions, buildQuestions } from "./chat-starters";
 import { buildGuideIdentity, library, libraryTitle } from "./library-data";
-import { monthlyPlan } from "./billing/plan";
+import { dailyLimit, monthlyPlan } from "./billing/plan";
 import { Support, History } from "./Rules";
 import { recentCurrencyRows, equipmentEstimates } from "./market-data";
 import { EntityArtwork, Scene } from "./EntityArtwork";
@@ -162,10 +162,10 @@ function AppHeader({ path }: { path: string }) {
           <a
             className={navStyles.assistant}
             href="/#assistant"
-            aria-label="Ask Exile AI"
+            aria-label="Ask AI"
           >
             <Sparkles size={16} aria-hidden="true" />
-            <span>Ask Exile AI</span>
+            <span>Ask AI</span>
           </a>
           <Suspense
             fallback={
@@ -221,9 +221,10 @@ function AppFooter() {
       <div className="container">
         <Brand />
         <a href="/pricing">Pricing</a>
-        <a href="/refunds">Cancellation &amp; Refunds</a>
+        <a href="mailto:support@pathofexile2.tools">support@pathofexile2.tools</a>
         <nav aria-label="Legal" className={s.flex}>
           <strong>Legal</strong>
+          <a href="/refunds">Cancellation &amp; Refunds</a>
           {Object.entries(legal).map(([href, name]) => (
             <a href={href} key={href}>
               {name}
@@ -354,8 +355,8 @@ function Home() {
   const settings = config();
   const faq = [
     [
-      "Can I use Exile AI as a guest?",
-      "You can browse the database and compare gear stats as a guest. Sign in to ask Exile AI." +
+      "Can I use the AI assistant as a guest?",
+      "You can browse the database and compare gear stats as a guest. Sign in to ask the AI assistant." +
         (settings.ai ? "" : " AI generation is currently offline."),
     ],
     [
@@ -382,7 +383,7 @@ function Home() {
     ],
     [
       "When do free questions reset?",
-      "Free accounts get five questions each day, resetting at 00:00 UTC.",
+      `Free accounts get ${dailyLimit} questions each day, resetting at 00:00 UTC.`,
     ],
     [
       "How can I manage a subscription?",
@@ -398,7 +399,7 @@ function Home() {
       <section className={s.hero}>
         <div className="container">
           <div className={s.eyebrow}>
-            <a href="/updates">Patch Notes</a>
+            Independent fan site · <a href="/updates">Patch Notes</a>
           </div>
           <h1>
             Path of Exile 2 <span>AI Assistant</span>
@@ -433,8 +434,8 @@ function Home() {
         <div className={s.homeBody}>
           <LibraryFront />
           <section className={s.intro}>
-            <small>ABOUT EXILE AI</small>
-            <h2>About Exile AI for Path of Exile 2</h2>
+            <small>ABOUT THE SITE</small>
+            <h2>About this Path of Exile 2 fan site</h2>
             <p>
               Follow a build from your first weapon to early maps, check a
               boss’s drops or ask how a support gem changes your skill.
@@ -445,7 +446,7 @@ function Home() {
               each weapon set, then check which gear you can swap without losing
               the attributes your gems need.
             </p>
-            <a href="/legal/about-us">About Exile AI ↗</a>
+            <a href="/legal/about-us">About us ↗</a>
           </section>
           <section className={s.intro}>
             <h2>Which ring should I wear for the next boss?</h2>
@@ -459,7 +460,7 @@ function Home() {
             </p>
             <h3>Compare the two rolls</h3>
             <p>
-              Open <a href="#assistant">Exile AI</a> and choose{" "}
+              Open <a href="#assistant">AI Assistant</a> and choose{" "}
               <strong>Compare gear</strong>. Use the first box for your equipped
               ring and the second for the one you found. Enter the same stat
               names on both sides, one per line. For example, if the equipped
@@ -487,16 +488,17 @@ function Home() {
               <a href="/database/modifiers">item modifier finder</a>.
             </p>
           </section>
-          <h2>Exile AI Membership</h2>
+          <h2>AI Assistant Membership</h2>
+          <p>Guides, the passive tree and the database are free. Monthly covers extra AI conversations only. We’re independent of Grinding Gear Games and sell no in-game items or currency.</p>
           <div className={s.two}>
-            {["Free", "Exile AI Monthly"].map((name, i) => (
+            {["Free", "AI Assistant Monthly"].map((name, i) => (
               <section className={s.offer} key={name}>
                 <small>{name}</small>
                 <h3>{i ? monthlyPlan.label : "$0"}</h3>
                 <p>
                   {i
                     ? "Unlimited AI questions"
-                    : "5 AI questions per day after sign-in"}
+                    : `${dailyLimit} AI questions per day after sign-in`}
                 </p>
                 <p>
                   Gear comparisons and build advice
@@ -1025,7 +1027,11 @@ function Details({ e, p }: { e: Entry; p: Record<string, string> }) {
           .map(([key, val]) => (
             <tr key={key}>
               <th>{key}</th>
-              <td>{val}</td>
+              <td>
+                {key === "Author" && val === "Exile AI editorial"
+                  ? "pathofexile2.tools"
+                  : val}
+              </td>
             </tr>
           ))}
       </tbody>

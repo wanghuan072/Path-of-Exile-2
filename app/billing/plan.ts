@@ -1,3 +1,5 @@
+export const dailyLimit = 10;
+
 export const monthlyPlan = {
   amount: 6.99,
   currency: "USD",

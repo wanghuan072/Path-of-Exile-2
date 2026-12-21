@@ -15,6 +15,7 @@ registerHooks({
           "./ai-config",
           "./ai-usage",
           "./billing/store",
+          "./plan",
           "../postgres",
           "./agent-data",
           "./build-rules",
@@ -48,6 +49,9 @@ assert.equal(
   }).endpoint,
   "https://tokenhub-intl.tencentmaas.com/v1/chat/completions",
 );
+process.env.BILLING_DB_PATH = ":memory:";
+delete process.env.DATABASE_URL;
+delete process.env.VERCEL;
 process.env.AI_PROVIDER = "hunyuan";
 delete process.env.AI_TRUST_CLOUDFLARE_GEO;
 delete process.env.AI_TOKENHUB_GLOBAL;
@@ -656,6 +660,12 @@ assert.match(quotaResponse, /temporarily offline/);
 assert.doesNotMatch(quotaResponse, /Unmapped export|401008|"type":"answer"/);
 assert.equal(restored, 2);
 assert.equal(quotaCalls, 1);
+assert.match(quotaResponse, /didn’t use a free question/);
+const {chatHealth} = await import("../app/billing/store.ts");
+assert.equal((await chatHealth("hy4-flash")).reason,"quota");
+globalThis.fetch = async () => Response.json({error:{code:"401008"}});
+assert.match(await chat(input,req,async()=>{restored++}).text(), /temporarily offline/);
+assert.equal(restored,3);
 // Keep a chat in flight while two independent follow-ups are being generated.
 let unlock;
 const gate = new Promise((resolve) => {

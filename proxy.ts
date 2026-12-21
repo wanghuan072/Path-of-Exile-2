@@ -98,7 +98,7 @@ export function proxy(req: NextRequest) {
     return NextResponse.redirect(new URL("/guides", req.url), 308);
   if (!routes.has(path))
     return new Response(
-      '<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Entry not found | Exile AI</title><body style="background:#101315;color:#f4ead5;padding:10%"><h1>Entry not found</h1><a style="color:#e2c58a" href="/database">Search the database ↗</a></body></html>',
+      '<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Entry not found | Path of Exile 2</title><body style="background:#101315;color:#f4ead5;padding:10%"><h1>Entry not found</h1><a style="color:#e2c58a" href="/database">Search the database ↗</a></body></html>',
       {
         status: 404,
         headers: {

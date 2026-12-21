@@ -20,7 +20,7 @@ export async function AccountLink({ className }: { className: string }) {
     );
   const name = session.user.name || session.user.username || "Player";
   const subscription = await subscriptionFor(session.user.id);
-  const label = subscription ? `${name} · Exile AI Monthly` : name;
+  const label = subscription ? `${name} · AI Assistant Monthly` : name;
   return (
     <details className={s.userMenu} data-member={Boolean(subscription)}>
       <summary title={label} aria-label={`Account menu for ${label}`}>
@@ -37,7 +37,7 @@ export async function AccountLink({ className }: { className: string }) {
           <div className={s.memberPlan}>
             <span>
               <Crown size={16} aria-hidden="true" />
-              Exile AI Monthly
+              AI Assistant Monthly
             </span>
             <small>Unlimited AI questions</small>
             {subscription.state === "canceling" && (

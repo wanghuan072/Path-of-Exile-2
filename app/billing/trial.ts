@@ -16,7 +16,7 @@ export async function withAgentAccess(
   const user = await billingUser(req.headers);
   if (!user)
     return Response.json(
-      { error: "Sign in to use Exile AI.", code: "LOGIN_REQUIRED" },
+      { error: "Sign in to use the AI assistant.", code: "LOGIN_REQUIRED" },
       { status: 401, headers: { "Cache-Control": "private, no-store" } },
     );
   const execute = (release?: () => Promise<void>) =>

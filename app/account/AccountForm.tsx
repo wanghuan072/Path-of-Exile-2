@@ -173,7 +173,7 @@ export function AccountForm({
       <h1>{register ? "Create account" : "Sign in"}</h1>
       {wantsPlan && (
         <p className={styles.muted}>
-          {register ? "Create an account" : "Sign in"} to continue with Exile AI
+          {register ? "Create an account" : "Sign in"} to review AI Assistant
           Monthly ({monthlyPlan.label}). You can review the subscription before
           checkout. <a href="/pricing">Back to pricing</a>
         </p>
@@ -349,6 +349,12 @@ export function AccountForm({
       >
         Continue with Google
       </button>
+      <p className={styles.muted}>
+        This account is for an independent fan site. By creating one you agree to the{" "}
+        <a href="/legal/terms-of-service">Terms of Service</a> and{" "}
+        <a href="/legal/acceptable-use-policy">Acceptable Use Policy</a>. See our{" "}
+        <a href="/legal/privacy-policy">Privacy Policy</a>.
+      </p>
     </>
   );
 }

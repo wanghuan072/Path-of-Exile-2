@@ -26,6 +26,10 @@ process.env.BETTER_AUTH_SECRET = "Local billing test secret only";
 delete process.env.DATABASE_URL;
 delete process.env.VERCEL;
 const {
+  recordChatOutcome,
+  chatHealth,
+  canSellAI,
+  modelTokens,
   activeSubscription,
   checkoutAttempt,
   dailyLimit,
@@ -36,6 +40,35 @@ const { applyWaffoEvent, checkoutProof, reconcileLatestCheckout, verifyWaffo } =
   await import("../app/billing/waffo.ts");
 
 const now = Date.parse("2026-12-17T23:59:00Z");
+const configAI = { chatModel: "hy4", chatEnabled: true };
+const sale = () => canSellAI(configAI, "prod");
+assert.equal(await sale(), false);
+assert.equal(await canSellAI(configAI, "test"), true);
+assert.equal(await modelTokens("hy4"), 0);
+await recordChatOutcome("hy4", undefined, now);
+assert(await sale());
+for (const issue of ["auth", "quota"]) {
+  await recordChatOutcome("hy4", issue, now);
+  assert.equal(await sale(), false);
+  await recordChatOutcome("hy4", undefined, now + 1, now - 1000);
+  assert.equal(await sale(), false);
+  await recordChatOutcome("hy4", "rate", now + 1);
+  assert.equal((await chatHealth("hy4")).reason, issue);
+  await recordChatOutcome("hy4", undefined, now + 2);
+  assert(await sale());
+}
+await recordChatOutcome("hy4", "timeout", now + 100);
+await recordChatOutcome("hy4", "rate", now + 400000);
+await recordChatOutcome("hy4", "generation", now + 401000);
+assert(await sale());
+await recordChatOutcome("hy4", "timeout", now + 402000);
+assert.equal(await sale(), false);
+await recordChatOutcome("hy4", undefined, now + 404000);
+assert(await sale());
+assert.equal(
+  await canSellAI({ ...configAI, chatEnabled: false }, "prod"),
+  false,
+);
 for (let i = 0; i < dailyLimit - 1; i++) {
   assert((await reserveTrial("browser-a", "chat", now)).accepted);
 }
@@ -215,8 +248,11 @@ const provider = (order, status = "succeeded") => ({
   },
 });
 assert.equal(
-  await reconcileLatestCheckout(config, returningUser,
-    provider({ ...confirmed, merchantProvidedBuyerIdentity: "another-user" })),
+  await reconcileLatestCheckout(
+    config,
+    returningUser,
+    provider({ ...confirmed, merchantProvidedBuyerIdentity: "another-user" }),
+  ),
   "mismatch",
 );
 for (const order of [

@@ -1,5 +1,7 @@
+import { getAIConfig } from "../../../ai-config";
 import { getAuthBaseURL } from "../../../auth/server";
 import {
+  canSellAI,
   checkoutAttempt,
   checkoutDurationSeconds,
   releaseFailedCheckout,
@@ -58,6 +60,8 @@ export async function POST(
       return redirect("/account?billing=return#subscription");
     if (await subscriptionFor(user.id))
       return redirect("/account?view=billing#subscription");
+    if (!(await canSellAI(getAIConfig(process.env, req.headers), config.environment)))
+      return redirect("/account?billing=paused#subscription");
     await checkMonthlyProduct(config, client);
     let attempt = await checkoutAttempt(config.scope, user.id);
     if (attempt.reused && (await checkoutPaymentsFailed(client, attempt.id))) {

@@ -2,14 +2,15 @@ import { headers } from "next/headers";
 import { getSessionCookie } from "better-auth/cookies";
 import { Activity, CreditCard, ShieldCheck, Users } from "lucide-react";
 import { getAuth } from "../auth/server";
-import { adminBillingStats } from "../billing/store";
+import { getAIConfig } from "../ai-config";
+import { adminBillingStats, chatHealth, modelTokens } from "../billing/store";
 import { billingConfig } from "../billing/waffo";
 import { AdminLogin, AdminSignOut } from "./AdminLogin";
 import s from "./admin.module.css";
 
 export const instant = false;
 export const metadata = {
-  title: "管理后台 | Exile AI",
+  title: "管理后台 | Path of Exile 2",
   robots: { index: false, follow: false },
 };
 
@@ -25,6 +26,78 @@ const subscriptionStatus = new Map([
   ["past_due", "续费逾期"],
   ["ended", "已结束"],
 ]);
+
+const reasons = {
+  quota: "供应商额度或计费异常",
+  auth: "模型鉴权失败",
+  rate: "供应商限流",
+  timeout: "回答超时",
+  generation: "生成失败或回答中断",
+};
+
+async function ServiceHealth() {
+  const { chatModel, chatEnabled } = getAIConfig();
+  if (!chatEnabled || !chatModel)
+    return <p className={s.error}>未配置可用模型，暂停正式新订阅。</p>;
+  const result = await Promise.all([
+    chatHealth(chatModel),
+    modelTokens(chatModel),
+  ]).catch(() => null);
+  if (!result)
+    return <p className={s.error}>暂时无法读取模型监控数据，请检查数据库。</p>;
+  const [health, tokens] = result;
+  const threshold = Number(
+    process.env.AI_TOKEN_WARNING_THRESHOLD ??
+      (chatModel === "hy4" ? 800000 : 0),
+  );
+  const showWarning = threshold > 0 && tokens >= threshold;
+  const timestamp = (value: string | number) =>
+    new Date(Number(value)).toISOString().slice(0, 19).replace("T", " ") +
+    " UTC";
+  const paused = health?.blocked || !Number(health?.last_success);
+  return (
+    <div className={s.health} data-warning={!!paused || showWarning}>
+      <strong>
+        {chatModel} ·{" "}
+        {health?.blocked && health.reason
+          ? reasons[health.reason]
+          : !Number(health?.last_success)
+            ? "等待首次完整回答"
+            : health?.failures
+              ? "近期有失败请求"
+              : "最近回答成功"}
+      </strong>
+      <p>
+        {paused
+          ? "暂停正式新订阅，下一次完整回答成功后自动恢复。"
+          : "服务状态检查通过。"}{" "}
+        账单和取消续费不受影响。
+      </p>
+      <p>
+        最近成功　
+        {Number(health?.last_success)
+          ? timestamp(health!.last_success)
+          : "暂无"}
+        <br />
+        最近失败　
+        {health?.last_reason
+          ? reasons[health.last_reason] + " · " + timestamp(health.last_failure)
+          : "暂无"}
+        <br />
+        连续失败 {health?.failures ?? 0} 次 · 监控以来累计失败{" "}
+        {number.format(Number(health?.failure_count ?? 0))} 次
+      </p>
+      <p>
+        本站该模型累计 {number.format(tokens)} Token
+        {threshold > 0 && <> · 预警线 {number.format(threshold)}</>}
+        。仅含供应商返回用量的请求，实际余额请以腾讯云控制台为准。
+      </p>
+      {showWarning && (
+        <strong role="alert">已达到预警线，请尽快核对免费额度和有效期。</strong>
+      )}
+    </div>
+  );
+}
 
 export default async function AdminPage() {
   const requestHeaders = await headers();
@@ -77,7 +150,7 @@ export default async function AdminPage() {
     <main className={s.dashboard} lang="zh-CN">
       <header className={s.header}>
         <a className={s.brand} href="/">
-          <ShieldCheck size={23} /> Exile AI
+          <ShieldCheck size={23} /> Path of Exile 2
         </a>
         <AdminSignOut />
       </header>
@@ -180,7 +253,8 @@ export default async function AdminPage() {
         )}
       </section>
       <section id="usage" className={s.panel}>
-        <h2>AI 词元用量</h2>
+        <h2>AI 服务与词元用量</h2>
+        <ServiceHealth />
         <p>
           按 UTC 日期和模型汇总最近 30 天的用量。统计以模型实际返回的用量为准。
         </p>

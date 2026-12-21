@@ -5,7 +5,7 @@ import { registerHooks } from "node:module";
 registerHooks({
   resolve(specifier, context, next) {
     return next(
-      ["./registration-captcha", "../postgres"].includes(specifier) &&
+      ["./registration-captcha", "../postgres", "./plan"].includes(specifier) &&
         context.parentURL?.includes("/app/")
         ? `${specifier}.ts`
         : specifier,

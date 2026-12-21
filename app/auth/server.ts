@@ -40,7 +40,7 @@ function createAuth(secret: string) {
   const { google } = authAvailability();
   const baseURL = getAuthBaseURL();
   return betterAuth({
-    appName: "Exile AI",
+    appName: "Path of Exile 2",
     baseURL,
     secret,
     database: postgresPool() ?? sqliteAuthDatabase(),

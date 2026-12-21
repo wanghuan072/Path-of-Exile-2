@@ -2023,3 +2023,95 @@
     max-width: 93%;
   }
 }
+
+/* Membership and player policies */
+.pricingPage .pricingHero small,
+.policyIntro small {
+  display: block;
+  color: #ddbc87;
+  font: 600 12px/1.6 system-ui, sans-serif;
+  letter-spacing: .13em;
+  text-transform: uppercase;
+  margin-bottom: 12px;
+}
+.pricingPage .planCard {
+  --accent: #9ad9cc;
+  background: radial-gradient(ellipse at top left, #143233bb, transparent 72%), #0b1418f5;
+  border: 1px solid #486161;
+  border-top: 2px solid var(--accent);
+  box-shadow: inset 0 0 0 4px #080c0f80, 0 12px 34px #0005;
+  min-width: 0;
+}
+.pricingPage .monthlyCard {
+  --accent: #f2c57f;
+  background: radial-gradient(ellipse at top left, #553126bd, transparent 72%), #191515f7;
+  border-color: #93633b;
+  border-top-color: var(--accent);
+}
+.pricingPage .planCard h2 {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  color: var(--accent);
+  font-size: clamp(20px, 2vw, 26px);
+  line-height: 1.25;
+}
+.planCard h2 svg {
+  flex: none;
+  height: 36px;
+  width: 36px;
+  padding: 6px;
+  border-radius: 50%;
+  border: 1px solid currentColor;
+}
+.planCard .planPrice {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 4px 12px;
+  padding-bottom: 14px;
+  border-bottom: 1px solid #edca8e35;
+  color: #d1c9bc;
+  font-size: 14px;
+}
+.planCard .planPrice strong { color: #fff1d9; line-height: 1.15; }
+.planCard > small { color: #d1c9bc; text-align: center; }
+.planCard li::marker { content: "◆  "; color: var(--accent); font-size: 11px; }
+.planCard .planSecondary { border-color: var(--accent); color: var(--accent); }
+.planCard .planSecondary:hover { background: #ffffff0d; }
+.pricingPage .pricingAnswers, .inner .policy {
+  padding: clamp(20px, 4vw, 44px);
+  background: linear-gradient(115deg, #151e22f7, #0b0e12fa);
+  border: 1px solid #846339;
+  box-shadow: inset 0 0 0 4px #0c1014, inset 0 0 0 5px #97743e44;
+  overflow-wrap: anywhere;
+  color: #dedbd4;
+  line-height: 1.7;
+}
+.pricingPage .pricingAnswers { max-width: none; margin-top: 24px; }
+.pricingAnswers h2, .policy h2 { scroll-margin-top: 110px; font-size: clamp(21px, 2.3vw, 27px); }
+.pricingAnswers h2, .policy > h1 { margin-top: 0; }
+.pricingAnswers svg { vertical-align: middle; color: var(--gold); }
+.pricingAnswers summary { padding-block: 4px; }
+.pricingAnswers summary:hover, .pricingAnswers details[open] summary { color: var(--gold); }
+.inner .policy h1 { font-size: clamp(28px, 4vw, 42px); line-height: 1.2; }
+.policy ul { padding-inline-start: 1.25em; }
+.policy li::marker { color: var(--gold); }
+.policy li + li { margin-top: 8px; }
+.policyIntro nav a, .policyLinks a { text-underline-offset: 4px; }
+.footer nav.flex {
+  width: 100%;
+  flex-wrap: wrap;
+  justify-content: center;
+  padding-block: 18px;
+  border-block: 1px solid #b7915b40;
+  gap: 12px 22px;
+  font: 14px/1.6 system-ui, sans-serif;
+}
+.footer nav strong { color: var(--gold); letter-spacing: .08em; text-transform: uppercase; }
+.footer nav a:hover { text-decoration: underline; text-underline-offset: 4px; }
+@media (max-width: 680px) {
+  .footer nav.flex { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); text-align: left; }
+  .footer nav strong { grid-column: 1/-1; }
+  .pricingPage .pricingHero { padding-block: 6px 22px; }
+}

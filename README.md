@@ -1,6 +1,6 @@
-# Path of Exile 2 — Exile AI
+# Path of Exile 2 — Player Guides and Tools
 
-[Exile AI](https://pathofexile2.tools/) is an independent fan site for Path of Exile 2 players. Bring a question about your character, plan a passive route or check what a boss can drop before you spend a key.
+[Path of Exile 2](https://pathofexile2.tools/) is an independent fan site for Path of Exile 2 players. Bring a question about your character, plan a passive route or check what a boss can drop before you spend a key.
 
 ## Playing Path of Exile 2
 
@@ -10,7 +10,7 @@ When you try a new setup, change one thing at a time. Test it against a pack and
 
 ## Find your way around
 
-- [Home](https://pathofexile2.tools/) — Ask Exile AI about a character, compare two pieces of gear or pick up a recent conversation.
+- [Home](https://pathofexile2.tools/) — Ask AI about a character, compare two pieces of gear or pick up a recent conversation.
 - [Builds](https://pathofexile2.tools/builds) — Choose a class and progression stage. Open a build to compare skills, equipment slots and upgrade priorities.
 - [Classes](https://pathofexile2.tools/classes) — Compare starting attributes, ascendancies and the skills used in different playstyles.
 - [Skill Tree](https://pathofexile2.tools/skill-tree) — Preview a route, spend shared and weapon set points, plan an ascendancy and export a copy.
@@ -54,7 +54,7 @@ Use **Export build** in the planner. Keep the exported file and use **Import bui
 
 ### Do I need an account?
 
-You can browse the guides and database and plan a tree without signing in. Sign in to ask the assistant. Free accounts have five questions per day, resetting at 00:00 UTC.
+You can browse the guides and database and plan a tree without signing in. Sign in to ask the assistant. Free accounts have 10 questions per day, resetting at 00:00 UTC.
 
 ### How do I report an error?
 
@@ -62,6 +62,6 @@ Email [support@pathofexile2.tools](mailto:support@pathofexile2.tools) with the p
 
 ## About the site
 
-[About Us](https://pathofexile2.tools/legal/about-us) · [Contact Us](https://pathofexile2.tools/legal/contact-us) · [Privacy Policy](https://pathofexile2.tools/legal/privacy-policy) · [Terms of Service](https://pathofexile2.tools/legal/terms-of-service) · [Copyright](https://pathofexile2.tools/legal/copyright) · [Cancellation and refunds](https://pathofexile2.tools/refunds)
+[About Us](https://pathofexile2.tools/legal/about-us) · [Contact Us](https://pathofexile2.tools/legal/contact-us) · [Privacy Policy](https://pathofexile2.tools/legal/privacy-policy) · [Terms of Service](https://pathofexile2.tools/legal/terms-of-service) · [Acceptable Use Policy](https://pathofexile2.tools/legal/acceptable-use-policy) · [AI Disclaimer](https://pathofexile2.tools/legal/ai-disclaimer) · [Copyright](https://pathofexile2.tools/legal/copyright) · [Cancellation and refunds](https://pathofexile2.tools/refunds)
 
-Exile AI is a fan site. It is not affiliated with or endorsed by Grinding Gear Games.
+pathofexile2.tools is a fan site. It is not affiliated with or endorsed by Grinding Gear Games.

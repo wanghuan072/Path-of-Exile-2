@@ -78,10 +78,10 @@ try {
     });
     await page.goto(base + "/");
     const loginPrompt = page.getByRole("dialog", {
-      name: "Sign in to use Exile AI",
+      name: "Sign in to use the AI assistant",
     });
     assert.equal(await loginPrompt.isVisible(), false);
-    await page.getByText("Ask Exile AI", { exact: false }).first().click();
+    await page.getByText("Ask AI", { exact: false }).first().click();
     await page.waitForFunction(() => document.activeElement.id === "question");
     const composer = page.locator("#question");
     await composer.press("Enter");
@@ -155,7 +155,7 @@ try {
     await page.waitForURL("**/ice-shot-deadeye");
     await page.getByText("early maps", { exact: true }).click();
     await page.waitForURL("**/?stage=early-maps".replace("/?", "?"));
-    await page.getByText("Ask Exile AI", { exact: false }).first().click();
+    await page.getByText("Ask AI", { exact: false }).first().click();
     assert((await page.locator("#question").inputValue()).includes("upgrade"));
     await page.keyboard.press("Escape");
     await page.getByText("Open full tree", { exact: false }).first().click();

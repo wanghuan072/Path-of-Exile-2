@@ -1,6 +1,6 @@
 {
   "/": {
-    "hash": "2409247b3ef0a548a76fdec9cfd7fb8e2aa5162ea1606b66725b9aff62572a6d",
+    "hash": "52b9cbe52928402ea11d91e7ab3e895935fbba6a26e45ed89de5a9f8cae5da95",
     "date": "2026-12-21"
   },
   "/classes": {
@@ -24,7 +24,7 @@
     "date": "2026-12-21"
   },
   "/skill-tree": {
-    "hash": "3ec0deb7f94cf903baafe5f1281970311a65b8def9d1115751e2fa8ade339a7d",
+    "hash": "a8b83039ea9f1ba107fb2f6774b903627bbca0c8c32c9ccf2885559fb1a9038c",
     "date": "2026-12-21"
   },
   "/updates": {
@@ -52,7 +52,7 @@
     "date": "2026-12-21"
   },
   "/database/modifiers": {
-    "hash": "524438ccd007dedebca00c7b562c3203e375ea8897cdab10bbb9e6c22eecb855",
+    "hash": "9ca031ff2e870f735363e4579dbc593843ea6801a0753deb7c32b26462834697",
     "date": "2026-12-21"
   },
   "/database/currency": {
@@ -72,31 +72,39 @@
     "date": "2026-12-21"
   },
   "/pricing": {
-    "hash": "05ddd48ed2a63abb036bdc5fd3aae6879cfe1d8a3865a2233edbe4360e5b92dc",
+    "hash": "e1ded042826d656f59d718af62cd58d9f1296f79c1b04a82355a2ada85ad03ce",
     "date": "2026-12-21"
   },
   "/refunds": {
-    "hash": "06be7648c3b2e3c60cf66acea97759a1820f556f9a82e090b2bc933ae5128028",
+    "hash": "d2aa6134d770f0b2aa8f0556005f1cad8bdea8f9dc68ef4685e0eca9a1dc055b",
     "date": "2026-12-21"
   },
   "/legal/privacy-policy": {
-    "hash": "545602c479440586ffd70a92c16fcd6b68687b161938372a384ccaa24588ad78",
+    "hash": "cd974ba523371528cd1a4c7aef7bbd1cb2258a4577141547f6a41ed698c718bc",
     "date": "2026-12-21"
   },
   "/legal/terms-of-service": {
-    "hash": "60e5cf894857180a1f09d781c3e5d730895d4e04edcda8cab262cdd21cf3eb73",
-    "date": "2026-12-19"
+    "hash": "a70eca3426dccab321ad45321be716665cc4f9dcfc024adcc8d17eb0657f7f96",
+    "date": "2026-12-21"
+  },
+  "/legal/acceptable-use-policy": {
+    "hash": "ac37cc7ccb26f7bb06697354cbd76110677b9a3763cbb88025c74010445e1f13",
+    "date": "2026-12-21"
+  },
+  "/legal/ai-disclaimer": {
+    "hash": "6969bd6d5b60462240dbef24fbba37885939e3fddde6d54a2ec67581f56bfd06",
+    "date": "2026-12-21"
   },
   "/legal/copyright": {
-    "hash": "76cf7911ea6fc73147b3a6192a0a6d1cd7918be12b5690036dbd6309a231865a",
+    "hash": "cbb27f29c629786809987840a3c9f92a6fc2bdd016be38802d72eb1dd3fbd487",
     "date": "2026-12-21"
   },
   "/legal/about-us": {
-    "hash": "11c59979eba405615105f05c0dbd98d171c00dc4450866db7c96bdcc2d17fca1",
+    "hash": "25dc65e5db902fc204b13b5aac196f917619f77153afc33e692c18716506c6ec",
     "date": "2026-12-21"
   },
   "/legal/contact-us": {
-    "hash": "fece5be8dec9fadc3c3d795b68f4a6e423a76c3f8fde704859134640676ddb46",
+    "hash": "1c38c92fc1ace678b20935a3455e926f71d3afde258890cd11172f2a6963fd6b",
     "date": "2026-12-21"
   },
   "/classes/witch": {
@@ -140,15 +148,15 @@
     "date": "2026-12-21"
   },
   "/builds/ice-shot-deadeye": {
-    "hash": "5e0563e076673323a7f250d3026731b10149f5ada6dfdd260c1c463777de04ae",
+    "hash": "82731fb3813cee0cdc68753907e910bfce8ff9d3cecaaf5b57ea4299e2bbe3f3",
     "date": "2026-12-21"
   },
   "/builds/rolling-slam-titan": {
-    "hash": "7811e39d188d666740dd2bd00a315a5ef96843c832adbdfab151320f5f2a3682",
+    "hash": "e31bb3b7c93e4fd39d1dd8436a3b7ed88d74bd8368b0f0ee0848113fbbc8381d",
     "date": "2026-12-21"
   },
   "/builds/arc-stormweaver": {
-    "hash": "4d9a53b68b141c4eb45ae3a1f7e1542079717f68a80119cba02ffce8afbdb7b0",
+    "hash": "f06858b86cb16bf407295e68592931c82fad45406b9de56fd99fdd8ee6d19048",
     "date": "2026-12-21"
   },
   "/builds/guides/poison-shadow-infiltrator": {
@@ -248,7 +256,7 @@
     "date": "2026-12-21"
   },
   "/guides/poe-2-endgame-atlas-waystones": {
-    "hash": "be473e01e72f1f19cf9fe6b34deb727286c87ea8f7dd5801bb32c5c7dbe43e00",
+    "hash": "393aa93c62de70122052e443d485312b4b368ef6e37abdb5da8e7edded33631b",
     "date": "2026-12-21"
   }
 }

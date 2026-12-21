@@ -479,7 +479,7 @@ export function normalize(r, m) {
         Class: cls,
         Ascendancy: asc.name,
         Focus: focus,
-        Author: "Exile AI editorial",
+        Author: "pathofexile2.tools",
         Budget: "Flexible · no required unique in this outline",
       },
       [c.id, g.id, n.id],
@@ -535,7 +535,7 @@ export function normalize(r, m) {
       "Build Basics",
       body,
       b.source,
-      { Author: "Exile AI editorial" },
+      { Author: "pathofexile2.tools" },
       [
         b.id,
         ...b.links.slice(1),
@@ -553,7 +553,7 @@ export function normalize(r, m) {
       "Bosses",
       "On the Riverbank, watch the log before committing to an attack. Step sideways when the boss winds up. After a roar, check for newly summoned enemies before re-engaging. If you are getting cornered, reposition before attacking again. Historical observations only.",
       miller.source,
-      { Author: "Exile AI editorial", Attribution: miller.props.Attribution },
+      { Author: "pathofexile2.tools", Attribution: miller.props.Attribution },
       [miller.id],
       { image: "bosses" },
     );

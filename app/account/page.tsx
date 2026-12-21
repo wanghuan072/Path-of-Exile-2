@@ -9,7 +9,8 @@ import {
   reconcileLatestCheckout,
   subscriptionFor,
 } from "../billing/waffo";
-import { dailyLimit } from "../billing/store";
+import { getAIConfig } from "../ai-config";
+import { canSellAI, dailyLimit } from "../billing/store";
 import { monthlyPlan } from "../billing/plan";
 import {
   AccountForm,
@@ -70,6 +71,8 @@ export default async function AccountPage({
           )
         : undefined;
     const subscription = await subscriptionFor(session.user.id);
+    const paused = billing && !subscription &&
+      !(await canSellAI(getAIConfig(process.env, requestHeaders), billing.environment));
     const history =
       billing && billingView
         ? await paymentHistory(billing, session.user.id).catch(() => null)
@@ -79,7 +82,7 @@ export default async function AccountPage({
       timeZone: "UTC",
     });
     const returned = params.billing === "return";
-    const planName = subscription ? "Exile AI Monthly" : "Free";
+    const planName = subscription ? "AI Assistant Monthly" : "Free";
     const displayName = session.user.name || session.user.username || "Player";
     return (
       <main className={styles.dashboard} data-billing={billingView}>
@@ -185,7 +188,7 @@ export default async function AccountPage({
                 </p>
               ) : (
                 <p>
-                  {dailyLimit} free questions per day. Exile AI Monthly includes
+                  {dailyLimit} free questions per day. AI Assistant Monthly includes
                   unlimited questions for {monthlyPlan.label} before applicable
                   taxes.
                 </p>
@@ -197,7 +200,7 @@ export default async function AccountPage({
                 >
                   {subscription
                     ? "View subscription"
-                    : billing
+                    : billing && !paused
                       ? "Upgrade to Monthly"
                       : "View billing"}
                 </a>
@@ -224,6 +227,8 @@ export default async function AccountPage({
                         Manage renewal in Waffo ↗
                       </button>
                     </form>
+                  ) : paused ? (
+                    <p role="status">New subscriptions are paused while we check AI availability. You can still use free questions when the assistant is available. <a href="/legal/contact-us">Contact support</a></p>
                   ) : (
                     ((!returned && result !== "unavailable" && result !== "mismatch") ||
                       result === "failed") && (
@@ -252,8 +257,11 @@ export default async function AccountPage({
                             .
                           </span>
                         </label>
+                        <p className={styles.muted}>
+                          Waffo is the merchant of record. Access starts on this account after payment confirmation. Cancel in Billing at least 48 hours before renewal. Read the <a href="/legal/privacy-policy">Privacy Policy</a> and <a href="/legal/acceptable-use-policy">Acceptable Use Policy</a>.
+                        </p>
                         <button className={styles.action}>
-                          Continue to secure checkout
+                          Continue to Waffo checkout
                         </button>
                       </form>
                     )
@@ -291,7 +299,7 @@ export default async function AccountPage({
                           <tr key={payment.id}>
                             <td>{today.format(new Date(payment.createdAt))}</td>
                             <td>{payment.orderId}</td>
-                            <td>Exile AI Monthly</td>
+                            <td>AI Assistant Monthly</td>
                             <td>
                               {payment.refundStatus &&
                               payment.refundStatus !== "none"
@@ -335,7 +343,7 @@ export default async function AccountPage({
 
   return (
     <main className={styles.shell} data-register={register}>
-      <section className={styles.art} aria-label="Exile AI">
+      <section className={styles.art} aria-label="Path of Exile 2">
         <p className={styles.brand}>Path of Exile 2</p>
         <a className={styles.back} href="/">
           ← Back to Path of Exile 2

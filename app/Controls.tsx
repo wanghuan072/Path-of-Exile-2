@@ -349,7 +349,7 @@ export function Focus() {
         )
       }
     >
-      ✦　Ask Exile AI
+      ✦　Ask AI
     </a>
   );
 }

@@ -3,6 +3,7 @@ import { format } from "prettier";
 import fs from "node:fs";
 import { createHash } from "node:crypto";
 import { records } from "../seo/tdk.js";
+import { dailyLimit, monthlyPlan } from "../app/billing/plan.ts";
 const text = (f) =>
   fs
     .readFileSync(f, "utf8")
@@ -231,10 +232,17 @@ function inputs(p) {
   if (k === "privacy-policy")
     return part(billing, 'kind === "privacy"', 'kind === "refunds"');
   if (k === "refunds") return part(billing, 'kind === "refunds"');
+  if (k === "acceptable-use-policy")
+    return part(
+      legal,
+      'path === "/legal/acceptable-use-policy"',
+      'path === "/legal/ai-disclaimer"',
+    );
+  if (k === "ai-disclaimer")
+    return part(legal, 'path === "/legal/ai-disclaimer"', "<h1>About");
   if (k === "about-us") return part(legal, "<h1>About", "<h1>Contact");
-  if (k === "contact-us")
-    return part(legal, "<h1>Contact", "<h1>Exile AI Copyright");
-  if (k === "copyright") return part(legal, "<h1>Exile AI Copyright");
+  if (k === "contact-us") return part(legal, "<h1>Contact", "<h1>Copyright");
+  if (k === "copyright") return part(legal, "<h1>Copyright");
   throw Error("Missing sitemap inputs for " + p);
 }
 const today = new Date().toISOString().slice(0, 10);
@@ -256,19 +264,26 @@ for (const [p, meta] of Object.entries(routes)) {
     throw Error("Invalid SEO metadata " + p);
   titles.add(title);
   descriptions.add(description);
+  const dependencies = [meta, inputs(p)];
+  if (["/", "/pricing", "/legal/terms-of-service", "/legal/about-us"].includes(p))
+    dependencies.push(dailyLimit);
+  if (["/", "/pricing", "/legal/terms-of-service", "/refunds"].includes(p))
+    dependencies.push(monthlyPlan);
   const hash = createHash("sha256")
     .update(
-      JSON.stringify([meta, inputs(p)], (k, v) =>
-        [
-          "generated",
-          "fetchedAt",
-          "checked",
-          "retrievedAt",
-          "updatedAt",
-          "snapshot",
-        ].includes(k)
-          ? undefined
-          : v,
+      JSON.stringify(
+        dependencies,
+        (k, v) =>
+          [
+            "generated",
+            "fetchedAt",
+            "checked",
+            "retrievedAt",
+            "updatedAt",
+            "snapshot",
+          ].includes(k)
+            ? undefined
+            : v,
       ),
     )
     .digest("hex");

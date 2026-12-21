@@ -226,3 +226,21 @@
     font-size: 12px;
   }
 }
+
+.health {
+  margin: 18px 0;
+  padding: 18px;
+  border: 1px solid #375e54;
+  border-left: 3px solid #6ac5ad;
+  border-radius: 8px;
+  background: #102421;
+  color: #9ee5d0;
+  line-height: 1.65;
+  overflow-wrap: anywhere;
+}
+.health[data-warning="true"] {
+  border-color: #b48344;
+  color: #ffd095;
+  background: #281f15;
+}
+.health p { margin: 8px 0 0; }

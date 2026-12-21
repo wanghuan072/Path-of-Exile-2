@@ -39,7 +39,7 @@ delete process.env.DATABASE_URL;
 delete process.env.VERCEL;
 const { getAuth } = await import("../app/auth/server.ts");
 const { withAgentAccess } = await import("../app/billing/trial.ts");
-const { recordSubscription } = await import("../app/billing/store.ts");
+const { dailyLimit, recordSubscription } = await import("../app/billing/store.ts");
 const { billingConfig } = await import("../app/billing/waffo.ts");
 const auth = getAuth();
 await (await getMigrations(auth.options)).runMigrations();
@@ -161,11 +161,12 @@ const emailLogin = await request("sign-in/email", {
 });
 assert.equal(emailLogin.status, 200);
 assert.equal((await emailLogin.json()).user.id, session.user.id);
-for (let i = 0; i < 3; i++) assert.equal((await ask(newSession)).status, 200);
+assert.equal(dailyLimit, 10);
+for (let i = 2; i < dailyLimit; i++) assert.equal((await ask(newSession)).status, 200);
 const exhausted = await ask(newSession);
 assert.equal(exhausted.status, 429);
 assert.equal((await exhausted.json()).code, "TRIAL_LIMIT");
-assert.equal(agentCalls, 5);
+assert.equal(agentCalls, dailyLimit);
 Object.assign(process.env, {
   WAFFO_MODE: "test",
   WAFFO_MERCHANT_ID: "test-merchant",
