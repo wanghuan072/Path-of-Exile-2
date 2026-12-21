@@ -2,7 +2,7 @@ import { db, big, type Entry } from "./db";
 import { libraryContext } from "./library-data";
 import { matchingModifiers, supportTypeCheck } from "./build-rules";
 import { recordChatOutcome, type ServiceIssue } from "./billing/store";
-import { checkPrompt, SafetyError, type PromptInput } from "./prompt-safety";
+import { checkOutput, checkPrompt, SafetyError, type PromptInput } from "./prompt-safety";
 import { getAIConfig } from "./ai-config";
 import {
   recordModelRequest,
@@ -225,6 +225,7 @@ export async function relatedQuestions(input: unknown, req: Request) {
       .slice(0, 3);
     if ((patch || items.length) && !questions.length)
       throw Error("Invalid questions.");
+    if (questions.length) await checkOutput("related", questions.join("\n"), req.signal);
     return reply({ questions });
   } catch (error) {
     if (error instanceof SafetyError) return reply({error:error.message},error.status);
@@ -311,6 +312,7 @@ export async function vision(req: Request) {
         },
         422,
       );
+    await checkOutput("vision", text, req.signal);
     return reply({ text });
   } catch (error) {
     if (error instanceof SafetyError) return reply({error:error.message},error.status);
@@ -1158,7 +1160,7 @@ export function chat(
           );
           let buffer = "",
             complete = false,
-            hasAnswer = false,
+            answer = "",
             wrongLanguage = false;
           let finishReason: string | undefined;
           let finalUsage: unknown;
@@ -1184,8 +1186,8 @@ export function chat(
                 if (typeof token === "string" && token && !wrongLanguage) {
                   wrongLanguage = hasNonLatinText(token);
                   if (!wrongLanguage) {
-                    hasAnswer ||= Boolean(token.trim());
-                    send("answer", token);
+                    answer += token;
+                    if (answer.length > 10000) throw new SafetyError(422, true);
                   }
                 }
               }
@@ -1199,7 +1201,7 @@ export function chat(
           if (finishReason && finishReason !== "stop") {
             throw Error("Provider cut the answer short. Please retry.");
           }
-          if (!hasAnswer) {
+          if (!answer.trim()) {
             if (!draftAnswer && supportsNoThink) {
               send("status", "Retrying answer…");
               const retry = await model(
@@ -1218,8 +1220,12 @@ export function chat(
             }
             if (!draftAnswer)
               throw Error("Provider returned an empty answer. Please retry.");
-            send("answer", draftAnswer);
+            answer = draftAnswer;
           }
+          // No partial model output may reach the client or its saved history.
+          send("status", "Checking response…");
+          await checkOutput("chat", answer, signal);
+          send("answer", answer);
           send("done", true);
           await recordChatOutcome(settings.chatModel!, undefined, Date.now(), startedAt);
         } catch (err) {

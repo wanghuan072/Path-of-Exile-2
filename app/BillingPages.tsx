@@ -306,7 +306,7 @@ export async function BillingPage({ kind }: { kind: string }) {
             a subscription or delete your account.
           </p>
           <h2 id="ai">AI processing</h2>
-          <p>Before each model call, Waffo Prompt Sift checks the text for restricted content. This can include recent messages and answers, character details, gear stat names and text used for follow-up suggestions. The prompt scanner receives no screenshot files. Only approved requests proceed. We keep check identifiers, times, outcomes and reason codes for audit purposes. We remove records older than 30 days during routine checks. These records do not include the prompt text.</p>
+          <p>Before each model call, Waffo Prompt Sift checks the text for restricted content. This can include recent messages and answers, character details, gear stat names and text used for follow-up suggestions. Before you see a reply, we check the full text locally and send it to Waffo Prompt Sift for screening. This includes suggested questions and item stats read from screenshots. Waffo does not receive screenshot files. If a check fails or needs review, we withhold the result. Only approved requests proceed. We keep check identifiers, times, outcomes and reason codes for audit purposes. We remove records older than 30 days during routine checks. These records do not include the prompt text.</p>
           <p>
             When you ask a question, we send your message, relevant parts of the
             conversation and any character details you include to Tencent Cloud

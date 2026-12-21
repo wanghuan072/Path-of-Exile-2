@@ -101,7 +101,7 @@ function ensureHealth() {
 
 let scansReady: Promise<unknown> | undefined;
 let nextScanCleanup = 0;
-export async function auditScan(generation:string, kind:TrialKind, requestId:string, action:string, reason:string) {
+export async function auditScan(generation:string, kind:TrialKind | `${TrialKind}:output`, requestId:string, action:string, reason:string) {
   scansReady ??= query(`CREATE TABLE IF NOT EXISTS ai_prompt_checks (
     request_id TEXT PRIMARY KEY, generation_id TEXT NOT NULL, kind TEXT NOT NULL,
     action TEXT NOT NULL, reason TEXT NOT NULL, checked_at BIGINT NOT NULL

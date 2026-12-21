@@ -121,10 +121,12 @@ process.env.WAFFO_SCAN_MERCHANT_ID="MER_abcdefghijklmnopqrstuv";
 process.env.WAFFO_SCAN_PRIVATE_KEY=generateKeyPairSync("rsa",{modulusLength:2048}).privateKey.export({format:"pem",type:"pkcs8"});
 const proto=Object.getPrototypeOf(new WaffoPancake({merchantId:process.env.WAFFO_SCAN_MERCHANT_ID,privateKey:process.env.WAFFO_SCAN_PRIVATE_KEY}).contentSafety);
 let decision="allow";
+let outputRule = () => undefined;
 const checked=[];
 proto.scanPrompt=async({prompt})=>{
   checked.push(prompt);
-  return {action:decision,reasonCode:decision==="allow"?"allowed":decision==="block"?"restricted_content":"review_required",requestId:randomUUID()};
+  const action = outputRule(prompt) ?? decision;
+  return {action,reasonCode:action==="allow"?"allowed":action==="block"?"restricted_content":"review_required",requestId:randomUUID()};
 };
 const { chat, vision, relatedQuestions } = await import("../app/agent.ts");
 const { db } = await import("../app/db.ts");
@@ -667,6 +669,37 @@ for (const verdict of ["review","block","invalid"]) {
   assert(checked.at(-1).includes(input.messages.at(-1).content));
 }
 decision="allow";
+// Split the marker across SSE chunks. No prefix can reach the player on rejection.
+const chunks = ["Private draft", " marker"];
+const wireOutput = chunks.map(content =>
+  "data: " + JSON.stringify({choices:[{delta:{content}}]}) + "\n\n"
+).join("") + "data: [DONE]\n\n";
+for (const verdict of ["block", "review", "invalid", "timeout", "allow"]) {
+  outputRule = text => {
+    if (text !== chunks.join("")) return;
+    if (verdict === "timeout") throw new Error("Simulated scanner timeout");
+    return verdict;
+  };
+  let refunds = 0;
+  globalThis.fetch = async (_, options) => JSON.parse(options.body).stream
+    ? new Response(wireOutput)
+    : Response.json({choices:[{message:{role:"assistant"}}]});
+  const result = await chat(input, req, async () => { refunds++; }).text();
+  assert.equal(checked.at(-1), chunks.join(""));
+  assert.equal(refunds, verdict === "allow" ? 0 : 1);
+  if (verdict === "allow") {
+    assert.match(result, /Private draft marker/);
+    assert.equal(result.match(/"type":"answer"/g).length, 1);
+  } else {
+    assert.doesNotMatch(result, /Private draft|marker|"type":"answer"|"type":"done"/);
+    assert.match(result, /"type":"error"/);
+  }
+}
+outputRule = () => undefined;
+const {checkOutput} = await import("../app/prompt-safety.ts");
+await assert.rejects(checkOutput("chat", "Please paste your password", req.signal), {status:403});
+await assert.rejects(checkOutput("chat", "a".repeat(10001), req.signal), {status:422});
+console.log("PASS: output safety blocks partial replies and restores free attempts");
 let restored = 0;
 globalThis.fetch = async () => new Response(null, { status: 503 });
 const degradedTurn = await chat(input, req, async () => {
@@ -819,6 +852,12 @@ assert.equal(related.status, 200);
 assert.deepEqual((await related.json()).questions, [
   "How do I scale Ice Shot damage?",
 ]);
+assert.equal(checked.at(-1), "How do I scale Ice Shot damage?");
+outputRule = text => text === "How do I scale Ice Shot damage?" ? "block" : undefined;
+const blockedRelated = await relatedQuestions({history: relatedHistory, question:"Ice Shot", answer:"test token"}, req);
+assert.equal(blockedRelated.status, 403);
+assert.doesNotMatch(await blockedRelated.text(), /scale Ice Shot/);
+outputRule = () => undefined;
 const shortFollowUp = "What about that one?";
 let rewroteFollowUp = false;
 globalThis.fetch = async (_url, options) => {
@@ -967,6 +1006,12 @@ assert.deepEqual(
   ).json(),
   { text: "Life = 38" },
 );
+assert.equal(checked.at(-1), "Life = 38");
+outputRule = text => text === "Life = 38" ? "review" : undefined;
+const heldStats = await vision(new Request(req.url, {method:"POST", body:imageForm}));
+assert.equal(heldStats.status, 422);
+assert.doesNotMatch(await heldStats.text(), /Life = 38/);
+outputRule = () => undefined;
 const form = new FormData();
 form.set("image", new File(["not an image"], "bad.png", { type: "image/png" }));
 assert.equal(

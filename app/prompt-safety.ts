@@ -5,15 +5,17 @@ import { auditScan, type TrialKind } from "./billing/store";
 
 export class SafetyError extends Error {
   readonly status: number;
-  constructor(status = 503) {
+  constructor(status = 503, output = false) {
     super(
-      status === 403
-        ? "This request does not meet our acceptable use policy. Please rephrase it."
-        : status === 422
-          ? "This request needs further review. Please try a different question."
-          : status === 429
-            ? "Safety checks are busy. Please try again in a minute."
-            : "Safety checks are temporarily unavailable. Please try again later.",
+      output && (status === 403 || status === 422)
+        ? "We couldn’t safely display this response. Try asking a different question."
+        : status === 403
+          ? "This request does not meet our acceptable use policy. Please rephrase it."
+          : status === 422
+            ? "This request needs further review. Please try a different question."
+            : status === 429
+              ? "Safety checks are busy. Please try again in a minute."
+              : "Safety checks are temporarily unavailable. Please try again later.",
     );
     this.status = status;
   }
@@ -28,6 +30,7 @@ export type PromptInput = {
 export async function checkPrompt(
   { kind, parts }: PromptInput,
   signal: AbortSignal,
+  phase: "input" | "output" = "input",
 ) {
   const merchantId =
     process.env.WAFFO_SCAN_MERCHANT_ID || process.env.WAFFO_MERCHANT_ID;
@@ -85,7 +88,13 @@ export async function checkPrompt(
           !["allow", "review", "block"].includes(action)
         )
           throw new SafetyError();
-        await auditScan(generation, kind, requestId, action, reasonCode);
+        await auditScan(
+          generation,
+          phase === "output" ? `${kind}:output` : kind,
+          requestId,
+          action,
+          reasonCode,
+        );
         if (action === "allow" && reasonCode === "allowed") break;
         if (action === "block") throw new SafetyError(403);
         if (reasonCode === "service_degraded" && !attempt) {
@@ -101,5 +110,32 @@ export async function checkPrompt(
     if (error instanceof SafetyError) throw error;
     console.error("Prompt safety check unavailable.");
     throw new SafetyError();
+  }
+}
+
+// Prompt Sift is a text check. Also reject attempts to solicit credentials,
+// redirect to executable links or expose internal tool markup in player output.
+export async function checkOutput(
+  kind: TrialKind,
+  text: string,
+  signal: AbortSignal,
+) {
+  try {
+    const normalized = text
+      .normalize("NFKC")
+      .replace(/[\u200B-\u200F\u2060\uFEFF]/g, "");
+    if (!normalized.trim() || text.length > 10000) throw new SafetyError(422);
+    if (
+      /<\/?(?:tool_calls?|script|iframe|think)\b|(?:javascript|vbscript|data)\s*:\s*(?:text\/html|[^\s]+\()|\b(?:send me|give me|paste|enter|provide|share with me)\s+(?:your |the )?(?:password|session cookie|api key|verification code|recovery phrase)\b/i.test(
+        normalized,
+      )
+    )
+      throw new SafetyError(403);
+    await checkPrompt({ kind, parts: [text] }, signal, "output");
+  } catch (error) {
+    throw new SafetyError(
+      error instanceof SafetyError ? error.status : 503,
+      true,
+    );
   }
 }

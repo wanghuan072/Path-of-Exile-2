@@ -111,7 +111,7 @@ export function TextPage({ path }: { path: string }) {
         <h2 id="data">What the assistant can see</h2>
         <p>
           The assistant cannot inspect your game account or change your
-          character. Waffo checks text prompts for safety before generation. Your question, relevant conversation context and details
+          character. Waffo checks text prompts before generation. We screen replies, suggested questions and extracted item stats locally and with Waffo before displaying them. Your question, relevant conversation context and details
           you choose to share may be processed by Tencent Cloud in Guangzhou,
           China. Keep passwords and personal messages out of prompts and
           screenshots. Read more about{" "}
