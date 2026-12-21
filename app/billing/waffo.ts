@@ -6,6 +6,7 @@ import {
   type WebhookEventData,
 } from "@waffo/pancake-ts";
 import { getSessionCookie } from "better-auth/cookies";
+import { reservedReviewer } from "../auth/registration-captcha";
 import { getAuth } from "../auth/server";
 import { monthlyPlan } from "./plan";
 import {
@@ -56,6 +57,14 @@ export type BillingConfig = NonNullable<ReturnType<typeof billingConfig>>;
 export async function billingUser(headers: Headers) {
   if (!getSessionCookie(headers)) return undefined;
   return (await getAuth()?.api.getSession({ headers }))?.user;
+}
+
+// Complimentary access is independent of paid orders and never confers admin rights.
+export async function hasReviewAccess(user: {id:string;email:string;emailVerified:boolean}) {
+  if (!reservedReviewer(user.email) || !user.emailVerified) return false;
+  const context = await getAuth()?.$context;
+  const accounts = await context?.internalAdapter.findAccounts(user.id);
+  return Boolean(accounts?.some(account => account.providerId === "google"));
 }
 
 export async function subscriptionFor(userId: string) {

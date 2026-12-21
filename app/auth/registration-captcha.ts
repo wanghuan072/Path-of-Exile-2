@@ -11,6 +11,11 @@ import {
 } from "better-auth/api";
 import sharp from "sharp";
 
+export function reservedReviewer(email: unknown) {
+  const reserved = process.env.WAFFO_REVIEW_EMAIL?.trim().toLowerCase();
+  return Boolean(reserved && typeof email === "string" && email.trim().toLowerCase() === reserved);
+}
+
 const cookie = "exile_registration_captcha";
 const ttl = 300;
 // Draw in a 16 × 24 grid. Serverless images may have no system fonts.
@@ -116,6 +121,11 @@ export function registrationCaptcha(secret: string, secure: boolean) {
             if (typeof ctx.body?.username !== "string" || !ctx.body.username) {
               throw new APIError("BAD_REQUEST", {
                 message: "Enter a username.",
+              });
+            }
+            if (reservedReviewer(ctx.body?.email)) {
+              throw new APIError("BAD_REQUEST", {
+                message: "Please use Continue with Google for this address.",
               });
             }
             const id = ctx.getCookie(cookie);

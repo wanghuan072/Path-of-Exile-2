@@ -3,7 +3,7 @@ import { Crown } from "lucide-react";
 import { getSessionCookie } from "better-auth/cookies";
 import { getAuth } from "./server";
 import { SignOut } from "../account/AccountForm";
-import { subscriptionFor } from "../billing/waffo";
+import { hasReviewAccess, subscriptionFor } from "../billing/waffo";
 import s from "../site.module.css";
 
 export async function AccountLink({ className }: { className: string }) {
@@ -20,12 +20,13 @@ export async function AccountLink({ className }: { className: string }) {
     );
   const name = session.user.name || session.user.username || "Player";
   const subscription = await subscriptionFor(session.user.id);
-  const label = subscription ? `${name} · AI Assistant Monthly` : name;
+  const member = Boolean(subscription) || await hasReviewAccess(session.user);
+  const label = member ? `${name} · AI Assistant Monthly` : name;
   return (
-    <details className={s.userMenu} data-member={Boolean(subscription)}>
+    <details className={s.userMenu} data-member={member}>
       <summary title={label} aria-label={`Account menu for ${label}`}>
         {Array.from(name.trim())[0]?.toUpperCase() || "E"}
-        {subscription && (
+        {member && (
           <span className={s.memberCrown} aria-hidden="true">
             <Crown size={13} strokeWidth={2} fill="currentColor" />
           </span>
@@ -33,14 +34,14 @@ export async function AccountLink({ className }: { className: string }) {
       </summary>
       <div>
         <strong>{name}</strong>
-        {subscription ? (
+        {member ? (
           <div className={s.memberPlan}>
             <span>
               <Crown size={16} aria-hidden="true" />
               AI Assistant Monthly
             </span>
             <small>Unlimited AI questions</small>
-            {subscription.state === "canceling" && (
+            {subscription?.state === "canceling" && (
               <small>
                 Access ends{" "}
                 {new Intl.DateTimeFormat("en", {
@@ -50,7 +51,7 @@ export async function AccountLink({ className }: { className: string }) {
                 UTC
               </small>
             )}
-            {subscription.state === "past_due" && (
+            {subscription?.state === "past_due" && (
               <small>Payment needs attention</small>
             )}
           </div>

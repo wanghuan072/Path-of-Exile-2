@@ -99,6 +99,23 @@ function ensureHealth() {
   }));
 }
 
+let scansReady: Promise<unknown> | undefined;
+let nextScanCleanup = 0;
+export async function auditScan(generation:string, kind:TrialKind, requestId:string, action:string, reason:string) {
+  scansReady ??= query(`CREATE TABLE IF NOT EXISTS ai_prompt_checks (
+    request_id TEXT PRIMARY KEY, generation_id TEXT NOT NULL, kind TEXT NOT NULL,
+    action TEXT NOT NULL, reason TEXT NOT NULL, checked_at BIGINT NOT NULL
+  )`).catch(error=>{scansReady=undefined;throw error;});
+  await scansReady;
+  const now=Date.now();
+  await query("INSERT INTO ai_prompt_checks(request_id,generation_id,kind,action,reason,checked_at) VALUES (?,?,?,?,?,?)",
+    [requestId,generation,kind,action,reason,now]);
+  if(now>=nextScanCleanup){
+    nextScanCleanup=now+86400000;
+    await query("DELETE FROM ai_prompt_checks WHERE checked_at < ?",[now-30*86400000]).catch(()=>console.error("Prompt check cleanup failed."));
+  }
+}
+
 export type ServiceIssue = "quota" | "auth" | "rate" | "timeout" | "generation";
 const streakMs = 5 * 60_000;
 export async function recordChatOutcome(

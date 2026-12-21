@@ -1,7 +1,7 @@
 import { withUsageAccount } from "../ai-usage";
 import { authAvailability } from "../auth/server";
 import { reserveTrial, type TrialKind } from "./store";
-import { billingUser, subscriptionFor } from "./waffo";
+import { hasReviewAccess, billingUser, subscriptionFor } from "./waffo";
 
 export async function withAgentAccess(
   req: Request,
@@ -21,7 +21,7 @@ export async function withAgentAccess(
     );
   const execute = (release?: () => Promise<void>) =>
     withUsageAccount(user.id, kind, () => run(release));
-  if (await subscriptionFor(user.id)) return execute();
+  if ((await hasReviewAccess(user)) || (await subscriptionFor(user.id))) return execute();
 
   const reservation = await reserveTrial("account:" + user.id, kind);
   if (!reservation.accepted)

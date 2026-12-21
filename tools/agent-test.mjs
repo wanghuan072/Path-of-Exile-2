@@ -14,6 +14,7 @@ registerHooks({
           "./field-guides",
           "./ai-config",
           "./ai-usage",
+          "./prompt-safety",
           "./billing/store",
           "./plan",
           "../postgres",
@@ -114,6 +115,17 @@ delete process.env.AI_MODEL;
 delete process.env.AI_BASE_URL;
 process.env.AI_API_KEY = "test";
 process.env.VISION_MODEL = "hy4-flash";
+const { WaffoPancake } = await import("@waffo/pancake-ts");
+const {generateKeyPairSync,randomUUID} = await import("node:crypto");
+process.env.WAFFO_SCAN_MERCHANT_ID="MER_abcdefghijklmnopqrstuv";
+process.env.WAFFO_SCAN_PRIVATE_KEY=generateKeyPairSync("rsa",{modulusLength:2048}).privateKey.export({format:"pem",type:"pkcs8"});
+const proto=Object.getPrototypeOf(new WaffoPancake({merchantId:process.env.WAFFO_SCAN_MERCHANT_ID,privateKey:process.env.WAFFO_SCAN_PRIVATE_KEY}).contentSafety);
+let decision="allow";
+const checked=[];
+proto.scanPrompt=async({prompt})=>{
+  checked.push(prompt);
+  return {action:decision,reasonCode:decision==="allow"?"allowed":decision==="block"?"restricted_content":"review_required",requestId:randomUUID()};
+};
 const { chat, vision, relatedQuestions } = await import("../app/agent.ts");
 const { db } = await import("../app/db.ts");
 const { requestedPatch } = await import("../app/knowledge.ts");
@@ -643,6 +655,18 @@ for (const [wire, expected] of [
   }).text();
   assert.equal(releases, expected);
 }
+for (const verdict of ["review","block","invalid"]) {
+  decision=verdict;
+  let refunds=0,calls=0;
+  globalThis.fetch=async()=>{calls++;throw Error("Unexpected outbound call");};
+  const denied = await chat(input,req,async()=>{refunds++;}).text();
+  assert.match(denied,/"type":"error"/);
+  assert.doesNotMatch(denied,/"type":"answer"/);
+  assert.equal(refunds,1);
+  assert.equal(calls,0);
+  assert(checked.at(-1).includes(input.messages.at(-1).content));
+}
+decision="allow";
 let restored = 0;
 globalThis.fetch = async () => new Response(null, { status: 503 });
 const degradedTurn = await chat(input, req, async () => {

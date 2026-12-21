@@ -16,6 +16,7 @@ registerHooks({
       "./waffo",
       "./plan",
       "../auth/server",
+      "../auth/registration-captcha",
     ].includes(specifier);
     return next(
       appImport && extensionless ? `${specifier}.ts` : specifier,
@@ -243,6 +244,9 @@ async function finishGoogle(callbackURL, errorCallbackURL, callback) {
   );
 }
 
+process.env.WAFFO_REVIEW_EMAIL = "google@example.test";
+const {hasReviewAccess} = await import("../app/billing/waffo.ts");
+assert.equal(await hasReviewAccess({id:"unknown",email:"google@example.test",emailVerified:false}),false);
 for (const returnTo of ["/", "/account#subscription"]) {
   const response = await finishGoogle(returnTo, "/account?plan=monthly", {
     code: "test-google-code",
@@ -257,10 +261,14 @@ for (const returnTo of ["/", "/account#subscription"]) {
     undefined,
     cookiesFrom(response),
   );
-  assert.equal(
-    (await verifiedSession.json()).user.email,
-    "google@example.test",
-  );
+  const reviewer = (await verifiedSession.json()).user;
+  assert.equal(reviewer.email,"google@example.test");
+  assert.equal(reviewer.role,"player");
+  assert.equal(await hasReviewAccess(reviewer),true);
+  for (let i=0;i<dailyLimit+1;i++) assert.equal((await ask(cookiesFrom(response))).status,200);
+  delete process.env.WAFFO_REVIEW_EMAIL;
+  assert.equal(await hasReviewAccess(reviewer),false);
+  process.env.WAFFO_REVIEW_EMAIL = "google@example.test";
 }
 
 for (const [callback, expected] of [

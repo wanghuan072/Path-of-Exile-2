@@ -5,6 +5,7 @@ import { getSessionCookie } from "better-auth/cookies";
 import { authAvailability, getAuth, getAuthBaseURL } from "../auth/server";
 import {
   billingConfig,
+  hasReviewAccess,
   paymentHistory,
   reconcileLatestCheckout,
   subscriptionFor,
@@ -71,7 +72,8 @@ export default async function AccountPage({
           )
         : undefined;
     const subscription = await subscriptionFor(session.user.id);
-    const paused = billing && !subscription &&
+    const review = !subscription && await hasReviewAccess(session.user);
+    const paused = billing && !review && !subscription &&
       !(await canSellAI(getAIConfig(process.env, requestHeaders), billing.environment));
     const history =
       billing && billingView
@@ -82,7 +84,7 @@ export default async function AccountPage({
       timeZone: "UTC",
     });
     const returned = params.billing === "return";
-    const planName = subscription ? "AI Assistant Monthly" : "Free";
+    const planName = subscription || review ? "AI Assistant Monthly" : "Free";
     const displayName = session.user.name || session.user.username || "Player";
     return (
       <main className={styles.dashboard} data-billing={billingView}>
@@ -171,12 +173,14 @@ export default async function AccountPage({
                 <h2>Subscription</h2>
                 <span
                   className={styles.planStatus}
-                  data-paid={Boolean(subscription)}
+                  data-paid={Boolean(subscription || review)}
                 >
                   {planName}
                 </span>
               </div>
-              {subscription ? (
+              {review ? (
+                <p>Unlimited AI questions · Complimentary review access. No payment or renewal required.</p>
+              ) : subscription ? (
                 <p>
                   Unlimited Agent questions.{" "}
                   {subscription.state === "canceling"
@@ -198,12 +202,14 @@ export default async function AccountPage({
                   className={styles.action}
                   href="/account?view=billing#subscription"
                 >
-                  {subscription
+                  {subscription || review
                     ? "View subscription"
                     : billing && !paused
                       ? "Upgrade to Monthly"
                       : "View billing"}
                 </a>
+              ) : review ? (
+                <a className={styles.action} href="/#assistant">Open AI Assistant</a>
               ) : billing ? (
                 <>
                   {billing.environment === "test" && (

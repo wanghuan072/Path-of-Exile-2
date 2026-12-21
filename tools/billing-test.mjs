@@ -5,6 +5,7 @@ registerHooks({
   resolve(specifier, context, next) {
     const modules = [
       "../auth/server",
+      "../auth/registration-captcha",
       "./registration-captcha",
       "./store",
       "../postgres",

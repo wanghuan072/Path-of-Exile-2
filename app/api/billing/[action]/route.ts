@@ -9,6 +9,7 @@ import {
 import {
   billingConfig,
   billingUser,
+  hasReviewAccess,
   checkoutProof,
   checkoutPaymentsFailed,
   checkMonthlyProduct,
@@ -53,6 +54,7 @@ export async function POST(
     }
     if (await subscriptionFor(user.id))
       return redirect("/account?view=billing#subscription");
+    if (await hasReviewAccess(user)) return redirect("/account?view=billing#subscription");
     const consent = await req.formData().catch(() => null);
     if (consent?.get("monthlyRenewal") !== "accepted")
       return redirect("/account?billing=consent#subscription");

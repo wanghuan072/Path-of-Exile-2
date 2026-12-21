@@ -1265,7 +1265,7 @@ function ChatWorkspace({
               error ||
               (!settings.ai
                 ? "AI offline · local search and calculations available"
-                : <>AI-generated answers can be wrong. Check in-game. <a href="/legal/ai-disclaimer">AI details</a> · <a href="/legal/privacy-policy#ai">What goes to Tencent Cloud</a></>)}
+                : <>AI-generated answers can be wrong. Check in-game. <a href="/legal/ai-disclaimer">AI details</a> · <a href="/legal/privacy-policy#ai">Waffo and Tencent Cloud data use</a></>)}
           </small>
           <div className={s.input}>
             {settings.vision && (

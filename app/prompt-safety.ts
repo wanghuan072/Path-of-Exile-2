@@ -1,0 +1,105 @@
+import { randomUUID } from "node:crypto";
+import { setTimeout as delay } from "node:timers/promises";
+import { ScanSemanticMode, WaffoPancake } from "@waffo/pancake-ts";
+import { auditScan, type TrialKind } from "./billing/store";
+
+export class SafetyError extends Error {
+  readonly status: number;
+  constructor(status = 503) {
+    super(
+      status === 403
+        ? "This request does not meet our acceptable use policy. Please rephrase it."
+        : status === 422
+          ? "This request needs further review. Please try a different question."
+          : status === 429
+            ? "Safety checks are busy. Please try again in a minute."
+            : "Safety checks are temporarily unavailable. Please try again later.",
+    );
+    this.status = status;
+  }
+}
+
+export type PromptInput = {
+  kind: TrialKind;
+  parts: (string | null | undefined)[];
+};
+
+// Pack entire messages together. Each validated field fits inside the API limit.
+export async function checkPrompt(
+  { kind, parts }: PromptInput,
+  signal: AbortSignal,
+) {
+  const merchantId =
+    process.env.WAFFO_SCAN_MERCHANT_ID || process.env.WAFFO_MERCHANT_ID;
+  const privateKey =
+    process.env.WAFFO_SCAN_PRIVATE_KEY || process.env.WAFFO_PRIVATE_KEY;
+  if (!merchantId || !privateKey) throw new SafetyError();
+  const prompts: string[] = [];
+  for (const part of parts) {
+    if (!part?.trim()) continue;
+    if (part.length > 10000) throw new SafetyError(422);
+    const last = prompts.at(-1);
+    if (last && last.length + 1 + part.length <= 10000)
+      prompts[prompts.length - 1] += "\n" + part;
+    else prompts.push(part);
+  }
+  if (!prompts.length) throw new SafetyError(422);
+  const generation = randomUUID();
+  let retryAfter = 60;
+  try {
+    const client = new WaffoPancake({
+      merchantId,
+      privateKey: privateKey.replaceAll("\\n", "\n"),
+      fetch: async (url, options) => {
+        const r = await fetch(url, {
+          ...options,
+          cache: "no-store",
+          redirect: "error",
+          signal: AbortSignal.any([signal, AbortSignal.timeout(7000)]),
+        });
+        if (r.status === 429)
+          retryAfter = Number(r.headers.get("retry-after") || 60);
+        return r;
+      },
+    });
+    for (const prompt of prompts) {
+      for (let attempt = 0; attempt < 2; attempt++) {
+        signal.throwIfAborted();
+        const verdict = await client.contentSafety
+          .scanPrompt({ prompt, semantic: ScanSemanticMode.Enforce })
+          .catch(async (error) => {
+            if (error?.status !== 429) throw error;
+            if (attempt || !(retryAfter >= 0 && retryAfter <= 5))
+              throw new SafetyError(429);
+            await delay(retryAfter * 1000, undefined, { signal });
+            return null;
+          });
+        if (!verdict) {
+          if (attempt) throw new SafetyError();
+          continue;
+        }
+        const { requestId, action, reasonCode } = verdict;
+        if (
+          !requestId ||
+          !reasonCode ||
+          !["allow", "review", "block"].includes(action)
+        )
+          throw new SafetyError();
+        await auditScan(generation, kind, requestId, action, reasonCode);
+        if (action === "allow" && reasonCode === "allowed") break;
+        if (action === "block") throw new SafetyError(403);
+        if (reasonCode === "service_degraded" && !attempt) {
+          await delay(400, undefined, { signal });
+          continue;
+        }
+        throw new SafetyError(reasonCode === "review_required" ? 422 : 503);
+      }
+    }
+    signal.throwIfAborted();
+    return generation;
+  } catch (error) {
+    if (error instanceof SafetyError) throw error;
+    console.error("Prompt safety check unavailable.");
+    throw new SafetyError();
+  }
+}
