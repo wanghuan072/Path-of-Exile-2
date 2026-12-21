@@ -57,10 +57,6 @@ export function PaymentStatusRefresh() {
   );
 }
 
-function openAccount(wantsPlan = false) {
-  window.location.assign(wantsPlan ? subscriptionSection : "/account");
-}
-
 function googleErrorMessage(code?: string) {
   switch (code) {
     case undefined:
@@ -100,6 +96,7 @@ export function AccountForm({
   const [failure, fail] = useState(() => googleErrorMessage(oauthError));
   const [captcha, setCaptcha] = useState(0);
   const [captchaError, setCaptchaError] = useState(false);
+  const successUrl = wantsPlan ? subscriptionSection : "/";
 
   function refreshCaptcha() {
     setCaptcha((current) => current + 1);
@@ -167,7 +164,7 @@ export function AccountForm({
           : await auth.signIn.username({ username: identifier, password });
         if (error) throw Error(error.message || "Sign-in failed.");
       }
-      openAccount(wantsPlan);
+      window.location.replace(successUrl);
     });
   }
 
@@ -342,7 +339,7 @@ export function AccountForm({
             if (wantsPlan) returnTo.searchParams.set("plan", "monthly");
             const { error } = await auth.signIn.social({
               provider: "google",
-              callbackURL: wantsPlan ? subscriptionSection : "/",
+              callbackURL: successUrl,
               errorCallbackURL: returnTo.pathname + returnTo.search,
             });
             if (error)
@@ -423,7 +420,7 @@ export function SignOut({ className = styles.google }: { className?: string }) {
           try {
             const { error } = await auth.signOut();
             if (error) throw Error();
-            openAccount();
+            window.location.assign("/account");
           } catch {
             fail("Sign-out failed. Please try again.");
             setBusy(false);
