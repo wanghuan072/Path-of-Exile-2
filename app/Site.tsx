@@ -70,7 +70,7 @@ function Brand() {
   return (
     <a className={s.brand} href="/">
       <i />
-      Exile AI
+      Path of Exile 2
     </a>
   );
 }

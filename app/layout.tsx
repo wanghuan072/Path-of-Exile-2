@@ -42,7 +42,7 @@ export default function Layout({ children }: { children: React.ReactNode }) {
                 <div className={s.sigil} aria-hidden="true">
                   <span />
                 </div>
-                <strong>Exile AI</strong>
+                <strong>Path of Exile 2</strong>
                 <div className={s.rule} aria-hidden="true">
                   ◆
                 </div>

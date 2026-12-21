@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import { createHmac, randomBytes } from "node:crypto";
 import { registerHooks } from "node:module";
 import { getMigrations } from "better-auth/db/migration";
+import sharp from "sharp";
 
 registerHooks({
   resolve(specifier, context, next) {
@@ -66,6 +67,17 @@ async function prepareCode(answer) {
   const image = await request("registration-captcha");
   assert.equal(image.status, 200);
   assert.equal(image.headers.get("content-type"), "image/png");
+  const { data, info } = await sharp(Buffer.from(await image.arrayBuffer()))
+    .removeAlpha().greyscale().raw().toBuffer({ resolveWithObject: true });
+  assert.equal(info.width, 200);
+  assert.equal(info.height, 62);
+  for (let i = 0; i < 6; i++) {
+    let ink = 0;
+    for (let y = 0; y < info.height; y++)
+      for (let x = 10 + i * 30; x < 40 + i * 30; x++)
+        if (data[y * info.width + x] < 100) ink++;
+    assert(ink > 65, "Each captcha character must contain visible dark strokes.");
+  }
   assert.match(image.headers.get("cache-control"), /no-store/);
   const setCookie = image.headers.get("set-cookie");
   assert.match(setCookie, /HttpOnly/);
@@ -143,6 +155,12 @@ const signIn = await request("sign-in/username", {
 });
 assert.equal(signIn.status, 200);
 const newSession = cookiesFrom(signIn);
+const emailLogin = await request("sign-in/email", {
+  email: payload.email,
+  password: payload.password,
+});
+assert.equal(emailLogin.status, 200);
+assert.equal((await emailLogin.json()).user.id, session.user.id);
 for (let i = 0; i < 3; i++) assert.equal((await ask(newSession)).status, 200);
 const exhausted = await ask(newSession);
 assert.equal(exhausted.status, 429);

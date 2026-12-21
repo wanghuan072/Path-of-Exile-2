@@ -646,6 +646,16 @@ const degradedTurn = await chat(input, req, async () => {
 }).text();
 assert.match(degradedTurn, /"type":"degraded"/);
 assert.equal(restored, 1);
+let quotaCalls = 0;
+globalThis.fetch = async () => {
+  quotaCalls++;
+  return Response.json({ error: { code: "401008" } }, { status: 402 });
+};
+const quotaResponse = await chat(input, req, async () => { restored++; }).text();
+assert.match(quotaResponse, /temporarily offline/);
+assert.doesNotMatch(quotaResponse, /Unmapped export|401008|"type":"answer"/);
+assert.equal(restored, 2);
+assert.equal(quotaCalls, 1);
 // Keep a chat in flight while two independent follow-ups are being generated.
 let unlock;
 const gate = new Promise((resolve) => {
@@ -835,7 +845,7 @@ for (const content of ["Answer from the tool-enabled response", ""]) {
   assert.equal(result.at(-1).type, "done");
   const answer = result.find((event) => event.type === "answer")?.data;
   if (content) assert.equal(answer, content);
-  else assert.match(answer, /local reference excerpts/);
+  else assert.match(answer, /check these game details/);
 }
 globalThis.fetch = async (_url, options) =>
   JSON.parse(options.body).stream
@@ -849,7 +859,7 @@ globalThis.fetch = async (_url, options) =>
     : Response.json({ choices: [{ message: { role: "assistant" } }] });
 const wrongLanguage = await chat(input, req).text();
 assert.doesNotMatch(wrongLanguage, /\p{Unified_Ideograph}/u);
-assert.match(wrongLanguage, /local reference excerpts/);
+assert.match(wrongLanguage, /check these game details/);
 globalThis.fetch = async (_url, options) => {
   const payload = JSON.parse(options.body);
   if (payload.stream) {
@@ -891,7 +901,7 @@ globalThis.fetch = async (_url, options) => {
 assert.match(await chat(input, req).text(), /Answer after tool limit/);
 globalThis.fetch = async () => new Response(null, { status: 429 });
 const degraded = await chat(input, req).text();
-assert.match(degraded, /local reference excerpts/);
+assert.match(degraded, /check these game details/);
 assert.match(degraded, /"type":"degraded"/);
 assert.match(
   await chat(

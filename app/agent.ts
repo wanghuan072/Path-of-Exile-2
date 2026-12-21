@@ -67,6 +67,7 @@ const schema = z.object({
 });
 const privateHeaders = { "Cache-Control": "private, no-store" };
 const responseModels = new WeakMap<Response, string>();
+class ModelQuotaError extends Error {}
 export function reply(data: unknown, status = 200) {
   return Response.json(data, { status, headers: privateHeaders });
 }
@@ -91,6 +92,11 @@ async function model(
     redirect: "error",
   });
   recordModelRequest(r.status, started);
+  if (r.status === 402) {
+    await r.body?.cancel().catch(() => {});
+    console.warn("ai_model_request: provider quota unavailable (402)");
+    throw new ModelQuotaError();
+  }
   if (!r.ok)
     throw Error(
       r.status === 429
@@ -895,7 +901,8 @@ export function chat(
               messages[messages.length - 1] = evidenceMessage(
                 rankedEvidence().slice(0, 8).map(modelEvidence),
               );
-            } catch {
+            } catch (error) {
+              if (error instanceof ModelQuotaError) throw error;
               // Standard tools can still resolve the question if a query rewrite fails.
             }
           }
@@ -1195,6 +1202,13 @@ export function chat(
             console.error("Could not restore a failed chat allowance."),
           );
           if (!req.signal.aborted) {
+            if (err instanceof ModelQuotaError) {
+              c.enqueue(new TextEncoder().encode(JSON.stringify({
+                type: "error",
+                data: "Exile AI is temporarily offline. Your question is saved. Please try again later.",
+              }) + "\n"));
+              return;
+            }
             const local = deliveredAnswer
               ? []
               : rankedEvidence()
@@ -1210,7 +1224,7 @@ export function chat(
                   .slice(0, 2);
             if (local.length || (!deliveredAnswer && rows)) {
               const intro =
-                "The model is temporarily unavailable. Here are local reference excerpts and any confirmed values. AI analysis is unavailable.";
+                "Exile AI couldn’t finish this answer. You can still check these game details while you wait.";
               for (const event of [
                 ...local.map((entry) => ({
                   type: "source",
@@ -1226,7 +1240,7 @@ export function chat(
                     intro,
                     ...local.map(
                       (entry) =>
-                        `${entry.name} (${entry.patch})\n${compactText(entry.body, 650)}`,
+                        `${entry.name}\n${compactText(entry.body, 650)}`,
                     ),
                   ].join("\n\n"),
                 },

@@ -84,7 +84,7 @@ export default async function AccountPage({
     return (
       <main className={styles.dashboard} data-billing={billingView}>
         <header className={styles.dashboardHeader}>
-          <a href="/">Exile AI</a>
+          <a href="/">Path of Exile 2</a>
           <a href="/#assistant">Back to AI Assistant</a>
         </header>
         <div className={styles.dashboardGrid}>
@@ -336,9 +336,9 @@ export default async function AccountPage({
   return (
     <main className={styles.shell} data-register={register}>
       <section className={styles.art} aria-label="Exile AI">
-        <p className={styles.brand}>Exile AI</p>
+        <p className={styles.brand}>Path of Exile 2</p>
         <a className={styles.back} href="/">
-          ← Back to Exile AI
+          ← Back to Path of Exile 2
         </a>
       </section>
       <section className={styles.panel}>
