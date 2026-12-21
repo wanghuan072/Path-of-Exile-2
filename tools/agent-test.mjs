@@ -19,7 +19,6 @@ registerHooks({
           "./agent-data",
           "./build-rules",
           "./market-data",
-          "./ring-comparison",
           "./knowledge",
           "./wiki-search",
           "./exchange-data",
@@ -544,46 +543,140 @@ for (const followUp of [
   assert.match(result, /Pathfinder for poison/);
   if (followUp.length) assert.match(result, /Enduring Elixirs/);
 }
-const ringQuestion = {
-  snapshot,
-  messages: [
-    {
-      role: "user",
-      content: "I keep dying to lightning damage. Which ring should I use?",
-    },
-  ],
-};
-globalThis.fetch = async () => {
-  throw Error("Ring comparison must not call the model");
-};
-const ringEvents = async (questions) =>
-  (await chat(questions, req).text()).trim().split("\n").map(JSON.parse);
-const clarification = await ringEvents(ringQuestion);
-assert(clarification.some(({ type }) => type === "enterGear"));
-assert(!clarification.some(({ type }) => type === "source"));
-assert.equal(clarification.at(-1).type, "done");
-const decision = await ringEvents({
-  ...ringQuestion,
-  items: [
-    { "Lightning Resistance%": 8, "Maximum Life": 42 },
-    { "Lightning Resistance%": 26, "Maximum Life": 38 },
-  ],
-});
-assert.match(
-  decision.find(({ type }) => type === "answer").data,
-  /Ring B.*18 percentage points.*costs 4 Maximum Life/,
+const currentNotes = repository.references.filter((e) =>
+  e.id.startsWith("bulk:ggg:"),
 );
-const chineseRing = await ringEvents({
-  ...ringQuestion,
-  messages: [{ role: "user", content: "比较哪枚戒指的闪电抗性更高？" }],
-  items: [
-    { 闪电抗性: 8, 最大生命: 42 },
-    { 闪电抗性: 26, 最大生命: 38 },
-  ],
+const latest = currentNotes
+  .map((e) => e.patch)
+  .sort((a, b) => a.localeCompare(b, "en", { numeric: true }))
+  .at(-1);
+for (const query of [
+  "What changed in the latest patch?",
+  "最新补丁改动是什么？",
+]) {
+  const results = repository.search(query);
+  assert(
+    results.length &&
+      results.every((x) => x.patch === latest && x.id.startsWith("bulk:ggg:")),
+  );
+}
+assert.equal(
+  conversationPatch(
+    [{ role: "user", content: "What about the latest patch?" }],
+    "1.0.0",
+  ),
+  undefined,
+);
+assert(
+  repository
+    .search("What changed in 1.0.0c Hotfix 5?")[0]
+    ?.name.endsWith("Hotfix 5"),
+);
+assert.deepEqual(repository.search("What changed in 1.0.0c Hotfix 999?"), []);
+const newestFix = currentNotes
+  .filter((e) => /hotfix/i.test(e.name))
+  .sort(
+    (a, b) =>
+      b.patch.localeCompare(a.patch, "en", { numeric: true }) ||
+      Number(b.id.split(":")[3]) - Number(a.id.split(":")[3]),
+  )[0];
+assert.equal(
+  repository.search("What did the latest hotfix change?")[0].name,
+  newestFix.name,
+);
+const access = repository.search("Which bosses need keys or fragments?")[0];
+assert.match(access.body, /The Arbiter of Ash.*Crisis Fragments/);
+assert.match(access.body, /Atziri.*Royal Access Chamber/);
+assert.equal(
+  repository.search("How do I reach The Arbiter of Ash?")[0].props.Requirement,
+  "Crisis Fragments",
+);
+const ringQuestion =
+  "Which ring should I use for a Lightning Arrow Deadeye to increase damage?";
+let seenRing;
+const completeAnswer =
+  'data: {"choices":[{"delta":{"content":"Simulated model reply."}}]}\n\ndata: [DONE]\n\n';
+globalThis.fetch = async (_url, options) => {
+  const payload = JSON.parse(options.body);
+  if (!payload.stream)
+    return Response.json({ choices: [{ message: { role: "assistant" } }] });
+  seenRing = JSON.parse(payload.messages.at(-1).content);
+  return new Response(completeAnswer);
+};
+const ringInput = {
+  snapshot,
+  messages: [{ role: "user", content: ringQuestion }],
+};
+assert.match(await chat(ringInput, req).text(), /Simulated model reply/);
+assert.equal(seenRing.question, ringQuestion);
+await chat(
+  {
+    ...ringInput,
+    items: [
+      { "Lightning Resistance%": 8, "Maximum Life": 42 },
+      { "Lightning Resistance%": 26, "Maximum Life": 38 },
+    ],
+  },
+  req,
+).text();
+assert.deepEqual(
+  seenRing.calculation.map((x) => x.delta).sort((a, b) => a - b),
+  [-4, 18],
+);
+for (const [wire, expected] of [
+  [completeAnswer, 0],
+  [completeAnswer.split("data: [DONE]")[0], 1],
+  ["data: [DONE]\n\n", 1],
+  [completeAnswer.replace('"delta":', '"finish_reason":"length","delta":'), 1],
+]) {
+  let releases = 0;
+  globalThis.fetch = async (_url, options) =>
+    JSON.parse(options.body).stream
+      ? new Response(wire)
+      : Response.json({ choices: [{ message: { role: "assistant" } }] });
+  await chat(input, req, async () => {
+    releases++;
+  }).text();
+  assert.equal(releases, expected);
+}
+let restored = 0;
+globalThis.fetch = async () => new Response(null, { status: 503 });
+const degradedTurn = await chat(input, req, async () => {
+  restored++;
+}).text();
+assert.match(degradedTurn, /"type":"degraded"/);
+assert.equal(restored, 1);
+// Keep a chat in flight while two independent follow-ups are being generated.
+let unlock;
+const gate = new Promise((resolve) => {
+  unlock = resolve;
 });
-assert.match(
-  chineseRing.find(({ type }) => type === "answer").data,
-  /Ring B.*18 percentage points.*costs 4 Maximum Life/,
+let concurrent = 0;
+globalThis.fetch = async (_url, options) => {
+  const payload = JSON.parse(options.body);
+  if (payload.messages[0].content.startsWith("Suggest up to three")) {
+    concurrent++;
+    await gate;
+    return Response.json({
+      choices: [{ message: { content: '["Which supports suit Ice Shot?"]' } }],
+    });
+  }
+  await gate;
+  return payload.stream
+    ? new Response(completeAnswer)
+    : Response.json({ choices: [{ message: { role: "assistant" } }] });
+};
+const pending = chat(input, req).text();
+const following = Array.from({ length: 2 }, () =>
+  relatedQuestions({ question: "Ice Shot", answer: "Test answer" }, req),
+);
+await new Promise((r) => setTimeout(r, 30));
+unlock();
+assert.equal(concurrent, 2);
+await pending;
+assert.deepEqual(
+  (await Promise.all(following)).map((x) => x.status),
+  [200, 200],
 );
 const relatedHistory = [
   { role: "user", content: "Which supports work with Ice Shot?" },

@@ -76,7 +76,7 @@ export async function POST(req: Request) {
     }
     if (k === "compare") return compare(input);
     if (k === "chat")
-      return await withAgentAccess(req, k, () => chat(input, req));
+      return await withAgentAccess(req, k, (release) => chat(input, req, release));
     if (k === "related")
       return await withAgentAccess(req, k, () => relatedQuestions(input, req));
     return reply({}, 404);

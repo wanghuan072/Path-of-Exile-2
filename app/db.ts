@@ -9,6 +9,7 @@ import {
   knowledgeEntries,
   loadImportedKnowledge,
   scoreKnowledge,
+  encounterEntries,
 } from "./knowledge";
 export type Props = Record<string, string | number>;
 export type Entry = {
@@ -122,6 +123,7 @@ function load(id: string) {
   const searchable = [
     ...a.entries,
     ...knowledgeEntries,
+    ...encounterEntries(references),
     ...references.filter((entry) => !entry.id.startsWith(materialPrefix)),
     ...materials,
     ...guideEntries,

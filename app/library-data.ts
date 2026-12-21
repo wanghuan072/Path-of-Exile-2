@@ -2,7 +2,11 @@ import { cache } from "react";
 import fs from "node:fs";
 import { db, type Entry } from "./db";
 import { publicBuildGuides, type Guide } from "./build-rules";
-import { encounterAccess, encounterAccessSource } from "./encounter-access";
+import {
+  additionalEncounters,
+  encounterAccess,
+  encounterAccessSource,
+} from "./encounter-access";
 import { encounterLoot } from "./encounter-loot";
 
 type UniqueDetails = {
@@ -192,12 +196,7 @@ export const library = cache(() => {
         .filter(Boolean),
     };
   });
-  for (const name of [
-    "Atziri",
-    "The Vessel of Kulemak",
-    "Kosis, The Revelation",
-    "Omniphobia, Fear Manifest",
-  ]) {
+  for (const name of additionalEncounters) {
     bosses.push({
       id: "access:" + slug(name),
       name,
@@ -315,6 +314,7 @@ export function libraryContext(id: string): Entry | undefined {
       ],
       body: [
         access?.location,
+        access?.key,
         ...(access?.steps ?? []),
         access?.fixed,
         ...(review?.pools.map(

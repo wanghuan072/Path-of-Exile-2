@@ -1,7 +1,12 @@
 import records from "../data/knowledge.json" with { type: "json" };
 import fs from "node:fs";
 import type { Entry } from "./db";
-import { mentionedPatches } from "./chat-context";
+import {
+  additionalEncounters,
+  encounterAccess,
+  encounterAccessSource,
+} from "./encounter-access";
+import { latestUpdate, mentionedPatches } from "./chat-context";
 
 // A null patch means the source does not establish a game version.
 const unmapped = "Unmapped export";
@@ -216,7 +221,7 @@ type Topic =
 const topicPatterns: [Topic, RegExp][] = [
   [
     "patches",
-    /\b(patch|hotfix|full release|update|changed|nerfed|buffed)\b|补丁|热修|改版|更新|正式版/i,
+    /\b(patch(?:es)?|hotfix(?:es)?|full release|update|changed|nerfed|buffed)\b|补丁|热修|改版|更新|正式版/i,
   ],
   [
     "builds",
@@ -228,7 +233,7 @@ const topicPatterns: [Topic, RegExp][] = [
   ],
   [
     "bosses",
-    /\b(boss|attack cue|shockwave|wind.up|dodge|beat|slam)\b|首领|怎么打|重砸|冲击波/i,
+    /\b(boss(?:es)?|attack cue|shockwave|wind.up|dodge|beat|slam)\b|首领|怎么打|重砸|冲击波/i,
   ],
   [
     "classes",
@@ -327,6 +332,12 @@ export function namesEntry(query: string, entry: Entry) {
 }
 
 export function hasFocusedKnowledge(query: string, entries: Entry[]) {
+  if (
+    entries[0]?.type === "Encounter access" ||
+    (entries[0]?.id.startsWith("bulk:ggg:") &&
+      (latestUpdate.test(query) || /hotfix|热修/i.test(query)))
+  )
+    return true;
   const text = query.normalize("NFKC").toLowerCase();
   const topic = topicPatterns.find(([, pattern]) => pattern.test(text))?.[0];
   const terms = [...uniqueWords(text)].filter(
@@ -359,6 +370,138 @@ export function hasFocusedKnowledge(query: string, entries: Entry[]) {
   });
 }
 
+export function encounterEntries(references: Entry[]): Entry[] {
+  const names = [
+    ...additionalEncounters,
+    ...references
+      .filter((e) => e.id.startsWith("bulk:gameplay:drops:"))
+      .map((e) => e.name.split(" — ")[0]),
+  ];
+  return [...new Set(names)].flatMap((name) => {
+    const slug = name
+      .toLowerCase()
+      .replace(/[^a-z0-9]+/g, "-")
+      .replace(/^-|-$/g, "");
+    const access = encounterAccess[slug];
+    if (!access) return [];
+    return [
+      {
+        id: "encounter-access:" + slug,
+        kind: "bosses",
+        name,
+        type: "Encounter access",
+        body: [access.location, access.key, ...access.steps].join("\n"),
+        props: { Requirement: access.key, Mechanic: access.group },
+        links: [],
+        aliases: [access.key, access.location],
+        patch: "1.0.0",
+        source: [encounterAccessSource],
+        href: "/database/bosses",
+      },
+    ];
+  });
+}
+
+const accessIntent =
+  /\b(?:keys?|fragments?|entry|access|unlock|enter|reach|invitation|summon)\b|入场|门票|碎片|钥匙|进入/i;
+function accessMatches(entries: Entry[], text: string, patch?: string) {
+  if (!accessIntent.test(text)) return [];
+  const pool = entries.filter(
+    (e) => e.type === "Encounter access" && (!patch || patch === e.patch),
+  );
+  const named = pool.filter((e) => namesEntry(text, e));
+  if (named.length) return named;
+  if (
+    !/\b(?:bosses|which boss|what boss|pinnacle encounters)\b|哪些首领|哪些boss/i.test(
+      text,
+    )
+  )
+    return [];
+  const mechanic = pool.filter((e) =>
+    matchesTerm(text, String(e.props.Mechanic)),
+  );
+  if (mechanic.length) return mechanic;
+  if (!pool.length) return [];
+  return [
+    {
+      ...pool[0],
+      id: "encounter-access:overview",
+      name: "Boss entry requirements",
+      props: {},
+      aliases: [],
+      body: pool.map((e) => e.name + " — " + e.props.Requirement).join("\n"),
+    },
+  ];
+}
+
+const versionOrder = new Intl.Collator("en", { numeric: true });
+export function latestOfficialPatch(entries: Entry[], hotfix = false) {
+  let latest = "";
+  for (const e of entries) {
+    if (
+      e.id.startsWith("bulk:ggg:") &&
+      (!hotfix || /\bhotfix\b/i.test(e.name)) &&
+      versionOrder.compare(e.patch, latest) > 0
+    )
+      latest = e.patch;
+  }
+  return latest || undefined;
+}
+
+function patchMatches(entries: Entry[], text: string, patch?: string) {
+  const hotfix = /(?:\bhotfix(?:es)?\b|热修)/i.test(text);
+  const latest = latestUpdate.test(text);
+  const number = text.match(
+    /(?:hotfix|热修(?:复)?)\s*#?\s*(\d+)(?![\d.])/i,
+  )?.[1];
+  if (!latest && !hotfix) return;
+  const version = patch ?? latestOfficialPatch(entries, hotfix);
+  if (!version) return [];
+  const rows = entries.filter(
+    (e) => e.id.startsWith("bulk:ggg:") && e.patch === version,
+  );
+  const fixes = rows.filter((e) => /\bhotfix\b/i.test(e.name));
+  const fixNumber = (e: Entry) =>
+    Number(e.name.match(/\bhotfix\s+(\d+)/i)?.[1] ?? 1);
+  const selected = number
+    ? Number(number)
+    : latest && hotfix
+      ? Math.max(...fixes.map(fixNumber))
+      : undefined;
+  const candidates = hotfix
+    ? fixes.filter((e) => selected === undefined || fixNumber(e) === selected)
+    : rows;
+  const terms = [...uniqueWords(text)].filter(
+    (w) =>
+      !/^(?:latest|newest|most|recent|current|patch|update|version|changed?|hotfix|did|changes)$/.test(
+        w,
+      ),
+  );
+  const rank = (e: Entry) =>
+    terms.reduce(
+      (n, t) =>
+        n +
+        (e.name.toLowerCase().includes(t) ? 5 : 0) +
+        (e.body.toLowerCase().includes(t) ? 1 : 0),
+      0,
+    );
+  const sorted = candidates
+    .map((e) => ({ e, score: rank(e) }))
+    .sort(
+      (a, b) =>
+        b.score - a.score ||
+        Number(b.e.id.split(":")[3]) - Number(a.e.id.split(":")[3]),
+    );
+  if (hotfix) return sorted.slice(0, 5).map((x) => x.e);
+  const main = sorted.filter((x) => !fixes.includes(x.e));
+  const topFix = sorted.find((x) => fixes.includes(x.e));
+  const distinct = new Map<string, Entry>();
+  for (const { e } of main) if (!distinct.has(e.name)) distinct.set(e.name, e);
+  return [...distinct.values(), ...(topFix ? [topFix.e] : [])]
+    .sort((a, b) => rank(b) - rank(a))
+    .slice(0, 5);
+}
+
 export function scoreKnowledge(
   entries: Entry[],
   query: string,
@@ -368,6 +511,14 @@ export function scoreKnowledge(
   if (!text) return [];
   const topic = topicPatterns.find(([, pattern]) => pattern.test(text))?.[0];
   const patch = filters.patch ?? mentionedPatches(text)[0];
+  if (!filters.kind || filters.kind === "patches") {
+    const notices = patchMatches(entries, text, patch);
+    if (notices) return notices;
+  }
+  if (!filters.kind || filters.kind === "bosses") {
+    const access = accessMatches(entries, text, patch);
+    if (access.length) return access;
+  }
   const words = uniqueWords(text);
   const index = searchIndex(entries);
   const rareWords = [...words].filter((word) => {

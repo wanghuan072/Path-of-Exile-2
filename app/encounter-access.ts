@@ -1,3 +1,9 @@
+export const additionalEncounters = [
+  "Atziri",
+  "The Vessel of Kulemak",
+  "Kosis, The Revelation",
+  "Omniphobia, Fear Manifest",
+];
 export const encounterAccessSource =
   "https://www.pathofexile2guide.com/pinnacle-bosses/";
 

@@ -1,5 +1,7 @@
 type Message = { role: "user" | "assistant"; content: string };
 
+export const latestUpdate =
+  /\b(?:latest|newest|current|most recent)\s+(?:game\s+)?(?:patch(?:es)?|hotfix(?:es)?|version|update)\b|(?:最新|当前)(?:的)?(?:补丁|热修|版本|更新)/i;
 export const versionReset =
   /\b(?:ignore|forget) (?:the |earlier |previous )?(?:patch|version)\b|\b(?:any (?:patch|version) is fine|no (?:patch|version) restriction)\b|不限版本|不限定版本|忽略版本|不看版本/i;
 
@@ -42,7 +44,8 @@ export function conversationPatch(messages: Message[], previous?: string) {
     const unique = mentionedPatches(content);
     // Inherit a single scope. Multi-version comparisons remain explicit for this turn.
     if (unique.length === 1) patch = unique[0];
-    if (unique.length > 1) patch = undefined;
+    if (unique.length > 1 || (!unique.length && latestUpdate.test(content)))
+      patch = undefined;
   }
   return patch;
 }

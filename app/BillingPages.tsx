@@ -104,7 +104,8 @@ export function BillingPage({ kind }: { kind: string }) {
           <details>
             <summary>How do I cancel or request a refund?</summary>
             <p>
-              Use <a href="/account#subscription">Manage subscription</a> or the
+              Open <a href={subscriptionSection}>Account → Billing</a> and
+              choose <strong>Manage renewal in Waffo</strong>, or use the
               link in your Waffo receipt. See our{" "}
               <a href="/refunds">cancellation and refund policy</a> for
               instructions and timing.
@@ -227,8 +228,12 @@ export function BillingPage({ kind }: { kind: string }) {
           </p>
           <h2>AI processing</h2>
           <p>
-            We submit questions, relevant conversation context and player
-            details you choose to include to our configured model provider. When
+            When you ask a question, we send your message, relevant parts of the
+            conversation and any character details you include to Tencent Cloud
+            to generate your answer and suggested follow-up questions. We use
+            the Guangzhou endpoint in mainland China, including for players
+            outside China. Your request may therefore cross national borders.
+            When
             image extraction is available, images you submit are sent for
             processing. Exile AI does not retain original image uploads. Avoid
             submitting credentials, payment details or sensitive information in
@@ -272,8 +277,8 @@ export function BillingPage({ kind }: { kind: string }) {
             <li>Sign in to the Exile AI account you used at checkout.</li>
             <li>
               Open{" "}
-              <a href={subscriptionSection}>Account → Agent subscription</a> and
-              select <strong>Manage subscription</strong>. You can also open the
+              <a href={subscriptionSection}>Account → Billing</a> and
+              select <strong>Manage renewal in Waffo</strong>. You can also open the
               Buyer Portal from your Waffo receipt.
             </li>
             <li>

@@ -6,7 +6,7 @@ import { billingUser, subscriptionFor } from "./waffo";
 export async function withAgentAccess(
   req: Request,
   kind: TrialKind,
-  run: () => Response | Promise<Response>,
+  run: (release?: () => Promise<void>) => Response | Promise<Response>,
 ) {
   if (!authAvailability().credentials)
     return Response.json(
@@ -19,7 +19,8 @@ export async function withAgentAccess(
       { error: "Sign in to use Exile AI.", code: "LOGIN_REQUIRED" },
       { status: 401, headers: { "Cache-Control": "private, no-store" } },
     );
-  const execute = () => withUsageAccount(user.id, kind, run);
+  const execute = (release?: () => Promise<void>) =>
+    withUsageAccount(user.id, kind, () => run(release));
   if (await subscriptionFor(user.id)) return execute();
 
   const reservation = await reserveTrial("account:" + user.id, kind);
@@ -33,7 +34,7 @@ export async function withAgentAccess(
       { status: 429, headers: { "Cache-Control": "private, no-store" } },
     );
   try {
-    const response = await execute();
+    const response = await execute(reservation.release);
     if (!response.ok) await reservation.release();
     return response;
   } catch (error) {

@@ -22,6 +22,7 @@ import {
   Eye,
   Trash2,
 } from "lucide-react";
+import { createAuthClient } from "better-auth/react";
 import type { Starters } from "./chat-starters";
 import type { config } from "./db";
 import { compareItems, type Values } from "./compare";
@@ -66,6 +67,7 @@ type Session = {
   character: string;
   league?: string;
   draft: string;
+  prefilled?: boolean;
   context: Context[];
   stage?: string;
   gear: string[];
@@ -306,6 +308,7 @@ export function Ask({
           setSession({
             ...fresh(),
             context,
+            prefilled: true,
             draft:
               question ||
               starters?.questions[0] ||
@@ -342,17 +345,33 @@ export function Ask({
     </>
   );
 }
-export function Chat({
-  settings,
-  initial,
-  starters,
-  close,
-}: {
+type ChatProps = {
   settings: Settings;
   initial?: Session;
   starters?: Starters;
   close?: () => void;
-}) {
+};
+const chatAuth = createAuthClient();
+export function Chat(props: ChatProps) {
+  const { data: session } = chatAuth.useSession();
+  const owner = session?.user.id;
+  return (
+    <ChatWorkspace
+      key={owner ? "user:" + owner : "guest"}
+      {...props}
+      owner={owner}
+    />
+  );
+}
+function ChatWorkspace({
+  settings,
+  initial,
+  starters,
+  close,
+  owner,
+}: ChatProps & { owner?: string }) {
+  const storageKey = owner ? "exile.chats.v2:" + owner : undefined;
+  const transferKey = "exile.open:" + (storageKey ?? "guest");
   const [all, set] = useState<Session[]>([initial || fresh()]),
     [index, select] = useState(0),
     [ready, init] = useState(false),
@@ -375,6 +394,14 @@ export function Chat({
     fullButton = useRef<HTMLButtonElement>(null);
   const current = all[index],
     { character, messages, draft, context } = current;
+  const keep = (x: Session) =>
+    Boolean(
+      x.messages.length ||
+      x.character.trim() ||
+      x.league?.trim() ||
+      x.gear.some((item) => item.trim()) ||
+      (x.draft.trim() && !x.prefilled),
+    );
   const pagePrompts =
     initial &&
     index === 0 &&
@@ -387,7 +414,13 @@ export function Chat({
     league && !/^[a-z0-9][a-z0-9 '’-]{1,62}$/i.test(league),
   );
   const update = (data: Partial<Session>) =>
-    set((old) => old.map((x, i) => (i === index ? { ...x, ...data } : x)));
+    set((old) =>
+      old.map((x, i) =>
+        i === index
+          ? { ...x, ...data, ...("draft" in data ? { prefilled: false } : {}) }
+          : x,
+      ),
+    );
   function showAccessPrompt(result: { code?: string; resetsAt?: string }) {
     const loginRequired = result.code === "LOGIN_REQUIRED";
     if (!loginRequired && result.code !== "TRIAL_LIMIT") return false;
@@ -403,32 +436,46 @@ export function Chat({
   }, [limit]);
   useEffect(() => {
     let saved: Session[] = [];
+    let selected = 0;
+    let transfer: Session | undefined;
     try {
-      saved = JSON.parse(localStorage.getItem("exile.chats") || "[]");
+      if (!initial && location.hash === "#assistant") {
+        const raw = sessionStorage.getItem(transferKey);
+        if (raw) transfer = JSON.parse(raw);
+      }
+      const state =
+        storageKey && JSON.parse(localStorage.getItem(storageKey) || "null");
+      if (Array.isArray(state?.chats)) {
+        saved = state.chats.filter(
+          (x: Session) =>
+            x &&
+            Array.isArray(x.messages) &&
+            typeof x.character === "string" &&
+            typeof x.draft === "string" &&
+            Array.isArray(x.gear) &&
+            Array.isArray(x.context),
+        );
+        if (
+          Number.isInteger(state.index) &&
+          state.index >= 0 &&
+          state.index < saved.length
+        )
+          selected = state.index;
+      }
     } catch {}
     queueMicrotask(() => {
-      if (initial)
-        set([
-          initial,
-          ...saved.filter((x) => x.messages.length || x.character || x.draft),
-        ]);
+      if (transfer) {
+        try {
+          sessionStorage.removeItem(transferKey);
+        } catch {}
+        set([transfer, ...saved]);
+      } else if (initial) set([initial, ...saved]);
       else if (saved.length) {
         set(saved);
-        select(
-          Math.min(
-            saved.length - 1,
-            Number(localStorage.getItem("exile.index")) || 0,
-          ),
-        );
+        select(selected);
+        if (saved[selected].gear.some(Boolean)) toggle(true);
       }
       init(true);
-      if (
-        !initial &&
-        saved[Number(localStorage.getItem("exile.index")) || 0]?.gear?.some(
-          Boolean,
-        )
-      )
-        toggle(true);
     });
     const focusAssistant = () => {
       if (location.hash === "#assistant")
@@ -443,18 +490,32 @@ export function Chat({
       window.removeEventListener("hashchange", focusAssistant);
       abort.current?.abort();
     };
-  }, [initial]);
+  }, [initial, storageKey, transferKey]);
   useEffect(() => {
-    if (ready)
+    if (ready && storageKey)
       try {
-        localStorage.setItem("exile.chats", JSON.stringify(all));
-        localStorage.setItem("exile.index", String(index));
+        const chats = all.filter(keep);
+        if (!chats.length) localStorage.removeItem(storageKey);
+        else {
+          const active = chats.indexOf(all[index]);
+          const previous =
+            active < 0
+              ? JSON.parse(localStorage.getItem(storageKey) || "null")?.index
+              : 0;
+          localStorage.setItem(
+            storageKey,
+            JSON.stringify({
+              chats,
+              index: active >= 0 ? active : (previous ?? 0),
+            }),
+          );
+        }
       } catch {
         queueMicrotask(() =>
           warn("Browser storage is full. Changes may not persist."),
         );
       }
-  }, [ready, all, index]);
+  }, [ready, all, index, storageKey]);
   useEffect(() => {
     if (!jump && log.current) log.current.scrollTop = log.current.scrollHeight;
   }, [messages, jump, preview]);
@@ -722,10 +783,7 @@ export function Chat({
         <button
           disabled={!!busy}
           onClick={() => {
-            set([
-              fresh(),
-              ...all.filter((x) => x.messages.length || x.character || x.draft),
-            ]);
+            set([fresh(), ...all.filter(keep)]);
             select(0);
             clear();
           }}
@@ -739,7 +797,7 @@ export function Chat({
           )}
           {all.map((x, i) => (
             <div key={i}>
-              {(x.messages.length > 0 || x.character || x.draft) && (
+              {keep(x) && (
                 <>
                   <button
                     disabled={!!busy}
@@ -751,10 +809,13 @@ export function Chat({
                     }}
                   >
                     <History size={15} />{" "}
-                    {(x.messages[0]?.content || x.character || x.draft).slice(
-                      0,
-                      27,
-                    )}
+                    {(
+                      x.messages[0]?.content ||
+                      x.character ||
+                      x.draft ||
+                      x.league ||
+                      "Gear comparison"
+                    ).slice(0, 27)}
                   </button>
                   <button
                     aria-label="Delete"
@@ -827,7 +888,21 @@ export function Chat({
           <small>Path of Exile 2</small>
           {close ? (
             <>
-              <a href="/#assistant">Open workspace</a>
+              <a
+                href="/#assistant"
+                onClick={() => {
+                  if (!storageKey || !keep(current)) {
+                    try {
+                      sessionStorage.setItem(
+                        transferKey,
+                        JSON.stringify(current),
+                      );
+                    } catch {}
+                  }
+                }}
+              >
+                Open workspace
+              </a>
               <button aria-label="Close" onClick={close}>
                 <X />
               </button>
