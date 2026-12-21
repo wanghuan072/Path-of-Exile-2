@@ -1,4 +1,5 @@
 import { headers } from "next/headers";
+import { Crown } from "lucide-react";
 import { getSessionCookie } from "better-auth/cookies";
 import { getAuth } from "./server";
 import { SignOut } from "../account/AccountForm";
@@ -18,18 +19,44 @@ export async function AccountLink({ className }: { className: string }) {
       </a>
     );
   const name = session.user.name || session.user.username || "Player";
+  const subscription = await subscriptionFor(session.user.id);
+  const label = subscription ? `${name} · Exile AI Monthly` : name;
   return (
-    <details className={s.userMenu}>
-      <summary title={name} aria-label={`Account menu for ${name}`}>
+    <details className={s.userMenu} data-member={Boolean(subscription)}>
+      <summary title={label} aria-label={`Account menu for ${label}`}>
         {Array.from(name.trim())[0]?.toUpperCase() || "E"}
+        {subscription && (
+          <span className={s.memberCrown} aria-hidden="true">
+            <Crown size={13} strokeWidth={2} fill="currentColor" />
+          </span>
+        )}
       </summary>
       <div>
         <strong>{name}</strong>
-        <small>
-          {(await subscriptionFor(session.user.id))
-            ? "Exile AI Monthly"
-            : "Free plan"}
-        </small>
+        {subscription ? (
+          <div className={s.memberPlan}>
+            <span>
+              <Crown size={16} aria-hidden="true" />
+              Exile AI Monthly
+            </span>
+            <small>Unlimited AI questions</small>
+            {subscription.state === "canceling" && (
+              <small>
+                Access ends{" "}
+                {new Intl.DateTimeFormat("en", {
+                  dateStyle: "medium",
+                  timeZone: "UTC",
+                }).format(subscription.expiresAt)}{" "}
+                UTC
+              </small>
+            )}
+            {subscription.state === "past_due" && (
+              <small>Payment needs attention</small>
+            )}
+          </div>
+        ) : (
+          <small>Free plan</small>
+        )}
         <a href="/account">Profile</a>
         <a href="/account?view=billing">Billing</a>
         <SignOut className={s.menuSignOut} />

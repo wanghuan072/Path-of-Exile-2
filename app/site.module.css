@@ -116,6 +116,51 @@
     0.8rem system-ui,
     sans-serif;
 }
+.header .userMenu[data-member="true"] summary {
+  position: relative;
+  color: #ffe7ae;
+  font: 600 19px Cinzel, Georgia, serif;
+  border: 2px solid transparent;
+  background:
+    radial-gradient(ellipse at top, #6b3522, #2c1414 75%) padding-box,
+    linear-gradient(140deg, #ffecad, #af712b 48%, #ffd783) border-box;
+  box-shadow: inset 0 0 0 2px #271811, 0 0 13px #e290303d;
+}
+.header .memberCrown {
+  position: absolute;
+  right: -5px;
+  bottom: -4px;
+  justify-content: center;
+  width: 21px;
+  height: 21px;
+  border-radius: 50%;
+  border: 1px solid #ffe2a1;
+  color: #4c260f;
+  background: linear-gradient(#ffefb0, #d8993d);
+  box-shadow: 0 0 0 2px #12100e;
+}
+.header .userMenu[data-member="true"] > div {
+  margin-top: 9px;
+  border-color: #a88349;
+  background: linear-gradient(155deg, #26211d, #101417 60%);
+  box-shadow: 0 14px 38px #000a;
+}
+.userMenu .memberPlan {
+  padding: 11px 12px;
+  margin: 2px 0 6px;
+  border-radius: 5px;
+  border: 1px solid #896538;
+  background: linear-gradient(110deg, #49301a, #271c17);
+}
+.memberPlan span {
+  gap: 8px;
+  color: #ffdb8e;
+  font: 600 14px Cinzel, Georgia, serif;
+}
+.userMenu .memberPlan small {
+  color: #ede0c8;
+  padding: 5px 0 0;
+}
 .menuSignOut {
   width: 100%;
   text-align: left;
