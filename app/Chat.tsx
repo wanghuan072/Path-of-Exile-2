@@ -7,6 +7,8 @@ import {
   useRef,
   useState,
 } from "react";
+import { createPortal } from "react-dom";
+import { usePathname } from "next/navigation";
 import {
   ArrowUp,
   BowArrow,
@@ -64,8 +66,6 @@ type Session = {
   snapshot?: string;
   patch?: string | null;
   messages: Msg[];
-  character: string;
-  league?: string;
   draft: string;
   prefilled?: boolean;
   context: Context[];
@@ -74,7 +74,6 @@ type Session = {
 };
 const fresh = (): Session => ({
   messages: [],
-  character: "",
   draft: "",
   context: [],
   gear: ["", ""],
@@ -109,6 +108,39 @@ function parse(text: string) {
     rows[key] = +match[2];
   }
   return rows;
+}
+
+function ReplyText({ text }: { text: string }) {
+  const lines = text.trim().split(/\r?\n/);
+  const blocks = [];
+  const inline = (value: string) =>
+    value
+      .split(/(\*\*[^*]+\*\*)/g)
+      .map((part, i) =>
+        i % 2 ? <strong key={i}>{part.slice(2, -2)}</strong> : part,
+      );
+  for (let i = 0; i < lines.length; i++) {
+    const line = lines[i].trim();
+    if (!line) continue;
+    if (/^[-*•]\s/.test(line)) {
+      const items = [];
+      while (i < lines.length && /^[-*•]\s/.test(lines[i].trim())) {
+        items.push(<li key={i}>{inline(lines[i].trim().slice(2))}</li>);
+        i++;
+      }
+      i--;
+      blocks.push(<ul key={i}>{items}</ul>);
+    } else if (/^#{1,6}\s/.test(line)) {
+      blocks.push(
+        <p key={i}>
+          <strong>{inline(line.replace(/^#+\s+/, ""))}</strong>
+        </p>,
+      );
+    } else {
+      blocks.push(<p key={i}>{inline(line)}</p>);
+    }
+  }
+  return <div className={s.reply}>{blocks}</div>;
 }
 
 function RelatedQuestions({
@@ -275,7 +307,6 @@ export function AssistantLink() {
 }
 
 export function Ask({
-  settings,
   context = [],
   starters,
   question = "",
@@ -291,88 +322,144 @@ export function Ask({
   patch?: string;
   label?: string;
 }) {
-  const dialog = useRef<HTMLDialogElement>(null);
-  const [session, setSession] = useState<Session | null>(null);
-  useLayoutEffect(() => {
-    const panel = dialog.current;
-    if (session && panel && !panel.open) panel.showModal();
-  }, [session]);
+  return (
+    <button
+      type="button"
+      aria-haspopup="dialog"
+      className={s.primary}
+      onClick={() =>
+        window.dispatchEvent(
+          new CustomEvent("exile:ask", {
+            detail: {
+              context,
+              starters,
+              stage,
+              patch,
+              draft:
+                question ||
+                starters?.questions[0] ||
+                (context.length
+                  ? "What should I know about " +
+                    context.map((x) => x.name).join(" and ") +
+                    "?"
+                  : ""),
+            },
+          }),
+        )
+      }
+    >
+      ✦　{label}
+    </button>
+  );
+}
 
+type RequestContext = Pick<Session, "context" | "draft" | "stage" | "patch"> & {
+  starters?: Starters;
+};
+type ChatProps = {
+  settings: Pick<Settings, "snapshot" | "vision" | "ai">;
+  floating?: boolean;
+};
+const chatAuth = createAuthClient();
+
+export function FloatingChat({ settings }: ChatProps) {
+  const path = usePathname();
+  if (path === "/" || path === "/admin" || path.startsWith("/admin/"))
+    return null;
+  return <Chat settings={settings} floating />;
+}
+
+export function Chat({ settings, floating }: ChatProps) {
+  const dialog = useRef<HTMLDialogElement>(null);
+  const [request, setRequest] = useState<RequestContext | null | undefined>();
+  const [panel, mount] = useState<HTMLDialogElement | null>(null);
+  function open(page: RequestContext | null) {
+    const element = dialog.current;
+    if (!element) return;
+    setRequest(page);
+    mount(element);
+    if (!element.open) element.showModal();
+  }
+  useEffect(() => {
+    const ask = (event: Event) =>
+      open((event as CustomEvent<RequestContext>).detail);
+    window.addEventListener("exile:ask", ask);
+    return () => window.removeEventListener("exile:ask", ask);
+  }, []);
   return (
     <>
       <button
         type="button"
         aria-haspopup="dialog"
-        className={s.primary}
-        onClick={() =>
-          setSession({
-            ...fresh(),
-            context,
-            prefilled: true,
-            draft:
-              question ||
-              starters?.questions[0] ||
-              (context.length
-                ? "What should I know about " +
-                  context.map((x) => x.name).join(" and ") +
-                  "?"
-                : ""),
-            stage,
-            ...(patch && { patch }),
-          })
-        }
+        aria-label="Open Exile AI"
+        className={s.launcher}
+        onClick={() => open(null)}
       >
-        ✦　{label}
+        <Eye size={23} />
+        <span>Exile AI</span>
       </button>
-      {session && (
-        <dialog
-          className={s.dialog}
-          ref={dialog}
-          aria-label="Exile AI"
-          onClose={(event) => {
-            // Native close events can arrive after the same dialog has reopened.
-            if (!event.currentTarget.open) setSession(null);
-          }}
-        >
-          <Chat
-            settings={settings}
-            initial={session}
-            starters={starters}
-            close={() => dialog.current?.close()}
-          />
-        </dialog>
+      <dialog
+        className={s.dialog}
+        ref={dialog}
+        aria-label="Exile AI"
+        onClose={(e) => {
+          if (!e.currentTarget.open) {
+            setRequest(undefined);
+            if (!floating) mount(null);
+          }
+        }}
+      />
+      {!floating && panel && <div aria-hidden className={s.chat} />}
+      {(!floating || panel) && (
+        <ChatSession
+          settings={settings}
+          floating={floating}
+          panel={panel}
+          request={request}
+        />
       )}
     </>
   );
 }
-type ChatProps = {
-  settings: Settings;
-  initial?: Session;
-  starters?: Starters;
-  close?: () => void;
+
+type WorkspaceProps = ChatProps & {
+  panel: HTMLDialogElement | null;
+  request?: RequestContext | null;
 };
-const chatAuth = createAuthClient();
-export function Chat(props: ChatProps) {
-  const { data: session } = chatAuth.useSession();
+function ChatSession(props: WorkspaceProps) {
+  const { data: session, isPending } = chatAuth.useSession();
   const owner = session?.user.id;
-  return (
-    <ChatWorkspace
-      key={owner ? "user:" + owner : "guest"}
-      {...props}
-      owner={owner}
-    />
-  );
+  if (isPending && !owner) {
+    const loading = (
+      <div className={s.waiting} role="status">
+        <Eye />
+        Opening Exile AI…
+      </div>
+    );
+    return props.panel ? (
+      createPortal(loading, props.panel)
+    ) : (
+      <section id="assistant" className={s.chat}>
+        {loading}
+      </section>
+    );
+  }
+  return <ChatWorkspace key={owner || "guest"} {...props} owner={owner} />;
 }
+
 function ChatWorkspace({
   settings,
-  initial,
-  starters,
-  close,
+  panel,
+  request,
+  floating,
   owner,
-}: ChatProps & { owner?: string }) {
-  const storageKey = owner ? "exile.chats.v2:" + owner : undefined;
-  const transferKey = "exile.open:" + (storageKey ?? "guest");
-  const [all, set] = useState<Session[]>([initial || fresh()]),
+}: WorkspaceProps & { owner?: string }) {
+  const storageKey = owner ? "exile.chats.v2:" + owner : "exile.chats.guest";
+  const transferKey = "exile.open:" + storageKey;
+  const close = panel ? () => panel.close() : undefined;
+  const initial = request;
+  const starters = request?.starters;
+  const [all, set] = useState<Session[]>([fresh()]),
     [index, select] = useState(0),
     [ready, init] = useState(false),
     [full, expand] = useState(false),
@@ -386,6 +473,7 @@ function ChatWorkspace({
     [limit, setLimit] = useState<AccessPrompt>(),
     [confirmClear, setConfirmClear] = useState(false),
     [jump, offer] = useState(false);
+  const [newReply, trackReply] = useState<Msg>();
   const limitDialog = useRef<HTMLDialogElement>(null);
   const limitTitle = useId();
   const input = useRef<HTMLTextAreaElement>(null),
@@ -393,31 +481,29 @@ function ChatWorkspace({
     abort = useRef<AbortController | null>(null),
     fullButton = useRef<HTMLButtonElement>(null);
   const current = all[index],
-    { character, messages, draft, context } = current;
+    { messages, draft, context } = current;
   const keep = (x: Session) =>
     Boolean(
       x.messages.length ||
-      x.character.trim() ||
-      x.league?.trim() ||
       x.gear.some((item) => item.trim()) ||
       (x.draft.trim() && !x.prefilled),
     );
   const pagePrompts =
-    initial &&
-    index === 0 &&
-    initial.context.every((c) => context.some((x) => x.id === c.id))
+    initial && initial.context.every((c) => context.some((x) => x.id === c.id))
       ? starters
       : undefined;
 
-  const league = current.league?.trim();
-  const invalidLeague = Boolean(
-    league && !/^[a-z0-9][a-z0-9 '’-]{1,62}$/i.test(league),
-  );
   const update = (data: Partial<Session>) =>
     set((old) =>
       old.map((x, i) =>
         i === index
-          ? { ...x, ...data, ...("draft" in data ? { prefilled: false } : {}) }
+          ? {
+              ...x,
+              ...data,
+              ...("draft" in data
+                ? { prefilled: data.prefilled ?? false }
+                : {}),
+            }
           : x,
       ),
     );
@@ -434,91 +520,128 @@ function ChatWorkspace({
     const dialog = limitDialog.current;
     if (limit && dialog && !dialog.open) dialog.showModal();
   }, [limit]);
-  useEffect(() => {
+  const lastStored = useRef<string | null>(null);
+  const restore = useEffectEvent((first: boolean) => {
+    if (!first && (busy || file)) return;
     let saved: Session[] = [];
     let selected = 0;
-    let transfer: Session | undefined;
     try {
-      if (!initial && location.hash === "#assistant") {
-        const raw = sessionStorage.getItem(transferKey);
-        if (raw) transfer = JSON.parse(raw);
-      }
-      const state =
-        storageKey && JSON.parse(localStorage.getItem(storageKey) || "null");
+      const storage = owner ? localStorage : sessionStorage;
+      const raw = storage.getItem(storageKey);
+      if (!first && raw === lastStored.current) return;
+      lastStored.current = raw;
+      const state = JSON.parse(raw || "null");
       if (Array.isArray(state?.chats)) {
-        saved = state.chats.filter(
-          (x: Session) =>
-            x &&
-            Array.isArray(x.messages) &&
-            typeof x.character === "string" &&
-            typeof x.draft === "string" &&
-            Array.isArray(x.gear) &&
-            Array.isArray(x.context),
-        );
+        saved = state.chats
+          .filter(
+            (x: Session) =>
+              x &&
+              Array.isArray(x.messages) &&
+              typeof x.draft === "string" &&
+              Array.isArray(x.gear) &&
+              Array.isArray(x.context),
+          )
+          .map((chat: Session & { character?: string; league?: string }) => {
+            delete chat.character;
+            delete chat.league;
+            return chat;
+          });
         if (
           Number.isInteger(state.index) &&
           state.index >= 0 &&
           state.index < saved.length
         )
           selected = state.index;
+        if (state.index === -1) saved.unshift(fresh());
+      }
+      if (first && !floating && location.hash === "#assistant") {
+        const raw = sessionStorage.getItem(transferKey);
+        if (raw) {
+          sessionStorage.removeItem(transferKey);
+          saved.unshift(JSON.parse(raw));
+          selected = 0;
+        }
       }
     } catch {}
-    queueMicrotask(() => {
-      if (transfer) {
-        try {
-          sessionStorage.removeItem(transferKey);
-        } catch {}
-        set([transfer, ...saved]);
-      } else if (initial) set([initial, ...saved]);
-      else if (saved.length) {
-        set(saved);
-        select(selected);
-        if (saved[selected].gear.some(Boolean)) toggle(true);
-      }
-      init(true);
-    });
+    if (!saved.length) saved.push(fresh());
+    set(saved);
+    select(selected);
+    toggle(saved[selected].gear.some(Boolean));
+    if (!first) {
+      view(false);
+      offer(false);
+      warn("");
+    }
+    init(true);
+  });
+  useEffect(() => {
+    queueMicrotask(() => restore(true));
+    const sync = (event: StorageEvent) => {
+      if (event.key === storageKey || event.key === null) restore(false);
+    };
+    const resume = (event: PageTransitionEvent) => {
+      if (event.persisted) restore(false);
+    };
+    window.addEventListener("storage", sync);
+    window.addEventListener("pageshow", resume);
     const focusAssistant = () => {
       if (location.hash === "#assistant")
         input.current?.focus({ preventScroll: true });
     };
-    if (initial) input.current?.focus();
-    else {
+    if (!floating) {
       focusAssistant();
       window.addEventListener("hashchange", focusAssistant);
     }
     return () => {
+      window.removeEventListener("storage", sync);
+      window.removeEventListener("pageshow", resume);
       window.removeEventListener("hashchange", focusAssistant);
       abort.current?.abort();
     };
-  }, [initial, storageKey, transferKey]);
+  }, [owner, floating, storageKey, transferKey]);
+
+  const applyRequest = useEffectEvent((page: RequestContext) => {
+    if (busy) return;
+    update({
+      context: page.context,
+      stage: page.stage,
+      patch: page.patch,
+      ...(draft.trim() && !current.prefilled
+        ? {}
+        : { draft: page.draft, prefilled: true }),
+    });
+    view(false);
+  });
+  useLayoutEffect(() => {
+    if (!ready) return;
+    if (request)
+      queueMicrotask(() => {
+        if (panel?.open) applyRequest(request);
+      });
+    if (panel?.open) input.current?.focus({ preventScroll: true });
+    if (log.current) log.current.scrollTop = log.current.scrollHeight;
+  }, [ready, request, panel]);
   useEffect(() => {
-    if (ready && storageKey)
+    if (ready)
       try {
+        const storage = owner ? localStorage : sessionStorage;
         const chats = all.filter(keep);
-        if (!chats.length) localStorage.removeItem(storageKey);
-        else {
-          const active = chats.indexOf(all[index]);
-          const previous =
-            active < 0
-              ? JSON.parse(localStorage.getItem(storageKey) || "null")?.index
-              : 0;
-          localStorage.setItem(
-            storageKey,
-            JSON.stringify({
-              chats,
-              index: active >= 0 ? active : (previous ?? 0),
-            }),
-          );
-        }
+        const value = chats.length
+          ? JSON.stringify({ chats, index: chats.indexOf(all[index]) })
+          : null;
+        if (value === lastStored.current) return;
+        if (value === null) storage.removeItem(storageKey);
+        else storage.setItem(storageKey, value);
+        lastStored.current = value;
       } catch {
         queueMicrotask(() =>
           warn("Browser storage is full. Changes may not persist."),
         );
       }
-  }, [ready, all, index, storageKey]);
+  }, [ready, all, index, storageKey, owner]);
   useEffect(() => {
     if (!jump && log.current) log.current.scrollTop = log.current.scrollHeight;
-  }, [messages, jump, preview]);
+  }, [messages, jump, preview, panel]);
   useEffect(() => {
     if (!file) return;
     const u = URL.createObjectURL(file);
@@ -622,14 +745,17 @@ function ChatWorkspace({
       ) ?? null;
     const activeContext = changedSnapshot ? [] : context;
     const answer: Msg = { role: "assistant", content: "" };
-    const paint = () =>
+    const paint = () => {
+      const reply = { ...answer };
+      trackReply(reply);
       update({
         snapshot: settings.snapshot,
         patch,
         context: activeContext,
         stage: changedSnapshot ? undefined : current.stage,
-        messages: [...next, { ...answer }],
+        messages: [...next, reply],
       });
+    };
     paint();
     try {
       const r = await fetch("/api/chat", {
@@ -649,8 +775,6 @@ function ChatWorkspace({
           snapshot: settings.snapshot,
           patch,
           stage: changedSnapshot ? undefined : current.stage,
-          character,
-          league: invalidLeague ? null : league || undefined,
           items,
         }),
       });
@@ -712,12 +836,14 @@ function ChatWorkspace({
       return warn("Choose PNG, JPEG or WebP up to 5 MB with vision enabled.");
     attach(f);
   }
-  return (
+  const workspace = (
     <section
       id="assistant"
-      className={[s.chat, full ? s.full : "", close ? s.embedded : ""].join(
-        " ",
-      )}
+      className={[
+        s.chat,
+        full && !panel ? s.full : "",
+        close ? s.embedded : "",
+      ].join(" ")}
       onKeyDown={(e) => {
         if (
           e.key === "Escape" &&
@@ -792,9 +918,7 @@ function ChatWorkspace({
         </button>
         <h2>Recent chats</h2>
         <div className={s.history}>
-          {!all.some((x) => x.messages.length) && (
-            <small>Your chats will appear here.</small>
-          )}
+          {!all.some(keep) && <small>Your chats will appear here.</small>}
           {all.map((x, i) => (
             <div key={i}>
               {keep(x) && (
@@ -811,23 +935,26 @@ function ChatWorkspace({
                     <History size={15} />{" "}
                     {(
                       x.messages[0]?.content ||
-                      x.character ||
                       x.draft ||
-                      x.league ||
                       "Gear comparison"
                     ).slice(0, 27)}
                   </button>
                   <button
                     aria-label="Delete"
+                    title="Delete chat"
                     disabled={!!busy}
                     onClick={() => {
-                      set(
-                        all.length === 1
-                          ? [fresh()]
-                          : all.filter((_, j) => i !== j),
-                      );
-                      select(0);
+                      const remaining = all.filter((_, j) => i !== j);
+                      if (!remaining.length) remaining.push(fresh());
+                      set(remaining);
+                      const nextIndex =
+                        i < index
+                          ? index - 1
+                          : Math.min(index, remaining.length - 1);
+                      select(nextIndex);
+                      if (i !== index) return;
                       clear();
+                      toggle(remaining[nextIndex].gear.some(Boolean));
                     }}
                   >
                     <X size={14} />
@@ -852,34 +979,13 @@ function ChatWorkspace({
             clear();
           }}
         />
-        <label>
-          Current character
-          <input
-            maxLength={250}
-            placeholder="Class · level · skill"
-            value={character}
-            onChange={(e) => update({ character: e.target.value })}
-          />
-        </label>
-        <label>
-          League for trade lookups
-          <input
-            maxLength={63}
-            placeholder="Exact English league name"
-            aria-invalid={invalidLeague}
-            value={current.league ?? ""}
-            onChange={(e) => update({ league: e.target.value })}
-          />
-          {invalidLeague && (
-            <small>Enter the English league name to use trade lookups.</small>
-          )}
-        </label>
       </aside>
       <div className={s.room}>
         <div className={s.bar}>
           <button
             className={s.mobile}
             aria-label="Chats"
+            aria-expanded={sidebar}
             onClick={() => show(!sidebar)}
           >
             <History />
@@ -891,7 +997,7 @@ function ChatWorkspace({
               <a
                 href="/#assistant"
                 onClick={() => {
-                  if (!storageKey || !keep(current)) {
+                  if (!keep(current) && current.prefilled) {
                     try {
                       sessionStorage.setItem(
                         transferKey,
@@ -899,6 +1005,7 @@ function ChatWorkspace({
                       );
                     } catch {}
                   }
+                  panel?.close();
                 }}
               >
                 Open workspace
@@ -976,7 +1083,7 @@ function ChatWorkspace({
                       the latest question for an English answer.
                     </p>
                   ) : (
-                    m.content && <p>{m.content}</p>
+                    m.content && <ReplyText text={m.content} />
                   )}
                   {m.enterGear && (
                     <button
@@ -1044,6 +1151,7 @@ function ChatWorkspace({
                   )}
                   {!preview &&
                     ready &&
+                    (m === newReply || m.follow) &&
                     settings.ai &&
                     !busy &&
                     !m.failure &&
@@ -1062,9 +1170,7 @@ function ChatWorkspace({
                             ? (current.patch ?? undefined)
                             : conversationPatch(messages)
                         }
-                        saved={
-                          m.followWithHistory || i === 1 ? m.follow : undefined
-                        }
+                        saved={m.follow}
                         disabled={!!file}
                         onLoaded={(follow) =>
                           update({
@@ -1207,4 +1313,5 @@ function ChatWorkspace({
       </div>
     </section>
   );
+  return panel ? createPortal(workspace, panel) : workspace;
 }

@@ -3,10 +3,14 @@ import "./globals.css";
 import s from "./loading.module.css";
 import { Suspense } from "react";
 import { site } from "./db";
+import { FloatingChat } from "./Chat";
+import { getAIConfig } from "./ai-config";
+import active from "../data/active.json";
 export const metadata = {
   metadataBase: new URL(site),
 };
 export default function Layout({ children }: { children: React.ReactNode }) {
+  const { chatEnabled, visionEnabled } = getAIConfig();
   return (
     <html lang="en">
       <body>
@@ -52,6 +56,15 @@ export default function Layout({ children }: { children: React.ReactNode }) {
           }
         >
           {children}
+        </Suspense>
+        <Suspense fallback={null}>
+          <FloatingChat
+            settings={{
+              snapshot: active.id,
+              ai: chatEnabled,
+              vision: visionEnabled,
+            }}
+          />
         </Suspense>
       </body>
     </html>
