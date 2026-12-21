@@ -54,7 +54,8 @@ export async function POST(
     const consent = await req.formData().catch(() => null);
     if (consent?.get("monthlyRenewal") !== "accepted")
       return redirect("/account?billing=consent#subscription");
-    await reconcileLatestCheckout(config, user.id);
+    if ((await reconcileLatestCheckout(config, user.id)) === "mismatch")
+      return redirect("/account?billing=return#subscription");
     if (await subscriptionFor(user.id))
       return redirect("/account?view=billing#subscription");
     await checkMonthlyProduct(config, client);

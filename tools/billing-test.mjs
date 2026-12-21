@@ -214,6 +214,11 @@ const provider = (order, status = "succeeded") => ({
     },
   },
 });
+assert.equal(
+  await reconcileLatestCheckout(config, returningUser,
+    provider({ ...confirmed, merchantProvidedBuyerIdentity: "another-user" })),
+  "mismatch",
+);
 for (const order of [
   { ...confirmed, merchantProvidedBuyerIdentity: "another-user" },
   { ...confirmed, testMode: false },

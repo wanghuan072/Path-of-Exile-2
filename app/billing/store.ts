@@ -48,8 +48,19 @@ function database() {
   return (connection = db);
 }
 
+function billingPool() {
+  // Keep local test orders and trial counters out of a shared Neon database.
+  if (
+    process.env.NODE_ENV === "development" &&
+    process.env.VERCEL !== "1" &&
+    process.env.WAFFO_MODE === "test" &&
+    process.env.WAFFO_LOCAL_ISOLATION === "1"
+  ) return undefined;
+  return postgresPool();
+}
+
 export async function initializeBilling() {
-  const pg = postgresPool();
+  const pg = billingPool();
   if (pg) await pg.query(schema);
   else database();
 }
@@ -57,7 +68,7 @@ export async function initializeBilling() {
 type Parameter = string | number;
 
 async function query<T>(sql: string, values: Parameter[] = []): Promise<T[]> {
-  const pg = postgresPool();
+  const pg = billingPool();
   if (pg) {
     let index = 0;
     const prepared = sql.replaceAll("?", () => "$" + ++index);

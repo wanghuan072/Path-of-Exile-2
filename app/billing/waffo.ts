@@ -138,14 +138,18 @@ export async function reconcileLatestCheckout(
   });
   if (errors?.length || !data)
     throw Error("Could not check the Waffo payment.");
+  let mismatch = false;
   for (const { status, subscriptionOrder: order } of data.payments) {
     if (
       status !== "succeeded" ||
       !order ||
-      order.orderMerchantExternalId !== reference ||
-      !accountOwnsOrder(config, userId, order)
+      order.orderMerchantExternalId !== reference
     )
       continue;
+    if (!accountOwnsOrder(config, userId, order)) {
+      mismatch = true;
+      continue;
+    }
     const updatedAt = Date.parse(order.updatedAt);
     const paidCurrentPeriod = order.payments.some(
       (payment) =>
@@ -189,6 +193,7 @@ export async function reconcileLatestCheckout(
     }
     return "paid";
   }
+  if (mismatch) return "mismatch";
   return data.payments.length &&
     data.payments.every(({ status }) => status === "failed")
     ? "failed"

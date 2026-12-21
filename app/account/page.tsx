@@ -116,7 +116,16 @@ export default async function AccountPage({
           </aside>
           <div className={styles.dashboardContent}>
             <h1>{billingView ? "Billing" : "Profile"}</h1>
-            {returned && (
+            {!subscription && result === "mismatch" ? (
+              <section className={styles.paymentNotice} role="alert">
+                <strong>We couldn’t match your payment to this plan and account.</strong>
+                <p>
+                  Please don’t pay again. Send your order number to{" "}
+                  <a href="mailto:support@pathofexile2.tools">support@pathofexile2.tools</a>
+                  {" "}so we can check your subscription.
+                </p>
+              </section>
+            ) : returned && (
               <section className={styles.paymentNotice} role="status">
                 <strong>
                   {subscription
@@ -216,7 +225,7 @@ export default async function AccountPage({
                       </button>
                     </form>
                   ) : (
-                    ((!returned && result !== "unavailable") ||
+                    ((!returned && result !== "unavailable" && result !== "mismatch") ||
                       result === "failed") && (
                       <form
                         method="post"
