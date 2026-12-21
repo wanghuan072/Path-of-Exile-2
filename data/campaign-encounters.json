@@ -1,0 +1,630 @@
+{
+  "version": "1.0",
+  "source": "https://www.pathofexile2guide.com/bosses/",
+  "items": [
+    {
+      "act": 1,
+      "name": "The Bloated Miller",
+      "location": "The Riverbank",
+      "level": 1,
+      "optional": false,
+      "bonus": false
+    },
+    {
+      "act": 1,
+      "name": "Beira of the Rotten Pack",
+      "location": "Clearfell",
+      "level": 2,
+      "optional": true,
+      "bonus": true
+    },
+    {
+      "act": 1,
+      "name": "The Devourer",
+      "location": "Mud Burrow",
+      "level": 3,
+      "optional": true,
+      "bonus": false
+    },
+    {
+      "act": 1,
+      "name": "The Brambleghast",
+      "location": "The Grelwood",
+      "level": 4,
+      "optional": true,
+      "bonus": false
+    },
+    {
+      "act": 1,
+      "name": "The Rotten Druid",
+      "location": "Root Hollow",
+      "level": 15,
+      "optional": true,
+      "bonus": false
+    },
+    {
+      "act": 1,
+      "name": "The Rust King",
+      "location": "The Red Vale",
+      "level": 5,
+      "optional": false,
+      "bonus": false
+    },
+    {
+      "act": 1,
+      "name": "Ervig, the Rotten Druid",
+      "location": "The Grim Tangle",
+      "level": 6,
+      "optional": true,
+      "bonus": false
+    },
+    {
+      "act": 1,
+      "name": "Lachlann of Endless Lament",
+      "location": "Cemetery of the Eternals",
+      "level": 7,
+      "optional": false,
+      "bonus": false
+    },
+    {
+      "act": 1,
+      "name": "Asinia, the Praetor's Consort",
+      "location": "Tomb of the Consort",
+      "level": 8,
+      "optional": false,
+      "bonus": false
+    },
+    {
+      "act": 1,
+      "name": "Draven, the Eternal Praetor",
+      "location": "Mausoleum of the Praetor",
+      "level": 8,
+      "optional": false,
+      "bonus": false
+    },
+    {
+      "act": 1,
+      "name": "The Crowbell",
+      "location": "Hunting Grounds",
+      "level": 10,
+      "optional": true,
+      "bonus": true
+    },
+    {
+      "act": 1,
+      "name": "The King in the Mists",
+      "location": "Freythorn",
+      "level": 11,
+      "optional": true,
+      "bonus": true
+    },
+    {
+      "act": 1,
+      "name": "The Executioner",
+      "location": "Ogham Village",
+      "level": 13,
+      "optional": false,
+      "bonus": false
+    },
+    {
+      "act": 1,
+      "name": "Candlemass, the Living Rite",
+      "location": "Ogham Manor",
+      "level": 15,
+      "optional": true,
+      "bonus": true
+    },
+    {
+      "act": 1,
+      "name": "Count Geonor",
+      "location": "Ogham Manor",
+      "level": 15,
+      "optional": false,
+      "bonus": false
+    },
+    {
+      "act": 1,
+      "name": "Stenor, the Dusk Bringer",
+      "location": "Crimson Cemetery",
+      "level": 8,
+      "optional": true,
+      "bonus": false
+    },
+    {
+      "act": 1,
+      "name": "Trivian, the Dawn Caller",
+      "location": "Crimson Cemetery",
+      "level": 8,
+      "optional": true,
+      "bonus": false
+    },
+    {
+      "act": 1,
+      "name": "Moricar, the Fell Warden",
+      "location": "Ogham Prison",
+      "level": 15,
+      "optional": true,
+      "bonus": false
+    },
+    {
+      "act": 2,
+      "name": "Rathbreaker",
+      "location": "Vastiri Outskirts",
+      "level": 16,
+      "optional": false,
+      "bonus": false
+    },
+    {
+      "act": 2,
+      "name": "Rudja, the Dread Engineer",
+      "location": "Mawdun Mine",
+      "level": 18,
+      "optional": false,
+      "bonus": false
+    },
+    {
+      "act": 2,
+      "name": "Balbala, the Traitor",
+      "location": "Traitor's Passage",
+      "level": 19,
+      "optional": true,
+      "bonus": false
+    },
+    {
+      "act": 2,
+      "name": "Jamanra, the Risen King",
+      "location": "The Halani Gates",
+      "level": 20,
+      "optional": false,
+      "bonus": false
+    },
+    {
+      "act": 2,
+      "name": "Kabala, Constrictor Queen",
+      "location": "Keth",
+      "level": 21,
+      "optional": true,
+      "bonus": true
+    },
+    {
+      "act": 2,
+      "name": "Azarian, the Forsaken Son",
+      "location": "Buried Shrines",
+      "level": 23,
+      "optional": false,
+      "bonus": false
+    },
+    {
+      "act": 2,
+      "name": "Ekbab, Ancient Steed",
+      "location": "The Bone Pits",
+      "level": 22,
+      "optional": false,
+      "bonus": false
+    },
+    {
+      "act": 2,
+      "name": "Zalmarath, the Colossus",
+      "location": "The Titan Grotto",
+      "level": 22,
+      "optional": false,
+      "bonus": false
+    },
+    {
+      "act": 2,
+      "name": "Rattlecage, the Earthbreaker",
+      "location": "Trial of the Sekhemas",
+      "level": 22,
+      "optional": true,
+      "bonus": false
+    },
+    {
+      "act": 2,
+      "name": "Tor Gul, the Defiler",
+      "location": "The Spires of Deshar",
+      "level": 30,
+      "optional": false,
+      "bonus": false
+    },
+    {
+      "act": 2,
+      "name": "Jamanra, the Abomination",
+      "location": "Dreadnought",
+      "level": 31,
+      "optional": false,
+      "bonus": false
+    },
+    {
+      "act": 2,
+      "name": "Azmadi, the Faridun Prince",
+      "location": "Arid Reservoir",
+      "level": 32,
+      "optional": true,
+      "bonus": false
+    },
+    {
+      "act": 2,
+      "name": "Elzarah, the Cobra Lord",
+      "location": "Serpent Clan Stronghold",
+      "level": 24,
+      "optional": true,
+      "bonus": false
+    },
+    {
+      "act": 2,
+      "name": "Vornas, the Fell Flame",
+      "location": "Fortified Gate",
+      "level": 23,
+      "optional": true,
+      "bonus": false
+    },
+    {
+      "act": 3,
+      "name": "Rootdredge",
+      "location": "Sandswept Marsh",
+      "level": 33,
+      "optional": true,
+      "bonus": false
+    },
+    {
+      "act": 3,
+      "name": "Mighty Silverfist",
+      "location": "Jungle Ruins",
+      "level": 34,
+      "optional": true,
+      "bonus": true
+    },
+    {
+      "act": 3,
+      "name": "Xyclucian, the Chimera",
+      "location": "Chimeral Wetlands",
+      "level": 36,
+      "optional": false,
+      "bonus": false
+    },
+    {
+      "act": 3,
+      "name": "Blackjaw, the Remnant",
+      "location": "Jiquani's Machinarium",
+      "level": 37,
+      "optional": true,
+      "bonus": true
+    },
+    {
+      "act": 3,
+      "name": "Zicoatl, Warden of the Core",
+      "location": "Jiquani's Sanctum",
+      "level": 38,
+      "optional": false,
+      "bonus": false
+    },
+    {
+      "act": 3,
+      "name": "Ignagduk, the Bog Witch",
+      "location": "The Azak Bog",
+      "level": 40,
+      "optional": true,
+      "bonus": true
+    },
+    {
+      "act": 3,
+      "name": "Mektul, the Forgemaster",
+      "location": "The Molten Vault",
+      "level": 41,
+      "optional": true,
+      "bonus": false
+    },
+    {
+      "act": 3,
+      "name": "The Queen of Filth",
+      "location": "Apex of Filth",
+      "level": 41,
+      "optional": false,
+      "bonus": false
+    },
+    {
+      "act": 3,
+      "name": "Ketzuli, High Priest of the Sun",
+      "location": "Temple of Kopec",
+      "level": 42,
+      "optional": false,
+      "bonus": false
+    },
+    {
+      "act": 3,
+      "name": "Viper Napuatzi",
+      "location": "Utzaal",
+      "level": 43,
+      "optional": false,
+      "bonus": false
+    },
+    {
+      "act": 3,
+      "name": "Doryani, Royal Thaumaturge",
+      "location": "The Black Chambers",
+      "level": 45,
+      "optional": false,
+      "bonus": false
+    },
+    {
+      "act": 3,
+      "name": "Ixlitzi, the Blood Drinker",
+      "location": "Azak Village",
+      "level": 38,
+      "optional": true,
+      "bonus": false
+    },
+    {
+      "act": 3,
+      "name": "Jikatzi, the Flesh Tearer",
+      "location": "Azak Village",
+      "level": 38,
+      "optional": true,
+      "bonus": false
+    },
+    {
+      "act": 3,
+      "name": "Rakkar, the Frozen Talon",
+      "location": "Menacing Ritual Site",
+      "level": 40,
+      "optional": true,
+      "bonus": false
+    },
+    {
+      "act": 3,
+      "name": "Lythara, the Wayward Spear",
+      "location": "Foreboding Village",
+      "level": 44,
+      "optional": true,
+      "bonus": false
+    },
+    {
+      "act": 4,
+      "name": "The Blind Beast",
+      "location": "Isle of Kin",
+      "level": 46,
+      "optional": true,
+      "bonus": false
+    },
+    {
+      "act": 4,
+      "name": "Krutog, Lord of Kin",
+      "location": "Volcanic Warrens",
+      "level": 47,
+      "optional": false,
+      "bonus": false
+    },
+    {
+      "act": 4,
+      "name": "Captain Hartlin",
+      "location": "Journey's End",
+      "level": 47,
+      "optional": false,
+      "bonus": false
+    },
+    {
+      "act": 4,
+      "name": "Omniphobia, Fear Manifest",
+      "location": "Journey's End",
+      "level": 47,
+      "optional": true,
+      "bonus": true
+    },
+    {
+      "act": 4,
+      "name": "Great White One",
+      "location": "Whakapanu Island",
+      "level": 46,
+      "optional": true,
+      "bonus": false
+    },
+    {
+      "act": 4,
+      "name": "Diamora, Song of Death",
+      "location": "Singing Caverns",
+      "level": 47,
+      "optional": false,
+      "bonus": false
+    },
+    {
+      "act": 4,
+      "name": "The Prisoner",
+      "location": "Solitary Confinement",
+      "level": 47,
+      "optional": false,
+      "bonus": false
+    },
+    {
+      "act": 4,
+      "name": "Scourge of the Skies",
+      "location": "Shrike Island",
+      "level": 46,
+      "optional": false,
+      "bonus": false
+    },
+    {
+      "act": 4,
+      "name": "Yama the White",
+      "location": "Halls of the Dead",
+      "level": 47,
+      "optional": false,
+      "bonus": false
+    },
+    {
+      "act": 4,
+      "name": "Torvian, Hand of the Saviour",
+      "location": "Arastas",
+      "level": 52,
+      "optional": false,
+      "bonus": false
+    },
+    {
+      "act": 4,
+      "name": "Benedictus, First Herald of Utopia",
+      "location": "The Excavation",
+      "level": 52,
+      "optional": false,
+      "bonus": false
+    },
+    {
+      "act": 4,
+      "name": "Tavakai, the Chieftain",
+      "location": "Heart of the Tribe",
+      "level": 53,
+      "optional": false,
+      "bonus": false
+    },
+    {
+      "act": 5,
+      "name": "Odyg, the Watch Sergeant",
+      "location": "Oriath Harbour",
+      "level": 54,
+      "optional": false,
+      "bonus": false
+    },
+    {
+      "act": 5,
+      "name": "Ursea, Matron of the Slumborn",
+      "location": "Slums of Theopolis",
+      "level": 54,
+      "optional": true,
+      "bonus": false
+    },
+    {
+      "act": 5,
+      "name": "The Vermin Lord",
+      "location": "The Cisterns",
+      "level": 55,
+      "optional": false,
+      "bonus": false
+    },
+    {
+      "act": 5,
+      "name": "The Profane Colossus",
+      "location": "Plaza of Patrons",
+      "level": 55,
+      "optional": true,
+      "bonus": false
+    },
+    {
+      "act": 5,
+      "name": "Thrax, Cyclops of Trarthus",
+      "location": "The Grand Arena",
+      "level": 56,
+      "optional": true,
+      "bonus": true
+    },
+    {
+      "act": 5,
+      "name": "Phanos, Last Disciple of Auria",
+      "location": "Eternal Pantheon",
+      "level": 56,
+      "optional": true,
+      "bonus": false
+    },
+    {
+      "act": 5,
+      "name": "Caelus, Blighted Knight",
+      "location": "The Hallowed Tombs",
+      "level": 56,
+      "optional": true,
+      "bonus": false
+    },
+    {
+      "act": 5,
+      "name": "Heart of the Blight",
+      "location": "Blighted Crypt",
+      "level": 58,
+      "optional": true,
+      "bonus": true
+    },
+    {
+      "act": 5,
+      "name": "Siro, the Tortured Beast",
+      "location": "Estate of the High Templar",
+      "level": 58,
+      "optional": false,
+      "bonus": false
+    },
+    {
+      "act": 5,
+      "name": "Armando, the Showman",
+      "location": "Den of Pleasure",
+      "level": 59,
+      "optional": true,
+      "bonus": true
+    },
+    {
+      "act": 5,
+      "name": "Paulius, Protector of the Nine",
+      "location": "Cradle of the Nine",
+      "level": 59,
+      "optional": false,
+      "bonus": false
+    },
+    {
+      "act": 5,
+      "name": "Nero, Pontifex of Utopia",
+      "location": "The Procession Hall",
+      "level": 59,
+      "optional": false,
+      "bonus": false
+    },
+    {
+      "act": 5,
+      "name": "Magnus, Gavel of the Saviour",
+      "location": "Noble Terraces",
+      "level": 60,
+      "optional": false,
+      "bonus": false
+    },
+    {
+      "act": 5,
+      "name": "Lumerius, the Saviour",
+      "location": "Square of the Saviour",
+      "level": 60,
+      "optional": false,
+      "bonus": false
+    },
+    {
+      "act": 6,
+      "name": "Asala, the Divine Sekhema",
+      "location": "Asala's Dream",
+      "level": 61,
+      "optional": false,
+      "bonus": false
+    },
+    {
+      "act": 6,
+      "name": "Doryani, the Prodigium",
+      "location": "Doryani's Dream",
+      "level": 61,
+      "optional": false,
+      "bonus": false
+    },
+    {
+      "act": 6,
+      "name": "Tavakai, the Ngakuramakoi",
+      "location": "Tavakai's Dream",
+      "level": 61,
+      "optional": false,
+      "bonus": false
+    },
+    {
+      "act": 6,
+      "name": "Oriana, the Fractured",
+      "location": "Oriana's Dream",
+      "level": 63,
+      "optional": false,
+      "bonus": true
+    },
+    {
+      "act": 6,
+      "name": "The Beast",
+      "location": "Nexus of Nightmare",
+      "level": 64,
+      "optional": false,
+      "bonus": false
+    }
+  ]
+}

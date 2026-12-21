@@ -1,0 +1,17 @@
+.local/
+.env*
+proof/
+data/raw/
+data/audit/
+data/*.tmp
+data/artwork/*.tmp
+data/market/hours/
+data/market/*.lock
+
+data/knowledge-import.local.json
+data/releases/*/knowledge-import.local.json
+data/releases/*/crafting-rules.local.json
+data/patch-notes.local.json
+data/entity-aliases.local.json
+data/crafting-rules.local.json
+data/market/equipment-estimates.local.json

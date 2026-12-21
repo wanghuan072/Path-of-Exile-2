@@ -1,0 +1,158 @@
+[
+  {
+    "id": "campaign-area:5:Gardens of Cecilia",
+    "name": "Gardens of Cecilia",
+    "file": "act5-gardens-of-cecilia",
+    "sha256": "c837ffe7a48411e3ca7529fdac46718af6caa0c6436798407b75d0e2e8ae9548"
+  },
+  {
+    "id": "campaign-area:5:The Hallowed Tombs",
+    "name": "The Hallowed Tombs",
+    "file": "act5-hallowed-tombs",
+    "sha256": "c74f42344f3dd89ed9775bb0944965c964b12bcbdf8cf639029524587be78626"
+  },
+  {
+    "id": "campaign-area:5:Estate of the High Templar",
+    "name": "Estate of the High Templar",
+    "file": "act5-high-templar-busts",
+    "sha256": "dcac58056587502e11435ebe0b8b5a592f72c9988fe7fef309a63928a6391a30"
+  },
+  {
+    "id": "campaign-area:5:Plaza of Patrons",
+    "name": "Plaza of Patrons",
+    "file": "act5-plaza-of-patrons",
+    "sha256": "ba4d6f5b2af2643db1f04118aac57af0ee2fc4a672c2785eba75d30428e00771"
+  },
+  {
+    "id": "campaign-area:5:Noble Terraces",
+    "name": "Noble Terraces",
+    "file": "act5-sea-gate-lever",
+    "sha256": "60ba09ed4d5ac1b7fe8466562685f16c0c21254a78f545b2a04f1261d8b12c9d"
+  },
+  {
+    "id": "campaign-area:5:Square of the Saviour",
+    "name": "Square of the Saviour",
+    "file": "act5-square-of-the-saviour",
+    "sha256": "7caa52e08ee64dc9804976fde755ef2784f5aa020a71f822d27e95128af3402a"
+  },
+  {
+    "id": "campaign-area:5:Oriath Harbour",
+    "name": "Oriath Harbour",
+    "file": "act5-stranded-man-harbour",
+    "sha256": "ac393dcb13adb584ad274bbbc3c1a50bdc0386b0791f53d64af4171a7c404e10"
+  },
+  {
+    "id": "campaign-area:6:All That Remains",
+    "name": "All That Remains",
+    "file": "act6-all-that-remains-hooded-one",
+    "sha256": "54c7d28de88e54a387f2da92512d491e84e0f4de4cbba8d1723b651eabbe41e1"
+  },
+  {
+    "id": "campaign-area:6:Asala's Dream",
+    "name": "Asala's Dream",
+    "file": "act6-asalas-dream",
+    "sha256": "0b7e463338781fe6d7c72eb20a14312399becc1312d2bb8fbc4d0bb6c2018944"
+  },
+  {
+    "id": "campaign-area:6:Nexus of Nightmare",
+    "name": "Nexus of Nightmare",
+    "file": "act6-beast-tendrils",
+    "sha256": "8c7e9c3501e2921ab2d612bb07f442f5a2366b25bc8e45b36af8560417ab3721"
+  },
+  {
+    "id": "campaign-area:6:Corrupted Expanse",
+    "name": "Corrupted Expanse",
+    "file": "act6-corrupted-expanse",
+    "sha256": "482450b86b19b1dec43cc652af9febf9ded7e7effc549ff72dc5dd2294a01b75"
+  },
+  {
+    "id": "campaign-area:6:Domain of the Beast",
+    "name": "Domain of the Beast",
+    "file": "act6-domain-of-the-beast",
+    "sha256": "91a2fef13742be22619de7fb6bda26ca8d8bbd159f9ba7e6062e840d8ef75b2a"
+  },
+  {
+    "id": "campaign-area:6:Doryani's Dream",
+    "name": "Doryani's Dream",
+    "file": "act6-doryanis-dream",
+    "sha256": "7bedd590d1dd3b311b2fd4d9701114e2587dc33c4180d3c91cb192c94c0ddf53"
+  },
+  {
+    "id": "campaign-area:6:Oriana's Dream",
+    "name": "Oriana's Dream",
+    "file": "act6-orianas-dream-cathedral",
+    "sha256": "2aeb07af8962fd23651d032a0160c90f7a748679d81360a7090d9cb837675208"
+  },
+  {
+    "id": "campaign-area:6:Tavakai's Dream",
+    "name": "Tavakai's Dream",
+    "file": "act6-tavakais-dream-pier",
+    "sha256": "fa49e67f5e9dc1eb638b901ece6c1ce1d69b319f6bc71de5c2a60ccc8a1836c8"
+  },
+  {
+    "id": "campaign:5:Lumerius, the Saviour:Square of the Saviour",
+    "name": "Lumerius, the Saviour",
+    "file": "act5-lumerius-saviour",
+    "sha256": "25452aef36187fe1141338d5417414c7c6a2d73396c1b91362789eb7825a72c0"
+  },
+  {
+    "id": "campaign:5:Nero, Pontifex of Utopia:The Procession Hall",
+    "name": "Nero, Pontifex of Utopia",
+    "file": "act5-nero-procession-hall",
+    "sha256": "52db2514338ba5c12f5ddcdec2cede63bd83bc60f7ad0cf07cbc9c901fd100d6"
+  },
+  {
+    "id": "campaign:5:Odyg, the Watch Sergeant:Oriath Harbour",
+    "name": "Odyg, the Watch Sergeant",
+    "file": "act5-odyg-watch-sergeant",
+    "sha256": "532f901d297e071d90f6dd323b6e4fcdfa9d3cc0be8486e113a778feb9a12f16"
+  },
+  {
+    "id": "campaign:5:Paulius, Protector of the Nine:Cradle of the Nine",
+    "name": "Paulius, Protector of the Nine",
+    "file": "act5-paulius-protector-nine",
+    "sha256": "e7c9556a2fbae546ac5e92f7a1e33e9a67194c7496fa7b1a39c806296afd507b"
+  },
+  {
+    "id": "campaign:5:Phanos, Last Disciple of Auria:Eternal Pantheon",
+    "name": "Phanos, Last Disciple of Auria",
+    "file": "act5-phanos-eternal-pantheon",
+    "sha256": "2373bc62dd00e45475627556e8530351df6abad6d369a51419dcb40dd0ac3fb1"
+  },
+  {
+    "id": "campaign:5:Thrax, Cyclops of Trarthus:The Grand Arena",
+    "name": "Thrax, Cyclops of Trarthus",
+    "file": "act5-thrax-grand-arena",
+    "sha256": "f02e739e8ab25720b770b8806f41a954a2c9148d88e316d85737fe88f6644997"
+  },
+  {
+    "id": "campaign:5:The Vermin Lord:The Cisterns",
+    "name": "The Vermin Lord",
+    "file": "act5-vermin-lord-cisterns",
+    "sha256": "6ca9c822bc86f258ba78afa91ddb8b00b8556a4474314fdcb0eefa89a373c81a"
+  },
+  {
+    "id": "campaign:6:Asala, the Divine Sekhema:Asala's Dream",
+    "name": "Asala, the Divine Sekhema",
+    "file": "act6-asala-divine-sekhema",
+    "sha256": "24a152798c9673ef8d30b8248d0ebd3c3ee34bb92f7ab18b1c62abf31e067622"
+  },
+  {
+    "id": "campaign:6:Doryani, the Prodigium:Doryani's Dream",
+    "name": "Doryani, the Prodigium",
+    "file": "act6-doryani-prodigium",
+    "sha256": "af77b9da083867f121c8953ff06878cc6996fb9efbd3c330a90123ea19055e70"
+  },
+  {
+    "id": "campaign:6:Oriana, the Fractured:Oriana's Dream",
+    "name": "Oriana, the Fractured",
+    "file": "act6-oriana-fractured",
+    "sha256": "6a29bb37f48dfe7627d96640d7aec1f271c8e0924b108f79dc31112cca50ad9e"
+  },
+  {
+    "id": "campaign:6:Tavakai, the Ngakuramakoi:Tavakai's Dream",
+    "name": "Tavakai, the Ngakuramakoi",
+    "file": "act6-tavakai-ngakuramakoi",
+    "sha256": "7ddfa3cd01179f29a235e326a4c785455c397997df662db6da7b5debd6afbe1a"
+  }
+]

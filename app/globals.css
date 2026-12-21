@@ -1,0 +1,129 @@
+* {
+  box-sizing: border-box;
+}
+body {
+  margin: 0;
+  background: #101315;
+  color: #d9d8d3;
+  font:
+    16px/1.55 Arial,
+    sans-serif;
+  --gold: #e2c58a;
+  --line: #705b3b;
+  --panel: #191d20;
+  --ivory: #f4ead5;
+  overflow-wrap: anywhere;
+  color-scheme: dark;
+}
+a {
+  color: var(--gold);
+  text-decoration: none;
+}
+a:hover,
+summary:hover {
+  color: white;
+  text-shadow: 0 0 9px #daa44880;
+}
+button,
+input,
+textarea,
+select {
+  font: inherit;
+  color: inherit;
+  background: #121619;
+  border: 1px solid #796443;
+  padding: 9px 14px;
+  border-radius: 4px;
+  max-width: 100%;
+}
+button,
+summary,
+select {
+  cursor: pointer;
+}
+button:hover,
+button[aria-pressed="true"] {
+  background: #47351e;
+  color: white;
+  border-color: var(--gold);
+}
+button:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+button svg,
+a svg {
+  vertical-align: middle;
+}
+svg {
+  flex-shrink: 0;
+}
+h1,
+h2,
+h3 {
+  font-family: Georgia, serif;
+  font-weight: 500;
+  line-height: 1.12;
+  color: var(--ivory);
+  margin: 0 0 18px;
+}
+h1 {
+  font-size: clamp(36px, 4vw, 64px);
+}
+h2 {
+  display: flex;
+  align-items: center;
+  gap: 15px;
+  font:
+    600 clamp(21px, 2vw, 32px)/1.22 Cinzel,
+    Georgia;
+  color: var(--gold);
+  margin-top: 36px;
+}
+h2:after {
+  content: "";
+  height: 1px;
+  background: linear-gradient(90deg, #9d7e51, transparent);
+  flex: 1;
+}
+h3 {
+  font-size: 24px;
+  color: var(--gold);
+}
+small {
+  color: #c1bab0;
+  font-size: 14px;
+}
+p {
+  white-space: pre-line;
+}
+table {
+  width: 100%;
+  border-collapse: collapse;
+}
+td,
+th {
+  text-align: left;
+  border-bottom: 1px solid #514737;
+  padding: 9px;
+}
+th {
+  color: var(--gold);
+}
+.container {
+  max-width: 1400px;
+  width: calc(100% - clamp(28px, 7vw, 144px));
+  margin: auto;
+}
+:focus-visible {
+  outline: 2px solid #efc97b;
+  outline-offset: 2px;
+}
+dialog {
+  background: #101315;
+  color: inherit;
+  border: 1px solid #977b50;
+}
+dialog::backdrop {
+  background: #000a;
+}

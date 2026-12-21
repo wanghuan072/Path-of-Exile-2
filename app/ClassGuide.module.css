@@ -1,0 +1,258 @@
+.guide {
+  --edge: #514432;
+  --accent: #e6bc7a;
+  color: #e2ded4;
+  line-height: 1.55;
+  overflow-wrap: anywhere;
+}
+.guide :is(h2, section)[id] {
+  scroll-margin-top: 100px;
+}
+.guide small {
+  display: block;
+  color: #bcb4a3;
+  font:
+    14px/1.5 Arial,
+    sans-serif;
+}
+.guide h3 {
+  font:
+    600 23px/1.25 Georgia,
+    serif;
+  color: #f5dfb3;
+  margin: 0;
+}
+.guide p {
+  margin: 8px 0 16px;
+}
+.intro {
+  display: grid;
+  grid-template-columns: clamp(200px, 24%, 310px) 1fr;
+  border: 1px solid var(--edge);
+  background: linear-gradient(115deg, #34291d99, #12181bf5 55%, #0c1215ef);
+}
+.portrait {
+  background-position: center top;
+  background-size: cover;
+  min-height: 240px;
+  box-shadow: inset -20px 0 40px #0c101355;
+}
+.intro > div:last-child {
+  padding: clamp(18px, 3vw, 38px);
+}
+.intro h2 {
+  margin: 5px 0 10px;
+}
+.intro p {
+  max-width: 79ch;
+}
+.intro > div > small {
+  text-transform: uppercase;
+  color: var(--accent);
+  letter-spacing: 2px;
+  font-size: 12px;
+}
+.intro dl {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px 26px;
+  margin: 18px 0 0;
+}
+.intro dl div {
+  border-left: 2px solid #9e7b46;
+  padding-left: 12px;
+}
+.intro dt {
+  color: #d3c7af;
+  font-size: 14px;
+}
+.intro dd {
+  margin: 0;
+  font: 26px Georgia;
+  color: #f3e8cd;
+}
+.intro dl div:nth-child(1) dd {
+  color: #ff9582;
+}
+.intro dl div:nth-child(2) dd {
+  color: #a5dba3;
+}
+.intro dl div:nth-child(3) dd {
+  color: #9fccfa;
+}
+.guide nav,
+.links,
+.neighbours {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.guide nav {
+  background: #0c1013e0;
+  border-bottom: 1px solid var(--edge);
+  padding: 10px 0;
+  justify-content: center;
+}
+.guide nav a {
+  padding: 5px 14px;
+}
+.guide nav a:hover,
+.links a:hover,
+.neighbours a:hover {
+  background: #382a1e;
+}
+.branches,
+.skills {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 315px), 1fr));
+  gap: 14px;
+  align-items: start;
+}
+.branches > article,
+.skills > article,
+.build,
+.neighbours a {
+  background: linear-gradient(135deg, #1b2023f2, #0c1115f7);
+  border: 1px solid var(--edge);
+  padding: 20px;
+  min-width: 0;
+}
+.branches > article {
+  border-top: 2px solid #b5915b;
+}
+.branches .focus {
+  color: #dac29b;
+  font: italic 17px/1.4 Georgia;
+  margin: 10px 0 16px;
+}
+.passive,
+.route {
+  border-top: 1px solid #41392e;
+  padding: 12px 0;
+  display: block;
+}
+.passive a {
+  font: 18px Georgia;
+}
+.passive p {
+  white-space: pre-line;
+  color: #d6d8e6;
+  margin: 5px 0 0;
+  font-size: 15px;
+}
+.guide summary {
+  cursor: pointer;
+  color: var(--accent);
+  padding: 10px 0;
+}
+.route {
+  margin-top: 8px;
+  padding-bottom: 0;
+}
+.skills > article {
+  display: flex;
+  flex-direction: column;
+  align-self: stretch;
+}
+.skills details {
+  margin-top: auto;
+}
+.skills p {
+  font-size: 15px;
+  margin: 14px 0 6px;
+}
+.gem {
+  display: flex;
+  gap: 14px;
+  align-items: center;
+  font: 20px Georgia;
+}
+.gem img {
+  width: 52px;
+  height: 52px;
+  object-fit: contain;
+}
+.gem small {
+  margin-top: 6px;
+  font-size: 13px;
+}
+.links a {
+  padding: 4px 9px;
+  border: 1px solid var(--edge);
+  font-size: 14px;
+}
+.more > summary {
+  text-align: center;
+  border: 1px solid var(--edge);
+  background: #161817;
+  margin: 12px 0;
+}
+.build {
+  padding: 0;
+  margin-bottom: 18px;
+}
+.build header,
+.step {
+  display: grid;
+  align-items: center;
+  gap: 16px;
+  padding: 14px 20px;
+}
+.build header {
+  grid-template-columns: 1fr auto;
+  background: linear-gradient(90deg, #33291f, #161a1b);
+}
+.step {
+  grid-template-columns: 16% 1fr 1fr;
+  border-top: 1px solid #40392f;
+  font-size: 15px;
+}
+.step:hover {
+  background: #d5aa6310;
+}
+.step small {
+  font-size: 13px;
+  margin-bottom: 4px;
+}
+.neighbours {
+  margin: 16px 0;
+}
+.neighbours a {
+  flex: 1 1 250px;
+  white-space: pre-line;
+}
+@media (max-width: 760px) {
+  .intro,
+  .step {
+    grid-template-columns: 1fr;
+  }
+  .portrait {
+    background-size: contain;
+    background-repeat: no-repeat;
+    background-position: center;
+    height: 230px;
+    min-height: 0;
+  }
+  .step {
+    gap: 8px;
+  }
+  .build header {
+    grid-template-columns: 1fr;
+    gap: 4px;
+  }
+  .guide nav a {
+    font-size: 14px;
+    padding: 5px;
+  }
+  .intro dl {
+    gap: 10px;
+  }
+  .intro dl div {
+    padding-left: 6px;
+  }
+}
+@media (min-width: 800px) {
+  .branches:has(> article:nth-child(4)) {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}

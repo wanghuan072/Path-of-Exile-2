@@ -1,0 +1,303 @@
+.grid,
+.bosses,
+.mods {
+  display: grid;
+  gap: 10px;
+  list-style: none;
+  padding: 0;
+  margin: 0 0 22px;
+  grid-template-columns: repeat(8, minmax(0, 1fr));
+}
+.grid:has([data-kind="skill"]),
+.grid:has([data-kind="support"]),
+.bosses {
+  padding: 0 14px 14px;
+  margin: 0;
+}
+.mods {
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+}
+.bosses {
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 14px;
+}
+.cell,
+.mod,
+.boss {
+  --metal: #d3af73;
+  --glow: #79573252;
+  min-width: 0;
+  display: flex;
+}
+.cell[data-rarity="Unique"] {
+  --metal: #f2ab76;
+  --glow: #ab532c47;
+}
+.cell[data-kind="skill"] {
+  --metal: #a4dacf;
+  --glow: #3163595c;
+}
+.cell[data-kind="support"] {
+  --metal: #b9c6ef;
+  --glow: #434f865c;
+}
+.cell[data-kind="coin"] {
+  --metal: #f2d392;
+  --glow: #956b2e50;
+}
+:is(.cell, .mod, .boss) > button[type="button"] {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  position: relative;
+  background: linear-gradient(155deg, #202528, #0b1014 85%);
+  width: 100%;
+  border: 1px solid color-mix(in srgb, var(--metal) 34%, #111518);
+  padding: 10px 6px 13px;
+  text-align: center;
+  border-radius: 3px;
+  transition:
+    border-color 0.15s,
+    box-shadow 0.15s;
+  cursor: pointer;
+}
+.cell > button:after {
+  content: "";
+  position: absolute;
+  top: 10px;
+  right: 9px;
+  width: 5px;
+  height: 5px;
+  transform: rotate(45deg);
+  background: var(--metal);
+  opacity: 0.7;
+}
+.number {
+  position: absolute;
+  left: 8px;
+  top: 6px;
+  color: #c9c2b0a6;
+  font: 11px/1.3 monospace;
+}
+.cell > button[type="button"] {
+  justify-content: flex-start;
+  padding-top: 19px;
+}
+.icon {
+  display: grid;
+  place-items: center;
+  width: 100%;
+  height: 86px;
+  margin-bottom: 3px;
+  background: radial-gradient(ellipse closest-side, var(--glow), transparent);
+}
+.icon img {
+  height: 78px;
+  width: 90%;
+  object-fit: contain;
+  filter: drop-shadow(0 4px 4px #000a);
+  transition: transform 0.16s;
+}
+.cell > button > strong,
+.mod > button > strong,
+.boss > button > strong {
+  font:
+    600 16px/1.2 Georgia,
+    serif;
+  color: var(--metal);
+  text-wrap: balance;
+}
+.cell > button > small,
+.mod > button > span,
+.boss > button > em {
+  font: 12px/1.3 Arial;
+  color: #c3bbb0;
+}
+.cell[data-kind="gear"] .icon {
+  border-bottom: 1px solid #89715144;
+  padding-bottom: 6px;
+}
+.cell[data-kind="coin"] .icon {
+  width: 76px;
+  height: 76px;
+  border: 1px solid #8d734e88;
+  border-radius: 50%;
+  box-shadow:
+    0 0 0 3px #b5965f11,
+    inset 0 0 12px #0008;
+  margin: 6px 0 9px;
+}
+.cell[data-kind="coin"] img {
+  height: 62px;
+}
+.cell:is([data-kind="skill"], [data-kind="support"]) .icon {
+  height: 64px;
+}
+.cell[data-kind="skill"] img {
+  width: 50px;
+  height: 50px;
+  border: 1px solid #bda277;
+  box-shadow: 0 0 0 3px #0009;
+}
+.cell[data-kind="support"] img {
+  width: 52px;
+  height: 52px;
+}
+.cell[data-kind="support"] > button {
+  background: radial-gradient(ellipse at top, var(--glow), #10141b 83%);
+  border-radius: 28px 3px;
+}
+.cell[data-kind="support"] .number {
+  left: 14px;
+  top: 9px;
+}
+.cell:is([data-kind="skill"], [data-kind="support"]) > button > strong {
+  font-size: 15px;
+}
+.tag {
+  display: inline-block;
+  border: 1px solid #715634;
+  padding: 2px 7px;
+  margin: 3px;
+}
+.mod[data-affix="suffix"] {
+  --metal: #abc2ee;
+}
+.mod > button[type="button"] {
+  align-items: start;
+  justify-content: start;
+  text-align: left;
+  padding: 12px 9px;
+  border-top: 2px solid var(--metal);
+  gap: 8px;
+}
+.mod > button > small,
+.boss > button > small {
+  font: 11px/1.35 Arial;
+  letter-spacing: 1px;
+  color: var(--metal);
+  text-transform: uppercase;
+}
+.boss > button > strong {
+  color: #fff1d9;
+  font-size: 18px;
+}
+.mod > button[type="button"] {
+  container-type: inline-size;
+}
+.mod > button > strong {
+  color: #fff1d9;
+  font-size: clamp(14px, 12cqi, 18px);
+  hyphens: auto;
+}
+.boss > button[type="button"] {
+  padding: 0 0 13px;
+  overflow: hidden;
+  justify-content: start;
+  gap: 7px;
+}
+.boss > button > img {
+  width: 100%;
+  height: auto;
+  aspect-ratio: 16/9;
+  object-fit: cover;
+  border-bottom: 1px solid #776142;
+  margin-bottom: 6px;
+}
+.boss > button > :is(small, strong, em) {
+  padding: 0 9px;
+}
+.boss > button > em {
+  margin-top: auto;
+}
+:is(.cell, .boss, .mod)
+  > button[type="button"]:is(:hover, :focus-visible, [aria-expanded="true"]) {
+  border-color: var(--metal);
+  outline: 1px solid var(--metal);
+  outline-offset: -4px;
+  box-shadow:
+    inset 0 0 25px var(--glow),
+    0 3px 14px #0008;
+}
+.cell > button:hover img {
+  transform: scale(1.07);
+}
+@media (max-width: 1320px) {
+  .grid {
+    grid-template-columns: repeat(7, minmax(0, 1fr));
+  }
+  .mods {
+    grid-template-columns: repeat(6, minmax(0, 1fr));
+  }
+  .bosses {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+}
+@media (max-width: 1100px) {
+  .grid {
+    grid-template-columns: repeat(6, minmax(0, 1fr));
+  }
+  .mods {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+  .bosses {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+@media (max-width: 900px) {
+  .grid {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+  .mods {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+@media (max-width: 650px) {
+  .grid,
+  .mods,
+  .bosses {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 8px;
+  }
+  .grid:has([data-kind="skill"]),
+  .grid:has([data-kind="support"]),
+  .bosses {
+    padding: 0 6px 8px;
+  }
+  .boss > button > strong {
+    font-size: 16px;
+  }
+  .cell > button > strong {
+    font-size: 15px;
+  }
+}
+@media (min-width: 480px) and (max-width: 650px) {
+  .grid {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+.place,
+.drops {
+  padding: 0 10px;
+  text-wrap: balance;
+  font: 13px/1.45 Arial;
+  color: #d3c7ae;
+}
+.drops {
+  color: #d8ac78;
+}
+.topic {
+  border-bottom: 1px solid #705533;
+  padding: 14px 4px;
+}
+.topic summary {
+  color: #e3c484;
+  cursor: pointer;
+  font: 18px Georgia;
+}
+.topic p {
+  white-space: pre-line;
+  line-height: 1.65;
+}

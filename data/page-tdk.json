@@ -1,0 +1,197 @@
+{
+  "/classes/witch": {
+    "keyword": "PoE 2 Witch",
+    "title": "PoE 2 Witch - Minion Skills, Blood Mage and Infernalist",
+    "description": "Choosing a PoE 2 Witch? Compare the minion and spell options, check your starting Intelligence and weigh Infernalist, Blood Mage, Lich and Abyssal Lich."
+  },
+  "/classes/ranger": {
+    "keyword": "PoE 2 Ranger",
+    "title": "PoE 2 Ranger - Bow Skills, Deadeye and Pathfinder Passives",
+    "description": "Plan a PoE 2 Ranger around the bow skill you enjoy. Compare Deadeye and Pathfinder passives, check your Dexterity and see how Lightning Arrow levels."
+  },
+  "/classes/duelist": {
+    "keyword": "PoE 2 Duelist",
+    "title": "PoE 2 Duelist - Melee Skills, Master at Arms and Knight",
+    "description": "Try a PoE 2 Duelist for close combat. Compare Master at Arms with Knight, check the balance of Strength and Dexterity and see how a Cyclone build develops."
+  },
+  "/classes/shadow": {
+    "keyword": "PoE 2 Shadow",
+    "title": "PoE 2 Shadow - Trap Skills, Assassin and Infiltrator Builds",
+    "description": "Explore the PoE 2 Shadow and compare Assassin with Infiltrator. Check starting attributes and see how poison and trap builds change through the campaign."
+  },
+  "/classes/warrior": {
+    "keyword": "PoE 2 Warrior",
+    "title": "PoE 2 Warrior - Slam Skills, Titan and Warbringer Passives",
+    "description": "Build a PoE 2 Warrior around slams or warcries. Compare Titan, Warbringer and Smith of Kitava passives before you spend your first ascendancy points."
+  },
+  "/classes/sorceress": {
+    "keyword": "PoE 2 Sorceress",
+    "title": "PoE 2 Sorceress - Spell Skills, Stormweaver and Chronomancer",
+    "description": "Choose a PoE 2 Sorceress ascendancy for your spell setup. Compare Stormweaver, Chronomancer and Disciple of Varashta and explore ways to level with Spark."
+  },
+  "/classes/huntress": {
+    "keyword": "PoE 2 Huntress",
+    "title": "PoE 2 Huntress - Spear Skills, Amazon and Spirit Walker",
+    "description": "Compare Amazon, Spirit Walker and Ritualist on a PoE 2 Huntress. See which skills work at range, what to try in melee and how to start a spear build."
+  },
+  "/classes/mercenary": {
+    "keyword": "PoE 2 Mercenary",
+    "title": "PoE 2 Mercenary - Grenade Skills and Ascendancy Comparisons",
+    "description": "Check the PoE 2 Mercenary’s starting stats and compare Tactician, Witchhunter and Gemling Legionnaire passives. See how to start playing with grenades."
+  },
+  "/classes/monk": {
+    "keyword": "PoE 2 Monk",
+    "title": "PoE 2 Monk - Quarterstaff Skills, Invoker and Martial Artist",
+    "description": "Find a PoE 2 Monk playstyle that suits you. Compare Martial Artist, Invoker and Acolyte of Chayula passives and see how to start with a quarterstaff."
+  },
+  "/classes/druid": {
+    "keyword": "PoE 2 Druid",
+    "title": "PoE 2 Druid - Plant Skills, Oracle and Shaman Ascendancies",
+    "description": "Try a PoE 2 Druid if you enjoy switching between spells and melee attacks. Compare Oracle and Shaman passives and check the opening skills for a plant build."
+  },
+  "/builds/ice-shot-deadeye": {
+    "keyword": "PoE 2 Ice Shot Deadeye",
+    "title": "PoE 2 Ice Shot Deadeye - Bow Setup, Pack Clearing and Bosses",
+    "description": "Aim through the front of a pack with PoE 2 Ice Shot Deadeye. Check your gear at each stage and see how to test your damage against a single target."
+  },
+  "/builds/rolling-slam-titan": {
+    "keyword": "PoE 2 Rolling Slam Titan",
+    "title": "PoE 2 Rolling Slam Titan - Build and Gear Overview",
+    "description": "Learn the timing of consecutive attacks with PoE 2 Rolling Slam Titan. Compare gear upgrades by stage and leave room to pull back between slams."
+  },
+  "/builds/skeletal-sniper-infernalist": {
+    "keyword": "PoE 2 Skeletal Sniper Infernalist",
+    "title": "PoE 2 Skeletal Sniper Infernalist - Minion Setup and Spirit",
+    "description": "Check how many minions your PoE 2 Skeletal Sniper Infernalist can sustain. Review your gear and skills before reserving more resources in the next act."
+  },
+  "/builds/arc-stormweaver": {
+    "keyword": "PoE 2 Arc Stormweaver",
+    "title": "PoE 2 Arc Stormweaver - Lightning Skills and Shock Upgrades",
+    "description": "Build a PoE 2 Arc Stormweaver for lightning damage. Learn when to test Shock against a single enemy and which upgrades to consider as your gear changes."
+  },
+  "/builds/guides/poison-shadow-infiltrator": {
+    "keyword": "PoE 2 Poison Shadow Infiltrator",
+    "title": "PoE 2 Poison Shadow Infiltrator - Skills and Gear by Stage",
+    "description": "Start your PoE 2 Poison Shadow Infiltrator with Viper Strike and Shroud. Follow gear changes through the acts and check your setup before your first maps."
+  },
+  "/builds/guides/cyclone-duelist": {
+    "keyword": "PoE 2 Cyclone Duelist",
+    "title": "PoE 2 Cyclone Duelist - Skills and Gear from Act 1 to Maps",
+    "description": "Level a PoE 2 Cyclone Duelist with Bloodied Blade and Charged Slash. Check the skill changes and gear upgrades on your way to the first maps."
+  },
+  "/builds/guides/cyclone-duelist-endgame": {
+    "keyword": "PoE 2 Cyclone Duelist (Endgame)",
+    "title": "PoE 2 Cyclone Duelist (Endgame) - Skills and Gear by Stage",
+    "description": "Take your PoE 2 Cyclone Duelist (Endgame) beyond the first maps. Compare Cyclone and Engage setups and see which equipment slots need attention next."
+  },
+  "/builds/guides/earthshatter-warbringer": {
+    "keyword": "PoE 2 Earthshatter Warbringer",
+    "title": "PoE 2 Earthshatter Warbringer - Skills and Gear by Stage",
+    "description": "Start a PoE 2 Earthshatter Warbringer with Rolling Slam and Boneshatter. Follow the move to Earthshatter and compare gear priorities as you enter maps."
+  },
+  "/builds/guides/essence-drain-contagion-lich-endgame": {
+    "keyword": "PoE 2 Essence Drain Contagion Lich (Endgame)",
+    "title": "PoE 2 Essence Drain Contagion Lich (Endgame) - Build Guide",
+    "description": "Moving to low life on a PoE 2 Essence Drain Contagion Lich (Endgame)? Check the gear and skill changes for the switch before replacing your current setup."
+  },
+  "/builds/guides/essence-drain-contagion-lich": {
+    "keyword": "PoE 2 Essence Drain Contagion Lich",
+    "title": "PoE 2 Essence Drain Contagion Lich - Leveling Gear and Gems",
+    "description": "Pair Contagion with Essence Drain on a PoE 2 Essence Drain Contagion Lich. Follow the skill setup through the campaign and check your gear for early maps."
+  },
+  "/builds/guides/grenade-gemling": {
+    "keyword": "PoE 2 Grenade Tactician",
+    "title": "PoE 2 Grenade Tactician - Skills and Gear by Stage",
+    "description": "Compare Explosive Grenade and Gas Grenade setups for a PoE 2 Grenade Tactician. See what to equip in Act 1 and which affixes to keep for the first maps."
+  },
+  "/builds/guides/lightning-arrow-deadeye": {
+    "keyword": "PoE 2 Lightning Arrow Deadeye",
+    "title": "PoE 2 Lightning Arrow Deadeye - Skills and Gear by Stage",
+    "description": "Level a PoE 2 Lightning Arrow Deadeye with Lightning Rod. See what to look for on a bow and quiver and which upgrades to make before your first maps."
+  },
+  "/builds/guides/plant-oracle-druid": {
+    "keyword": "PoE 2 Plant Oracle Druid",
+    "title": "PoE 2 Plant Oracle Druid - Skills and Gear by Stage",
+    "description": "Start a PoE 2 Plant Oracle Druid with Entangle and Contagion. Follow the skill setup through each act and plan your first round of gear upgrades for maps."
+  },
+  "/builds/guides/poisonburst-arrow-acolyte-of-chayula": {
+    "keyword": "PoE 2 Poisonburst Arrow Acolyte of Chayula",
+    "title": "PoE 2 Poisonburst Arrow Acolyte of Chayula - Build Guide",
+    "description": "Build a PoE 2 Poisonburst Arrow Acolyte of Chayula with Vine Arrow. Compare bows, check the skill setup and plan the move from campaign gear to early maps."
+  },
+  "/builds/guides/shrapnel-dart-trap-infiltrator": {
+    "keyword": "PoE 2 Shrapnel and Dart Trap Infiltrator",
+    "title": "PoE 2 Shrapnel and Dart Trap Infiltrator - Build Guide",
+    "description": "Try Freezing Trap and Concussive Trap while leveling a PoE 2 Shrapnel and Dart Trap Infiltrator. Compare the skills and gear you need as you reach endgame."
+  },
+  "/builds/guides/skeletal-sniper-infernalist": {
+    "keyword": "PoE 2 Skeletal Sniper Infernalist",
+    "title": "PoE 2 Skeletal Sniper Infernalist - Act 1 to Maps Gear Guide",
+    "description": "Pair Skeletal Sniper with Flame Wall in this PoE 2 Skeletal Sniper Infernalist guide. Follow your minion setup and equipment changes from Act 1 to maps."
+  },
+  "/builds/guides/spark-stormweaver-endgame": {
+    "keyword": "PoE 2 Spark Comet Stormweaver (Endgame)",
+    "title": "PoE 2 Spark Comet Stormweaver (Endgame) - Build Guide",
+    "description": "Switch from Spark to Comet with the PoE 2 Spark Comet Stormweaver (Endgame) guide. Check skill setups and see which gear to change before the swap."
+  },
+  "/builds/guides/spark-stormweaver": {
+    "keyword": "PoE 2 Ember Fusillade Stormweaver",
+    "title": "PoE 2 Ember Fusillade Stormweaver - Skills and Gear by Stage",
+    "description": "Start with Spark and Frost Bomb on a PoE 2 Ember Fusillade Stormweaver. See when the skill setup changes and what to equip before you begin running maps."
+  },
+  "/builds/guides/trap-shadow-infiltrator-endgame": {
+    "keyword": "PoE 2 Trap Shadow Infiltrator (Endgame)",
+    "title": "PoE 2 Trap Shadow Infiltrator (Endgame) - Build Guide",
+    "description": "Plan your PoE 2 Trap Shadow Infiltrator (Endgame) around Shrapnel Trap. Compare skill setups and see which gear to change as you move between stages."
+  },
+  "/builds/guides/twister-huntress": {
+    "keyword": "PoE 2 Spear Spirit Walker",
+    "title": "PoE 2 Spear Spirit Walker - Skills and Gear by Stage",
+    "description": "Level a PoE 2 Spear Spirit Walker using Explosive Spear and Lightning Spear. Compare equipment by slot and see what changes between Act 1 and early maps."
+  },
+  "/builds/guides/whirling-martial-artist": {
+    "keyword": "PoE 2 Whirling Martial Artist",
+    "title": "PoE 2 Whirling Martial Artist - Skills and Gear by Stage",
+    "description": "Open with Quarterstaff Strike and Frozen Locus on a PoE 2 Whirling Martial Artist. Follow skill changes and gear upgrades through the campaign into maps."
+  },
+  "/campaign/act-1": {
+    "keyword": "PoE 2 Campaign Act 1",
+    "title": "PoE 2 Campaign Act 1 - Clearfell Quests, Bosses and Rewards",
+    "description": "Follow PoE 2 Campaign Act 1 through The Riverbank. Find The Bloated Miller, check quest objectives and see which permanent rewards to collect before moving on."
+  },
+  "/campaign/act-2": {
+    "keyword": "PoE 2 Campaign Act 2",
+    "title": "PoE 2 Campaign Act 2 - Vastiri Quests, Bosses and Rewards",
+    "description": "Follow PoE 2 Campaign Act 2 through Vastiri Outskirts. Find Rathbreaker, check quest objectives and see which permanent rewards to collect before moving on."
+  },
+  "/campaign/act-3": {
+    "keyword": "PoE 2 Campaign Act 3",
+    "title": "PoE 2 Campaign Act 3 - Jungle Quests, Bosses and Rewards",
+    "description": "Follow PoE 2 Campaign Act 3 through Sandswept Marsh. Find Rootdredge, check quest objectives and see which permanent rewards to collect before moving on."
+  },
+  "/campaign/act-4": {
+    "keyword": "PoE 2 Campaign Act 4",
+    "title": "PoE 2 Campaign Act 4 - Isle of Kin Quests and Boss Rewards",
+    "description": "Follow PoE 2 Campaign Act 4 through Isle of Kin. Find The Blind Beast, check quest objectives and see which permanent rewards to collect before moving on."
+  },
+  "/campaign/act-5": {
+    "keyword": "PoE 2 Campaign Act 5",
+    "title": "PoE 2 Campaign Act 5 - Oriath Quests and Permanent Rewards",
+    "description": "Follow PoE 2 Campaign Act 5 through Oriath Harbour. Find Odyg, the Watch Sergeant, check quest objectives and see which permanent rewards to collect."
+  },
+  "/campaign/act-6": {
+    "keyword": "PoE 2 Campaign Act 6",
+    "title": "PoE 2 Campaign Act 6 - Quests, Asala and Permanent Rewards",
+    "description": "Follow PoE 2 Campaign Act 6 through Asala's Dream. Find Asala, the Divine Sekhema, check quest objectives and see which permanent rewards to collect."
+  },
+  "/guides/poe-2-campaign-permanent-rewards": {
+    "keyword": "PoE 2 Campaign Guide",
+    "title": "PoE 2 Campaign Guide - Permanent Rewards in Acts 1–6",
+    "description": "Use this PoE 2 campaign guide to track permanent rewards across six acts. Find missing Spirit, resistance bonuses and passive points before entering maps."
+  },
+  "/guides/poe-2-endgame-atlas-waystones": {
+    "keyword": "PoE 2 Endgame Guide",
+    "title": "PoE 2 Endgame Guide - First Maps, Waystones and the Atlas",
+    "description": "Read the PoE 2 endgame guide before your first map. Learn how to choose a Waystone, check map modifiers and plan a safe route through the Atlas."
+  }
+}

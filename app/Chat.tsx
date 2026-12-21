@@ -1,0 +1,1084 @@
+"use client";
+import { useEffect, useEffectEvent, useId, useRef, useState } from "react";
+import {
+  ArrowUp,
+  BowArrow,
+  Scale,
+  Gem,
+  ScrollText,
+  Expand,
+  Paperclip,
+  History,
+  Plus,
+  X,
+  Copy,
+  Eye,
+  Trash2,
+} from "lucide-react";
+import type { config } from "./db";
+import { compareItems, type Values } from "./compare";
+import { compactText, conversationPatch, recentContext } from "./chat-context";
+import { monthlyPlan } from "./billing/plan";
+import {
+  englishStatName,
+  hasNonLatinText,
+  playerError,
+} from "./player-language";
+import { ConfirmDialog } from "./ConfirmDialog";
+import s from "./site.module.css";
+type Msg = {
+  role: "user" | "assistant";
+  content: string;
+  items?: [Values, Values];
+  rows?: ReturnType<typeof compareItems>;
+  follow?: string[];
+  followWithHistory?: boolean;
+  degraded?: boolean;
+  feedback?: string;
+  failure?: string;
+  enterGear?: boolean;
+};
+type Context = { id: string; name: string };
+type AccessPrompt = {
+  loginRequired: boolean;
+  resetsAt?: string;
+};
+type Settings = ReturnType<typeof config>;
+type Session = {
+  snapshot?: string;
+  patch?: string | null;
+  messages: Msg[];
+  character: string;
+  league?: string;
+  draft: string;
+  context: Context[];
+  stage?: string;
+  gear: string[];
+};
+const fresh = (): Session => ({
+  messages: [],
+  character: "",
+  draft: "",
+  context: [],
+  gear: ["", ""],
+});
+const example: Msg[] = [
+  {
+    role: "user",
+    content: "I keep dying to lightning damage. Which ring should I use?",
+  },
+  {
+    role: "assistant",
+    content:
+      "If lightning resistance is your priority, the Topaz Ring adds 18 percentage points at the cost of 4 maximum life. Check your current resistance and cap before judging the benefit.",
+    rows: compareItems(
+      { "Lightning resistance": 8, "Maximum life": 42 },
+      { "Lightning resistance": 26, "Maximum life": 38 },
+    ),
+  },
+];
+function parse(text: string) {
+  const rows: Values = {};
+  for (const line of text.trim().split("\n")) {
+    const match = line.match(/^([^=]+?)\s*=\s*([+-]?\d+(?:\.\d+)?)(%?)$/);
+    if (!match)
+      throw Error(
+        "Confirm each value using Stat = number. Remove unclear fields.",
+      );
+    const key = englishStatName(match[1].trim() + match[3]);
+    if (hasNonLatinText(key))
+      throw Error("Use the English stat name for any unrecognized stat.");
+    if (key in rows) throw Error("Duplicate stat. Check both items.");
+    rows[key] = +match[2];
+  }
+  return rows;
+}
+
+function RelatedQuestions({
+  question,
+  answer,
+  history,
+  patch,
+  saved,
+  disabled,
+  onLoaded,
+  onSelect,
+}: {
+  question: string;
+  answer: string;
+  history: Msg[];
+  patch?: string;
+  saved?: string[];
+  disabled: boolean;
+  onLoaded: (questions: string[]) => void;
+  onSelect: (question: string) => void;
+}) {
+  const [attempt, retry] = useState(0);
+  const [failedAttempt, fail] = useState<number>();
+  const [requiresSignIn, setRequiresSignIn] = useState(false);
+  const save = useEffectEvent(onLoaded);
+  const questions = saved?.filter(
+    (text) =>
+      text !== "What should I check next?" &&
+      text !== "Check my other gear" &&
+      !hasNonLatinText(text),
+  );
+  const loaded = saved?.length === 0 || Boolean(questions?.length);
+  const label = "Related questions";
+  const body = JSON.stringify({
+    history: recentContext(
+      history.filter((message) => message.content.trim() && !message.failure),
+      2,
+      { user: 450, assistant: 650 },
+    ),
+    question: compactText(question, 1000),
+    answer: compactText(answer, 2200),
+    patch,
+  });
+
+  useEffect(() => {
+    if (loaded) return;
+    const controller = new AbortController();
+    void (async () => {
+      try {
+        const response = await fetch("/api/related", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          signal: controller.signal,
+          body,
+        });
+        if (response.status === 401) {
+          if (!controller.signal.aborted) setRequiresSignIn(true);
+          return;
+        }
+        if (!response.ok) throw Error("Related questions unavailable.");
+        const result = await response.json();
+        if (
+          !Array.isArray(result.questions) ||
+          !result.questions.every(
+            (item: unknown) =>
+              typeof item === "string" && !hasNonLatinText(item),
+          )
+        )
+          throw Error("Invalid related questions.");
+        if (!controller.signal.aborted) save(result.questions);
+      } catch {
+        if (!controller.signal.aborted) fail(attempt);
+      }
+    })();
+    return () => controller.abort();
+  }, [body, loaded, attempt]);
+
+  if ((loaded && !questions?.length) || requiresSignIn) return null;
+  return (
+    <div className={s.relatedQuestions} role="group" aria-label={label}>
+      <small>{label}</small>
+      {loaded ? (
+        questions?.slice(0, 3).map((text) => (
+          <button
+            key={text}
+            type="button"
+            disabled={disabled}
+            onClick={() => onSelect(text)}
+          >
+            {text}
+          </button>
+        ))
+      ) : failedAttempt === attempt ? (
+        <button type="button" onClick={() => retry(attempt + 1)}>
+          Retry related questions
+        </button>
+      ) : (
+        <small role="status">Generating related questions…</small>
+      )}
+    </div>
+  );
+}
+export function Table({
+  rows,
+  template = false,
+  preview = false,
+}: {
+  rows: ReturnType<typeof compareItems>;
+  template?: boolean;
+  preview?: boolean;
+}) {
+  return (
+    <div className={s.scroll}>
+      <table>
+        <thead>
+          <tr>
+            <th>Stat</th>
+            <th>{preview ? "Ruby Ring" : "A"}</th>
+            <th>{preview ? "Topaz Ring" : "B"}</th>
+            <th>Change</th>
+          </tr>
+        </thead>
+        <tbody>
+          {rows.map((r) => (
+            <tr key={r.stat}>
+              <td>{playerError(englishStatName(r.stat), "Unknown stat")}</td>
+              <td>{r.a ?? "?"}</td>
+              <td>{r.b ?? "?"}</td>
+              <td>
+                {r.delta === null
+                  ? "Unknown"
+                  : (r.delta > 0 ? "+" : "") + r.delta + " " + r.unit}
+              </td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+      <small>
+        {preview ? "Example · " : ""}
+        {template ? "Template fields" : "Player values"} · pp = percentage
+        points
+      </small>
+    </div>
+  );
+}
+export function AssistantLink() {
+  return (
+    <a
+      className={s.primary}
+      href="#assistant"
+      onClick={() =>
+        requestAnimationFrame(() =>
+          document
+            .querySelector<HTMLTextAreaElement>(
+              "#assistant textarea[data-composer]",
+            )
+            ?.focus({ preventScroll: true }),
+        )
+      }
+    >
+      ✦ Ask Exile AI
+    </a>
+  );
+}
+
+export function Ask({
+  settings,
+  context = [],
+  question = "",
+  stage,
+  patch,
+  label = "Ask Exile AI",
+}: {
+  settings: Settings;
+  context?: Context[];
+  question?: string;
+  stage?: string;
+  patch?: string;
+  label?: string;
+}) {
+  const dialog = useRef<HTMLDialogElement>(null),
+    [open, set] = useState(false);
+  return (
+    <>
+      <button
+        className={s.primary}
+        onClick={() => {
+          set(true);
+          dialog.current?.showModal();
+        }}
+      >
+        ✦　{label}
+      </button>
+      <dialog className={s.dialog} ref={dialog} onClose={() => set(false)}>
+        {open && (
+          <Chat
+            settings={settings}
+            initial={{
+              ...fresh(),
+              context,
+              draft:
+                question ||
+                "What should I know about " +
+                  context.map((x) => x.name).join(" and ") +
+                  "?",
+              stage,
+              ...(patch && { patch }),
+            }}
+            close={() => dialog.current?.close()}
+          />
+        )}
+      </dialog>
+    </>
+  );
+}
+export function Chat({
+  settings,
+  initial,
+  close,
+}: {
+  settings: Settings;
+  initial?: Session;
+  close?: () => void;
+}) {
+  const [all, set] = useState<Session[]>([initial || fresh()]),
+    [index, select] = useState(0),
+    [ready, init] = useState(false),
+    [full, expand] = useState(false),
+    [sidebar, show] = useState(false),
+    [preview, view] = useState(false),
+    [busy, status] = useState(""),
+    [error, warn] = useState(""),
+    [gear, toggle] = useState(false),
+    [file, attach] = useState<File>(),
+    [url, image] = useState(""),
+    [limit, setLimit] = useState<AccessPrompt>(),
+    [confirmClear, setConfirmClear] = useState(false),
+    [jump, offer] = useState(false);
+  const limitDialog = useRef<HTMLDialogElement>(null);
+  const limitTitle = useId();
+  const input = useRef<HTMLTextAreaElement>(null),
+    log = useRef<HTMLDivElement>(null),
+    abort = useRef<AbortController | null>(null),
+    fullButton = useRef<HTMLButtonElement>(null);
+  const current = all[index],
+    { character, messages, draft, context } = current;
+  const league = current.league?.trim();
+  const invalidLeague = Boolean(
+    league && !/^[a-z0-9][a-z0-9 '’-]{1,62}$/i.test(league),
+  );
+  const update = (data: Partial<Session>) =>
+    set((old) => old.map((x, i) => (i === index ? { ...x, ...data } : x)));
+  function showAccessPrompt(result: { code?: string; resetsAt?: string }) {
+    const loginRequired = result.code === "LOGIN_REQUIRED";
+    if (!loginRequired && result.code !== "TRIAL_LIMIT") return false;
+    setLimit({
+      loginRequired,
+      resetsAt: result.resetsAt,
+    });
+    return true;
+  }
+  useEffect(() => {
+    const dialog = limitDialog.current;
+    if (limit && dialog && !dialog.open) dialog.showModal();
+  }, [limit]);
+  useEffect(() => {
+    let saved: Session[] = [];
+    try {
+      saved = JSON.parse(localStorage.getItem("exile.chats") || "[]");
+    } catch {}
+    queueMicrotask(() => {
+      if (initial)
+        set([
+          initial,
+          ...saved.filter((x) => x.messages.length || x.character || x.draft),
+        ]);
+      else if (saved.length) {
+        set(saved);
+        select(
+          Math.min(
+            saved.length - 1,
+            Number(localStorage.getItem("exile.index")) || 0,
+          ),
+        );
+      }
+      init(true);
+      if (
+        !initial &&
+        saved[Number(localStorage.getItem("exile.index")) || 0]?.gear?.some(
+          Boolean,
+        )
+      )
+        toggle(true);
+    });
+    const focusAssistant = () => {
+      if (location.hash === "#assistant")
+        input.current?.focus({ preventScroll: true });
+    };
+    if (initial) input.current?.focus();
+    else {
+      focusAssistant();
+      window.addEventListener("hashchange", focusAssistant);
+    }
+    return () => {
+      window.removeEventListener("hashchange", focusAssistant);
+      abort.current?.abort();
+    };
+  }, [initial]);
+  useEffect(() => {
+    if (ready)
+      try {
+        localStorage.setItem("exile.chats", JSON.stringify(all));
+        localStorage.setItem("exile.index", String(index));
+      } catch {
+        queueMicrotask(() =>
+          warn("Browser storage is full. Changes may not persist."),
+        );
+      }
+  }, [ready, all, index]);
+  useEffect(() => {
+    if (!jump && log.current) log.current.scrollTop = log.current.scrollHeight;
+  }, [messages, jump, preview]);
+  useEffect(() => {
+    if (!file) return;
+    const u = URL.createObjectURL(file);
+    queueMicrotask(() => image(u));
+    return () => URL.revokeObjectURL(u);
+  }, [file]);
+  function clear() {
+    warn("");
+    view(false);
+    show(false);
+    attach(undefined);
+    toggle(false);
+    offer(false);
+  }
+  function editGear(i: number, t: string) {
+    update({ gear: current.gear.map((v, j) => (i === j ? t : v)) });
+  }
+  async function readImage(i: number) {
+    if (!file || busy) return;
+    const ctl = new AbortController();
+    abort.current = ctl;
+    status("Reading image…");
+    try {
+      const form = new FormData();
+      form.append("image", file);
+      const r = await fetch("/api/vision", {
+          method: "POST",
+          body: form,
+          signal: ctl.signal,
+        }),
+        v = await r.json();
+      if (showAccessPrompt(v)) return;
+      if (!v.text) throw Error(v.error || "No readable fields.");
+      editGear(i, v.text);
+      toggle(true);
+      attach(undefined);
+      warn("Check every extracted field before sending.");
+    } catch (e) {
+      warn(
+        playerError(
+          (e as Error).message,
+          "Could not read the image. Please try again.",
+        ),
+      );
+    } finally {
+      abort.current = null;
+      status("");
+    }
+  }
+  function submitComparison() {
+    let items: [Values, Values];
+    try {
+      items = [parse(current.gear[0]), parse(current.gear[1])];
+    } catch (e) {
+      warn((e as Error).message);
+      return;
+    }
+    const previousQuestion = messages.at(-2);
+    const text =
+      messages.at(-1)?.enterGear && previousQuestion?.role === "user"
+        ? previousQuestion.content
+        : "Compare my confirmed item values.";
+    void send(text, items);
+  }
+
+  async function send(selectedText?: string, items?: [Values, Values]) {
+    if (busy || abort.current || file) return;
+    const changedSnapshot =
+      current.snapshot && current.snapshot !== settings.snapshot;
+    const text = selectedText || draft.trim();
+    const preserveDraft = Boolean(
+      items || (selectedText && draft.trim() && draft.trim() !== selectedText),
+    );
+    if (!text) return;
+    const ctl = new AbortController();
+    abort.current = ctl;
+    view(false);
+    warn("");
+    status("Searching…");
+    offer(false);
+    const previous = messages.at(-1);
+    const question = messages.at(-2);
+    const retrying =
+      previous?.role === "assistant" &&
+      (previous.failure ||
+        previous.degraded ||
+        !previous.content.trim() ||
+        hasNonLatinText(previous.content)) &&
+      question?.role === "user" &&
+      question.content === text;
+    const next: Msg[] = [
+      ...(retrying ? messages.slice(0, -2) : messages),
+      { role: "user", content: text, items },
+    ];
+    const patch =
+      conversationPatch(
+        [{ role: "user", content: text }],
+        "patch" in current
+          ? (current.patch ?? undefined)
+          : conversationPatch(messages),
+      ) ?? null;
+    const activeContext = changedSnapshot ? [] : context;
+    const answer: Msg = { role: "assistant", content: "" };
+    const paint = () =>
+      update({
+        snapshot: settings.snapshot,
+        patch,
+        context: activeContext,
+        stage: changedSnapshot ? undefined : current.stage,
+        messages: [...next, { ...answer }],
+      });
+    paint();
+    try {
+      const r = await fetch("/api/chat", {
+        method: "POST",
+        signal: ctl.signal,
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          messages: [
+            ...recentContext(
+              next.slice(0, -1).filter((x) => x.content.trim() && !x.failure),
+              2,
+              { user: 700, assistant: 1200 },
+            ),
+            { role: "user", content: compactText(text, 6000) },
+          ],
+          context: activeContext.map((c) => c.id),
+          snapshot: settings.snapshot,
+          patch,
+          stage: changedSnapshot ? undefined : current.stage,
+          character,
+          league: invalidLeague ? null : league || undefined,
+          items,
+        }),
+      });
+      if (!r.ok) {
+        const v = await r.json();
+        if (showAccessPrompt(v)) {
+          update({ ...current, draft: preserveDraft ? current.draft : text });
+          return;
+        }
+        answer.rows = v.rows;
+        throw Error(v.error || "The chat request failed. Please retry.");
+      }
+      let buf = "";
+      let completed = false;
+      for await (const chunk of r.body!.pipeThrough(new TextDecoderStream())) {
+        if (ctl.signal.aborted) return;
+        const lines = (buf + chunk).split("\n");
+        buf = lines.pop()!;
+        for (const line of lines) {
+          const { type, data } = JSON.parse(line);
+          if (type === "status") status(data);
+          if (type === "answer") {
+            status("Writing…");
+            answer.content += data;
+          }
+          if (type === "comparison") answer.rows = data;
+          if (type === "enterGear") answer.enterGear = true;
+          if (type === "error") throw Error(data);
+          if (type === "done") completed = true;
+          if (type === "degraded") answer.degraded = true;
+        }
+        paint();
+      }
+      if (!completed || !answer.content.trim())
+        throw Error("No complete answer was received. Please retry.");
+      if (!preserveDraft) update({ draft: "" });
+    } catch (e) {
+      answer.failure = ctl.signal.aborted
+        ? "Stopped. Draft retained."
+        : playerError(
+            (e as Error).message,
+            "Could not complete the request. Please try again.",
+          );
+      paint();
+      if (!preserveDraft) update({ draft: text });
+      warn(answer.failure);
+    } finally {
+      abort.current = null;
+      status("");
+    }
+  }
+  function pick(f?: File) {
+    if (!f) return;
+    if (
+      !settings.vision ||
+      !["image/png", "image/jpeg", "image/webp"].includes(f.type) ||
+      f.size > 5242880
+    )
+      return warn("Choose PNG, JPEG or WebP up to 5 MB with vision enabled.");
+    attach(f);
+  }
+  return (
+    <section
+      id="assistant"
+      className={[s.chat, full ? s.full : "", close ? s.embedded : ""].join(
+        " ",
+      )}
+      onKeyDown={(e) => {
+        if (
+          e.key === "Escape" &&
+          !limitDialog.current?.open &&
+          (full || sidebar)
+        ) {
+          e.preventDefault();
+          expand(false);
+          show(false);
+          fullButton.current?.focus();
+        }
+      }}
+    >
+      <dialog
+        ref={limitDialog}
+        className={s.trialDialog}
+        aria-labelledby={limitTitle}
+      >
+        {limit && (
+          <>
+            <div className={s.trialIcon} aria-hidden="true">
+              <Eye size={22} />
+            </div>
+            <h2 id={limitTitle}>
+              {limit.loginRequired
+                ? "Sign in to use Exile AI"
+                : "Daily free allowance used"}
+            </h2>
+            <p>
+              {limit.loginRequired
+                ? "Sign in to ask up to 5 free questions each day."
+                : `Keep this conversation going with unlimited questions for ${monthlyPlan.label}.`}
+            </p>
+            {limit.resetsAt && (
+              <p className={s.trialReset}>
+                Free questions reset{" "}
+                <time dateTime={limit.resetsAt}>
+                  {new Date(limit.resetsAt).toLocaleString("en-US", {
+                    dateStyle: "medium",
+                    timeStyle: "short",
+                  })}
+                </time>
+              </p>
+            )}
+            <div className={s.trialActions}>
+              <button
+                type="button"
+                onClick={() => limitDialog.current?.close()}
+              >
+                Maybe later
+              </button>
+              <a
+                className={s.primary}
+                href={limit.loginRequired ? "/account" : "/pricing"}
+              >
+                {limit.loginRequired ? "Sign in" : "View monthly plan"}
+              </a>
+            </div>
+          </>
+        )}
+      </dialog>
+      <aside className={sidebar ? s.visible : ""}>
+        <button
+          disabled={!!busy}
+          onClick={() => {
+            set([
+              fresh(),
+              ...all.filter((x) => x.messages.length || x.character || x.draft),
+            ]);
+            select(0);
+            clear();
+          }}
+        >
+          <Plus size={18} /> New chat
+        </button>
+        <h2>Recent chats</h2>
+        <div className={s.history}>
+          {!all.some((x) => x.messages.length) && (
+            <small>Your chats will appear here.</small>
+          )}
+          {all.map((x, i) => (
+            <div key={i}>
+              {(x.messages.length > 0 || x.character || x.draft) && (
+                <>
+                  <button
+                    disabled={!!busy}
+                    aria-pressed={index === i}
+                    onClick={() => {
+                      select(i);
+                      clear();
+                      toggle(x.gear.some(Boolean));
+                    }}
+                  >
+                    <History size={15} />{" "}
+                    {(x.messages[0]?.content || x.character || x.draft).slice(
+                      0,
+                      27,
+                    )}
+                  </button>
+                  <button
+                    aria-label="Delete"
+                    disabled={!!busy}
+                    onClick={() => {
+                      set(
+                        all.length === 1
+                          ? [fresh()]
+                          : all.filter((_, j) => i !== j),
+                      );
+                      select(0);
+                      clear();
+                    }}
+                  >
+                    <X size={14} />
+                  </button>
+                </>
+              )}
+            </div>
+          ))}
+        </div>
+        <small>Saved on this device</small>
+        <button disabled={!!busy} onClick={() => setConfirmClear(true)}>
+          <Trash2 size={15} /> Clear chats
+        </button>
+        <ConfirmDialog
+          open={confirmClear}
+          title="Delete all local chats?"
+          action="Delete chats"
+          onClose={() => setConfirmClear(false)}
+          onConfirm={() => {
+            set([fresh()]);
+            select(0);
+            clear();
+          }}
+        />
+        <label>
+          Current character
+          <input
+            maxLength={250}
+            placeholder="Class · level · skill"
+            value={character}
+            onChange={(e) => update({ character: e.target.value })}
+          />
+        </label>
+        <label>
+          League for trade lookups
+          <input
+            maxLength={63}
+            placeholder="Exact English league name"
+            aria-invalid={invalidLeague}
+            value={current.league ?? ""}
+            onChange={(e) => update({ league: e.target.value })}
+          />
+          {invalidLeague && (
+            <small>Enter the English league name to use trade lookups.</small>
+          )}
+        </label>
+      </aside>
+      <div className={s.room}>
+        <div className={s.bar}>
+          <button
+            className={s.mobile}
+            aria-label="Chats"
+            onClick={() => show(!sidebar)}
+          >
+            <History />
+          </button>
+          <b>✧ Exile AI</b>
+          <small>Path of Exile 2</small>
+          {close ? (
+            <>
+              <a href="/#assistant">Open workspace</a>
+              <button aria-label="Close" onClick={close}>
+                <X />
+              </button>
+            </>
+          ) : (
+            <button
+              ref={fullButton}
+              aria-label="Expand"
+              onClick={() => expand(!full)}
+            >
+              <Expand size={19} />
+            </button>
+          )}
+        </div>
+        <div
+          className={s.messages}
+          ref={log}
+          onScroll={(e) => {
+            const d = e.currentTarget;
+            offer(d.scrollHeight - d.scrollTop - d.clientHeight > 65);
+          }}
+        >
+          {!preview && !messages.length && (
+            <div className={s.welcome}>
+              <Eye size={38} />
+              <h2>What brings you to Wraeclast?</h2>
+              <div>
+                {[
+                  "Which Ranger ascendancy fits my playstyle?",
+                  "Compare two pieces of gear",
+                  "How does Ice Shot work?",
+                  "What changed in the latest patch?",
+                ].map((t, i) => (
+                  <button
+                    key={t}
+                    onClick={() => {
+                      update({ draft: t });
+                      toggle(i === 1);
+                      input.current?.focus();
+                    }}
+                  >
+                    {[BowArrow, Scale, Gem, ScrollText].map((Icon, n) =>
+                      n === i ? <Icon key={n} size={17} aria-hidden /> : null,
+                    )}{" "}
+                    {t} ↗
+                  </button>
+                ))}
+              </div>
+              <button onClick={() => view(true)}>View example</button>
+            </div>
+          )}
+          {preview && (
+            <button onClick={() => view(false)}>Example · Close ×</button>
+          )}
+          {(preview ? example : messages).map((m, i) => {
+            const needsEnglish =
+              m.role === "assistant" && hasNonLatinText(m.content);
+            return m.role === "user" ? (
+              <p key={i} className={s.bubble}>
+                {m.content}
+              </p>
+            ) : (
+              <div key={i} className={s.answer}>
+                <Eye />
+                <div>
+                  {needsEnglish ? (
+                    <p>
+                      This earlier reply was saved in another language. Retry
+                      the latest question for an English answer.
+                    </p>
+                  ) : (
+                    m.content && <p>{m.content}</p>
+                  )}
+                  {m.enterGear && (
+                    <button
+                      onClick={() => {
+                        toggle(true);
+                        requestAnimationFrame(() =>
+                          document.getElementById("gear-item-0")?.focus(),
+                        );
+                      }}
+                    >
+                      Enter ring stats
+                    </button>
+                  )}
+                  {!preview && (m.failure || (!busy && !m.content.trim())) && (
+                    <p>
+                      {playerError(
+                        m.failure,
+                        "No answer was generated. Please retry.",
+                      )}
+                    </p>
+                  )}
+                  {!preview &&
+                    !busy &&
+                    i === messages.length - 1 &&
+                    (m.failure ||
+                      m.degraded ||
+                      needsEnglish ||
+                      !m.content.trim()) &&
+                    messages[i - 1]?.role === "user" && (
+                      <button
+                        onClick={() =>
+                          send(messages[i - 1].content, messages[i - 1].items)
+                        }
+                      >
+                        Retry answer
+                      </button>
+                    )}
+                  {m.rows && <Table rows={m.rows} preview={preview} />}
+                  {!preview && m.content && !needsEnglish && (
+                    <>
+                      <button
+                        aria-label="Copy"
+                        onClick={() => navigator.clipboard.writeText(m.content)}
+                      >
+                        <Copy size={15} />
+                      </button>
+                      <button
+                        aria-pressed={!!m.feedback}
+                        onClick={() =>
+                          update({
+                            messages: messages.map((v, j) =>
+                              j === i
+                                ? {
+                                    ...v,
+                                    feedback: v.feedback ? "" : "helpful",
+                                  }
+                                : v,
+                            ),
+                          })
+                        }
+                      >
+                        Helpful
+                      </button>
+                    </>
+                  )}
+                  {!preview &&
+                    ready &&
+                    settings.ai &&
+                    !busy &&
+                    !m.failure &&
+                    !m.degraded &&
+                    !needsEnglish &&
+                    m.content.trim() &&
+                    i === messages.length - 1 &&
+                    messages[i - 1]?.role === "user" && (
+                      <RelatedQuestions
+                        key={`${index}:${i}:${messages[i - 1].content}:${m.content}`}
+                        question={messages[i - 1].content}
+                        answer={m.content}
+                        history={messages.slice(0, i - 1)}
+                        patch={
+                          "patch" in current
+                            ? (current.patch ?? undefined)
+                            : conversationPatch(messages)
+                        }
+                        saved={
+                          m.followWithHistory || i === 1 ? m.follow : undefined
+                        }
+                        disabled={!!file}
+                        onLoaded={(follow) =>
+                          update({
+                            messages: messages.map((entry, j) =>
+                              j === i
+                                ? { ...entry, follow, followWithHistory: true }
+                                : entry,
+                            ),
+                          })
+                        }
+                        onSelect={(text) => void send(text)}
+                      />
+                    )}
+                </div>
+              </div>
+            );
+          })}
+        </div>
+        <div className={s.compose}>
+          {jump && <button onClick={() => offer(false)}>Jump to latest</button>}
+          {context.map((c) => (
+            <button
+              key={c.id}
+              onClick={() =>
+                update({ context: context.filter((v) => v.id !== c.id) })
+              }
+            >
+              {c.name} ×
+            </button>
+          ))}
+          <button onClick={() => toggle(!gear)}>
+            {gear ? "Hide comparison" : "Compare gear"}
+          </button>
+          <a className={s.chatPlans} href="/pricing">
+            View subscription plans
+          </a>
+          {gear && (
+            <>
+              <small> Enter matching stats, one per line.</small>
+              <div className={s.flex}>
+                {current.gear.map((t, i) => (
+                  <textarea
+                    key={i}
+                    id={"gear-item-" + i}
+                    aria-label={i ? "Item B stats" : "Item A stats"}
+                    placeholder={
+                      messages.at(-1)?.enterGear
+                        ? "Lightning Resistance =\nMaximum Life ="
+                        : (i ? "B" : "A") + " · Stat = value"
+                    }
+                    value={t}
+                    onChange={(e) => editGear(i, e.target.value)}
+                  />
+                ))}
+              </div>
+              <button
+                type="button"
+                disabled={!!busy || !!file}
+                onClick={submitComparison}
+              >
+                Compare these items
+              </button>
+            </>
+          )}
+          {file && (
+            <div>
+              <button
+                aria-label="Open preview"
+                onClick={() =>
+                  window.open(url, "_blank", "noopener,noreferrer")
+                }
+              >
+                <span
+                  className={s.thumb}
+                  style={{ backgroundImage: "url(" + url + ")" }}
+                />
+              </button>
+              Send to third-party vision provider for extraction?{" "}
+              <button onClick={() => readImage(0)}>Read A</button>
+              <button onClick={() => readImage(1)}>Read B</button>
+              <button onClick={() => attach(undefined)}>Remove</button>
+            </div>
+          )}
+          <small role="status">
+            {" "}
+            {busy ||
+              error ||
+              (!settings.ai
+                ? "AI offline · local search and calculations available"
+                : "Questions and character details go to the model provider.")}
+          </small>
+          <div className={s.input}>
+            {settings.vision && (
+              <label>
+                <Paperclip />
+                <input
+                  type="file"
+                  hidden
+                  accept="image/png,image/jpeg,image/webp"
+                  onChange={(e) => pick(e.target.files?.[0])}
+                />
+              </label>
+            )}
+            <textarea
+              data-composer=""
+              ref={input}
+              rows={1}
+              maxLength={6000}
+              id="question"
+              placeholder="Ask about your build, gear or a mechanic…"
+              readOnly={!!busy}
+              value={draft}
+              onPaste={(e) => pick(e.clipboardData.files[0])}
+              onChange={(e) => update({ draft: e.target.value })}
+              onKeyDown={(e) => {
+                if (
+                  e.key === "Enter" &&
+                  !e.shiftKey &&
+                  !e.nativeEvent.isComposing &&
+                  e.nativeEvent.keyCode !== 229
+                ) {
+                  e.preventDefault();
+                  if (!e.repeat) void send();
+                }
+              }}
+            />
+            <button
+              aria-label={busy ? "Stop" : "Send"}
+              onClick={() => (busy ? abort.current?.abort() : send())}
+            >
+              {busy ? "Stop" : <ArrowUp />}
+            </button>
+          </div>
+        </div>
+      </div>
+    </section>
+  );
+}

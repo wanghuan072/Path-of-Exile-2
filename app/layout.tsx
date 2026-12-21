@@ -1,0 +1,43 @@
+import "@fontsource/cinzel/600.css";
+import "./globals.css";
+import { Suspense } from "react";
+import { site } from "./db";
+export const metadata = {
+  metadataBase: new URL(site),
+};
+export default function Layout({ children }: { children: React.ReactNode }) {
+  return (
+    <html lang="en">
+      <body>
+        <script
+          type="application/ld+json"
+          dangerouslySetInnerHTML={{
+            __html: JSON.stringify({
+              "@context": "https://schema.org",
+              "@graph": [
+                {
+                  "@type": "WebSite",
+                  "@id": site + "/#website",
+                  name: "Exile AI",
+                  url: site + "/",
+                  inLanguage: "en",
+                  publisher: { "@id": site + "/#publisher" },
+                },
+                {
+                  "@type": "Organization",
+                  "@id": site + "/#publisher",
+                  name: "Exile AI",
+                  url: site + "/",
+                  logo: site + "/images/logo.png",
+                },
+              ],
+            }),
+          }}
+        />
+        <Suspense fallback={<main>Opening Exile AI…</main>}>
+          {children}
+        </Suspense>
+      </body>
+    </html>
+  );
+}

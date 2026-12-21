@@ -1,0 +1,231 @@
+.work {
+  color: #d4d1c8;
+  line-height: 1.55;
+  margin: 20px 0;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.work header,
+.cards article,
+.cards > a,
+.work form,
+.work details {
+  padding: clamp(15px, 2vw, 28px);
+  background: linear-gradient(120deg, #182022f7, #0b1013fa);
+  border: 1px solid #665438;
+  border-radius: 4px;
+}
+.work header {
+  background:
+    radial-gradient(ellipse at top right, #75532b55, transparent 64%), #0b1013ed;
+  border-left: 3px solid #c4995b;
+  margin-bottom: 20px;
+}
+.work h1,
+.work :is(h2, h3),
+.work h4 {
+  color: #f4d69e;
+  margin: 6px 0 9px;
+  font-family: Cinzel, Georgia, serif;
+}
+.work h1 {
+  font-size: clamp(26px, 3vw, 42px);
+}
+.work :is(h2, h3) {
+  font-size: 21px;
+}
+.work small {
+  color: #cca466;
+  letter-spacing: 1.4px;
+}
+.work p {
+  margin: 10px 0 16px;
+}
+.work a {
+  color: #ebc583;
+}
+.work a:hover {
+  color: #fff1bd;
+}
+.cards {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 285px), 1fr));
+  gap: 14px;
+  width: 100%;
+}
+.cards > a {
+  display: block;
+  color: #c6c8c5;
+  font-size: 15px;
+  text-decoration: none;
+  border-top: 2px solid #ad814c;
+}
+.cards > a:nth-child(3n + 2) {
+  border-top-color: #53867b;
+}
+.cards > a:nth-child(3n) {
+  border-top-color: #7b707f;
+}
+.cards > a:hover,
+.iconRow a:is(:hover, [aria-current]) {
+  background: linear-gradient(145deg, #443421, #101618);
+  border-color: #e1b672;
+}
+.cards img,
+.iconRow img {
+  width: 72px;
+  height: 72px;
+  object-fit: contain;
+  filter: drop-shadow(0 4px 6px #000);
+}
+.links,
+.work form {
+  display: flex;
+  align-items: center;
+  gap: 10px 16px;
+  flex-wrap: wrap;
+  margin: 16px 0;
+}
+.links {
+  border-top: 1px solid #af895c55;
+  padding: 12px 0;
+}
+.links b {
+  min-width: 115px;
+}
+.work form {
+  align-items: end;
+}
+.work label {
+  display: grid;
+  gap: 6px;
+  color: #dcc7a6;
+  min-width: 0;
+  max-width: 100%;
+}
+.work form :is(input, select, button) {
+  color: #f2dfc4;
+  background: #0c1013;
+  border: 1px solid #816944;
+  padding: 9px;
+  min-height: 43px;
+  max-width: 100%;
+  min-width: 0;
+  border-radius: 3px;
+}
+.work select {
+  width: 250px;
+}
+.work form button {
+  background: #72301e;
+  cursor: pointer;
+  padding-inline: 22px;
+}
+.work form button:hover {
+  background: #984633;
+}
+.work form > a {
+  padding: 9px;
+}
+.iconRow {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(96px, 1fr));
+  gap: 7px;
+}
+.iconRow a {
+  display: grid;
+  justify-items: center;
+  align-content: end;
+  background: radial-gradient(ellipse at center, #392e22, #101314);
+  border: 1px solid #70593c;
+  font-size: 14px;
+  padding: 10px 2px;
+  text-align: center;
+}
+.table {
+  overflow: auto;
+  margin: 20px 0;
+}
+.table table {
+  background: #0c1115f5;
+  width: 100%;
+  text-align: left;
+  min-width: 700px;
+  border-collapse: collapse;
+}
+.table :is(td, th) {
+  padding: 10px 14px;
+  border-bottom: 1px solid #494236;
+}
+.table th {
+  color: #e8c78d;
+  background: #2a241c;
+}
+.table td[data-type] {
+  color: #f3cb86;
+  text-transform: capitalize;
+}
+.table td[data-type="suffix"] {
+  color: #98c5e9;
+}
+.table tr:hover {
+  background: #252728;
+}
+.table td a {
+  display: inline-block;
+  margin-right: 9px;
+  font-size: 14px;
+}
+.work details {
+  margin: 12px 0;
+}
+.work summary {
+  cursor: pointer;
+  color: #e7c58b;
+}
+@media (max-width: 650px) {
+  .work form > :is(label, input, select),
+  .work label select {
+    width: 100%;
+  }
+  .work .links b {
+    width: 100%;
+  }
+  .iconRow {
+    grid-template-columns: repeat(3, 1fr);
+  }
+  .iconRow img {
+    width: 54px;
+    height: 54px;
+  }
+}
+.cards > a img {
+  float: right;
+  margin: -7px 0 8px 10px;
+  width: 64px;
+  height: 64px;
+  object-fit: contain;
+}
+.cards > a img[data-entity-art^="pinnacle:"],
+.cards > a img[data-entity-art^="campaign:"] {
+  object-fit: cover;
+  border-radius: 50%;
+  border: 1px solid #886d43;
+}
+.plan {
+  border: 1px solid #967643;
+  background: #1c1b18;
+  padding: 18px;
+  margin-bottom: 16px;
+}
+@media (min-width: 1000px) {
+  .cards > a:last-child:nth-child(7) {
+    grid-column: 1/-1;
+    background:
+      linear-gradient(95deg, #11191dfc, #171617df 55%, #100e0c77),
+      url(/images/forge.webp) center/cover;
+  }
+  .cards > a:last-child:nth-child(7):hover {
+    border-color: #e1b672;
+  }
+}

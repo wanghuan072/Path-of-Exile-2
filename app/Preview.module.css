@@ -1,0 +1,89 @@
+button.trigger {
+  background: none;
+  border: none;
+  padding: 0;
+  color: #efcb8a;
+  font: inherit;
+  text-align: inherit;
+  cursor: help;
+  overflow-wrap: anywhere;
+}
+button.trigger:is(:focus-visible, :hover, [aria-expanded="true"]) {
+  color: #ffe5ab;
+  background: #c9995010;
+  outline: 1px solid #bd965e99;
+}
+span.panel {
+  position: fixed;
+  inset: auto;
+  margin: 0;
+  width: min(380px, 92vw);
+  max-height: min(500px, 74dvh);
+  overflow: auto;
+  overscroll-behavior: contain;
+  box-sizing: border-box;
+  background: radial-gradient(ellipse at top, #202328, #090e11 85%);
+  border: 1px solid #b28a58;
+  box-shadow:
+    0 12px 44px #000d,
+    inset 0 0 0 3px #080b0d;
+  padding: 4px;
+  text-align: center;
+  font:
+    15px/1.55 Arial,
+    sans-serif;
+  overflow-wrap: anywhere;
+  color: #e7dfce;
+}
+span.panel > strong {
+  display: block;
+  padding: 11px;
+  font:
+    21px/1.25 Georgia,
+    serif;
+  color: #ffda96;
+  background: linear-gradient(90deg, #211816, #493023, #211816);
+  border-bottom: 1px solid #805c37;
+}
+.panel .content {
+  display: grid;
+  gap: 9px;
+  padding: 15px;
+  white-space: pre-line;
+}
+.panel .content > span {
+  color: #b9c8ff;
+}
+.panel .content > small {
+  font: 14px/1.55 Arial;
+  color: #e9c893;
+}
+span.panel > strong {
+  position: relative;
+  padding-inline: 34px;
+}
+span.panel > strong button {
+  position: absolute;
+  right: 0;
+  top: 0;
+  width: 34px;
+  height: 38px;
+  background: transparent;
+  color: #e2c193;
+  border: 0;
+  padding: 0;
+  font: 24px Georgia;
+  cursor: pointer;
+}
+.panel .content a {
+  color: #eaca92;
+}
+.panel .content img {
+  width: 100%;
+  height: auto;
+  max-height: 170px;
+  object-fit: contain;
+}
+.panel .content:has(img) > span:has(img) {
+  justify-content: center;
+}

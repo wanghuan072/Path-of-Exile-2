@@ -1,0 +1,245 @@
+import assert from "node:assert/strict";
+import { registerHooks } from "node:module";
+
+registerHooks({
+  resolve(specifier, context, next) {
+    const modules = [
+      "../auth/server",
+      "./registration-captcha",
+      "./store",
+      "../postgres",
+      "../ai-usage",
+      "./billing/store",
+      "./plan",
+    ];
+    return next(
+      context.parentURL?.includes("/app/") && modules.includes(specifier)
+        ? specifier + ".ts"
+        : specifier,
+      context,
+    );
+  },
+});
+
+process.env.BILLING_DB_PATH = ":memory:";
+process.env.BETTER_AUTH_SECRET = "Local billing test secret only";
+delete process.env.DATABASE_URL;
+delete process.env.VERCEL;
+const {
+  activeSubscription,
+  checkoutAttempt,
+  dailyLimit,
+  reserveTrial,
+  releaseFailedCheckout,
+} = await import("../app/billing/store.ts");
+const { applyWaffoEvent, checkoutProof, reconcileLatestCheckout, verifyWaffo } =
+  await import("../app/billing/waffo.ts");
+
+const now = Date.parse("2026-12-17T23:59:00Z");
+for (let i = 0; i < dailyLimit - 1; i++) {
+  assert((await reserveTrial("browser-a", "chat", now)).accepted);
+}
+const rejectedRequest = await reserveTrial("browser-a", "chat", now);
+assert(rejectedRequest.accepted);
+assert.equal((await reserveTrial("browser-a", "chat", now)).accepted, false);
+await rejectedRequest.release();
+assert((await reserveTrial("browser-a", "chat", now)).accepted);
+assert.equal((await reserveTrial("browser-a", "chat", now)).accepted, false);
+assert((await reserveTrial("browser-b", "chat", now)).accepted);
+assert((await reserveTrial("browser-a", "vision", now)).accepted);
+assert((await reserveTrial("browser-a", "related", now)).accepted);
+assert.equal(
+  (await reserveTrial("browser-a", "chat", now)).resetsAt,
+  "2026-12-18T00:00:00.000Z",
+);
+assert((await reserveTrial("browser-a", "chat", now + 60_000)).accepted);
+
+const config = {
+  scope: "test:merchant:store:product",
+  environment: "test",
+  storeId: "store",
+  productId: "product",
+  currency: "USD",
+};
+const userId = "user-123";
+const attempt = await checkoutAttempt(config.scope, userId, now);
+assert.equal(
+  (await checkoutAttempt(config.scope, userId, now + 1000)).id,
+  attempt.id,
+);
+assert.notEqual(
+  (await checkoutAttempt(config.scope, userId, now + 1_861_000)).id,
+  attempt.id,
+);
+const retryable = await checkoutAttempt(config.scope, "retry-user", now);
+await releaseFailedCheckout(config.scope, "retry-user", retryable.id);
+const retry = await checkoutAttempt(config.scope, "retry-user", now);
+assert.notEqual(retry.id, retryable.id);
+await releaseFailedCheckout(config.scope, "retry-user", retryable.id);
+assert.equal(
+  (await checkoutAttempt(config.scope, "retry-user", now)).id,
+  retry.id,
+);
+
+const activated = {
+  eventType: "subscription.activated",
+  mode: "test",
+  storeId: "store",
+  timestamp: "2026-12-17T00:00:00Z",
+  data: {
+    orderId: "order-1",
+    billingPeriod: "monthly",
+    currency: "USD",
+    merchantProvidedBuyerIdentity: userId,
+    orderMetadata: { exileProof: checkoutProof(config, userId) },
+    currentPeriodEnd: "2027-01-17T00:00:00Z",
+  },
+};
+assert.throws(() => verifyWaffo(config, JSON.stringify(activated), "invalid"));
+await applyWaffoEvent(config, { ...activated, storeId: "different-store" });
+await applyWaffoEvent(config, { ...activated, mode: "prod" });
+await applyWaffoEvent(config, {
+  ...activated,
+  data: { ...activated.data, merchantProvidedBuyerIdentity: "wrong-user" },
+});
+assert(!(await activeSubscription(config.scope, userId, now)));
+await applyWaffoEvent(config, activated);
+assert.equal(
+  (await activeSubscription(config.scope, userId, now))?.state,
+  "active",
+);
+assert(!(await activeSubscription("prod:merchant:store:product", userId, now)));
+assert(
+  !(await activeSubscription(config.scope, userId, Date.parse("2027-01-17"))),
+);
+
+const renewed = {
+  ...activated,
+  eventType: "subscription.renewed",
+  timestamp: "2027-01-17T00:00:00Z",
+  data: { ...activated.data, currentPeriodEnd: "2027-02-17T00:00:00Z" },
+};
+const paidRenewal = async () => ({
+  status: "active",
+  currentPeriodStart: "2027-01-17",
+  currentPeriodEnd: "2027-02-17",
+});
+await applyWaffoEvent(config, renewed, paidRenewal);
+await applyWaffoEvent(config, activated);
+assert.equal(
+  (await activeSubscription(config.scope, userId, now))?.expiresAt,
+  Date.parse("2027-02-17"),
+);
+const pastDueRenewal = async () => ({
+  status: "past_due",
+  currentPeriodStart: "2027-02-17",
+  currentPeriodEnd: "2027-03-17",
+});
+const failedRenewal = { ...renewed, timestamp: "2027-01-17T01:00:00Z" };
+await applyWaffoEvent(
+  config,
+  { ...failedRenewal, eventType: "subscription.past_due" },
+  pastDueRenewal,
+);
+await applyWaffoEvent(
+  config,
+  { ...failedRenewal, timestamp: "2027-01-17T02:00:00Z" },
+  pastDueRenewal,
+);
+assert.equal(
+  (await activeSubscription(config.scope, userId, now))?.state,
+  "past_due",
+);
+assert.equal(
+  (await activeSubscription(config.scope, userId, now))?.expiresAt,
+  Date.parse("2027-02-17"),
+);
+assert(
+  !(await activeSubscription(config.scope, userId, Date.parse("2027-02-17"))),
+);
+const canceling = {
+  ...renewed,
+  eventType: "subscription.canceling",
+  timestamp: "2027-01-17T08:00:00Z",
+};
+await applyWaffoEvent(config, canceling);
+assert.equal(
+  (
+    await activeSubscription(
+      config.scope,
+      userId,
+      Date.parse(canceling.timestamp),
+    )
+  )?.state,
+  "canceling",
+);
+await applyWaffoEvent(config, {
+  ...canceling,
+  eventType: "subscription.canceled",
+  timestamp: "2027-02-17T00:00:01Z",
+});
+await applyWaffoEvent(config, renewed, paidRenewal);
+assert(
+  !(await activeSubscription(
+    config.scope,
+    userId,
+    Date.parse(canceling.timestamp),
+  )),
+);
+
+const returningUser = "checkout-return-user";
+const reference = (await checkoutAttempt(config.scope, returningUser)).id;
+const confirmed = {
+  id: "confirmed-order",
+  storeId: config.storeId,
+  status: "active",
+  currency: "USD",
+  testMode: true,
+  isInTrial: false,
+  willRenew: true,
+  billingPeriod: "monthly",
+  currentPeriodNumber: 1,
+  updatedAt: new Date().toISOString(),
+  currentPeriodEnd: new Date(Date.now() + 60_000).toISOString(),
+  merchantProvidedBuyerIdentity: returningUser,
+  orderMerchantExternalId: reference,
+  subscriptionProduct: { id: config.productId },
+  payments: [{ status: "succeeded", periodNumber: 1 }],
+};
+const provider = (order, status = "succeeded") => ({
+  graphql: {
+    async query({ variables }) {
+      assert.equal(variables.ref, reference);
+      return { data: { payments: [{ status, subscriptionOrder: order }] } };
+    },
+  },
+});
+for (const order of [
+  { ...confirmed, merchantProvidedBuyerIdentity: "another-user" },
+  { ...confirmed, testMode: false },
+  { ...confirmed, orderMerchantExternalId: "unrelated-checkout" },
+  { ...confirmed, payments: [{ status: "succeeded", periodNumber: 0 }] },
+]) {
+  await reconcileLatestCheckout(config, returningUser, provider(order));
+  assert(!(await activeSubscription(config.scope, returningUser)));
+}
+assert.equal(
+  await reconcileLatestCheckout(
+    config,
+    returningUser,
+    provider(confirmed, "failed"),
+  ),
+  "failed",
+);
+assert(!(await activeSubscription(config.scope, returningUser)));
+assert.equal(
+  await reconcileLatestCheckout(config, returningUser, provider(confirmed)),
+  "paid",
+);
+assert.equal(
+  (await activeSubscription(config.scope, returningUser))?.state,
+  "active",
+);
+console.log(
+  "PASS: trial limits, checkout idempotency, authenticated payment recovery, webhook rejection and subscription lifecycle",
+);

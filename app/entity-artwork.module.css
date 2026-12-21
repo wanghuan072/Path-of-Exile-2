@@ -1,0 +1,79 @@
+.thumb {
+  width: 42px;
+  height: 42px;
+  object-fit: contain;
+  align-self: center;
+  flex: none;
+}
+
+.figure {
+  margin: 0 0 16px;
+  display: grid;
+  gap: 6px;
+  justify-items: start;
+}
+
+.figure figcaption {
+  font-size: 13px;
+}
+
+.full {
+  width: auto;
+  max-width: 100%;
+  height: auto;
+  max-height: 270px;
+  border-radius: 5px;
+}
+
+.withArtwork {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+}
+
+.withArtwork > :not(img) {
+  min-width: 0;
+}
+
+.scene,
+.landscape {
+  position: fixed;
+  inset: 0;
+  background: center/cover no-repeat;
+  pointer-events: none;
+}
+.scene {
+  z-index: -1;
+  isolation: isolate;
+}
+.landscape {
+  filter: blur(5px) brightness(0.72);
+  background-size: cover;
+  transform: scale(1.15);
+}
+.scene::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background:
+    linear-gradient(#03050988, #04070ac9),
+    linear-gradient(90deg, transparent, #06070980 40%, transparent);
+}
+.scene:is([data-scene="world"], [data-scene="forest"], [data-scene="forge"]) {
+  background-size: 116% 100%;
+}
+.scene[data-scene="world"]::after,
+.scene[data-scene="forest"]::after,
+.scene[data-scene="forge"]::after {
+  background: linear-gradient(#02060915, #02060920 35%, #020509aa);
+}
+@media (max-aspect-ratio: 6/5) {
+  .scene:is([data-scene]) {
+    background-size: auto 100%;
+    background-position: 22% center;
+  }
+  .scene[data-scene]::after {
+    background: #03060996;
+  }
+}

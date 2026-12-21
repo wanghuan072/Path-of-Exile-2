@@ -1,0 +1,201 @@
+[
+  {
+    "id": "knowledge:resistance",
+    "topic": "mechanics",
+    "title": "Elemental and chaos resistance",
+    "aliases": [
+      "resistance",
+      "resistance cap",
+      "overcap",
+      "resistances",
+      "lightning resistance",
+      "cold resistance",
+      "fire resistance",
+      "chaos resistance",
+      "all res",
+      "抗性",
+      "抗性上限",
+      "闪抗",
+      "火抗",
+      "冰抗",
+      "混沌抗性"
+    ],
+    "body": "Each resistance applies to damage of its own type, subject to the applicable maximum. The linked community record gives 75% as the default maximum. For a change in gear, check both the displayed resistance and its cap before estimating the effect. Treat this as a community reference and verify patch-specific exceptions separately.",
+    "patch": null,
+    "sources": ["https://www.poe2wiki.net/wiki/Resistance"]
+  },
+  {
+    "id": "knowledge:damage-over-time",
+    "topic": "mechanics",
+    "title": "Damage over time and hit-only defences",
+    "aliases": [
+      "damage over time",
+      "hit only",
+      "dot",
+      "持续伤害",
+      "击中伤害",
+      "护甲能挡持续伤害"
+    ],
+    "body": "Damage over time does not constitute a hit. According to the linked community reference, resistance of the relevant damage type applies to damage over time, while Armour and penetration apply to hits. Use the specific damage type when checking a character's defences.",
+    "patch": null,
+    "sources": ["https://www.poe2wiki.net/wiki/Damage_over_time"]
+  },
+  {
+    "id": "knowledge:clearfell",
+    "topic": "quests",
+    "title": "Reaching Clearfell walkthrough",
+    "aliases": [
+      "reaching clearfell",
+      "reach clearfell",
+      "riverbank quest",
+      "renly reward",
+      "renly",
+      "wounded man",
+      "米勒任务",
+      "河岸任务",
+      "第一章怎么进城",
+      "清林",
+      "伦利"
+    ],
+    "body": "In the documented Act 1 quest, begin at the Riverbank and speak with the Wounded Man, defeat the Bloated Miller, enter Clearfell and claim the Uncut Skill Gem from Renly. This quest path comes from the linked community revision.",
+    "patch": null,
+    "sources": [
+      "https://www.poe2wiki.net/index.php?title=Reaching_Clearfell&oldid=48873"
+    ]
+  },
+  {
+    "id": "knowledge:freythorn-spirit",
+    "topic": "quests",
+    "title": "Act 1 Spirit reward in Freythorn",
+    "aliases": [
+      "freythorn",
+      "act 1 spirit",
+      "30 spirit",
+      "king in the mists spirit",
+      "permanent spirit",
+      "第一章精魂",
+      "第一章精神",
+      "永久精魂",
+      "迷雾之王精魂",
+      "30精魂"
+    ],
+    "body": "The linked community reward table lists +30 Spirit for defeating the King in the Mists in Freythorn during Act 1. Check the player's campaign instance and patch before assuming the reward is still available to that character.",
+    "patch": null,
+    "sources": ["https://www.poe2wiki.net/wiki/List_of_quest_rewards#Act_1"]
+  },
+  {
+    "id": "knowledge:beira-reward",
+    "topic": "quests",
+    "title": "Act 1 Cold Resistance reward in Clearfell",
+    "aliases": [
+      "beira reward",
+      "beira of the rotten pack",
+      "act 1 cold resistance reward",
+      "第一章冰抗",
+      "冰抗奖励",
+      "贝拉"
+    ],
+    "body": "The linked community reward table records +10% Cold Resistance for defeating Beira of the Rotten Pack in Clearfell in Act 1. This is the campaign reward record, separate from rolled equipment stats.",
+    "patch": null,
+    "sources": ["https://www.poe2wiki.net/wiki/List_of_quest_rewards#Act_1"]
+  },
+  {
+    "id": "knowledge:miller",
+    "topic": "bosses",
+    "title": "Bloated Miller attack cues",
+    "aliases": [
+      "bloated miller",
+      "miller slam",
+      "miller shockwave",
+      "riverbank boss",
+      "肿胀米勒",
+      "米勒怎么打",
+      "米勒重砸",
+      "米勒冲击波",
+      "河岸boss"
+    ],
+    "body": "In the community encounter record, the Bloated Miller's Sunder begins with a log wind-up and sends a shockwave ahead of him. Try moving off its line as the wind-up begins. A roar signals summoned Drowned enemies. Location: The Riverbank. Treat encounter cues as community evidence with an unmapped game patch.",
+    "patch": null,
+    "sources": ["https://www.poe2wiki.net/wiki/The_Bloated_Miller?oldid=135292"]
+  },
+  {
+    "id": "knowledge:1.0-campaign",
+    "topic": "patches",
+    "title": "1.0.0 full release campaign and classes",
+    "aliases": [
+      "full release",
+      "launch",
+      "six acts",
+      "act 5",
+      "act 6",
+      "duelist",
+      "shadow",
+      "conquerors of wraeclast",
+      "正式版",
+      "第五章",
+      "第六章",
+      "决斗者",
+      "暗影"
+    ],
+    "body": "Grinding Gear Games announced that 1.0.0 completed the campaign with Acts 5 and 6 and added the Duelist and Shadow, each with two ascendancies at launch. Early Access characters remained accessible, while creation in the Early Access leagues was closed at full release.",
+    "patch": "1.0.0",
+    "sources": [
+      "https://pathofexile2.com/en/community/post/93",
+      "https://pathofexile2.com/community/post/683/comment/1831"
+    ]
+  },
+  {
+    "id": "knowledge:1.0-gem-reshaping",
+    "topic": "mechanics",
+    "title": "Reshaping skill and support gems",
+    "aliases": [
+      "reshape gem",
+      "reshape gems",
+      "gem reshaping",
+      "hooded one",
+      "turn gem back into uncut gem",
+      "宝石重塑",
+      "技能宝石重塑",
+      "辅助宝石重塑",
+      "宝石变回未切割",
+      "兜帽人"
+    ],
+    "body": "For 1.0.0 GGG introduced a gold service through the Hooded One that converts eligible skill or support gems back into an uncut gem of the corresponding category and level. Gems that cannot be made from uncut gems are excluded.",
+    "patch": "1.0.0",
+    "sources": ["https://pathofexile2.com/community/post/683/comment/1569"]
+  },
+  {
+    "id": "knowledge:1.0-support-hit",
+    "topic": "mechanics",
+    "title": "Hit-dependent supports for traps and Hollow Form",
+    "aliases": [
+      "hollow form",
+      "throwing a trap",
+      "support trap",
+      "support gem eligibility",
+      "陷阱辅助",
+      "辅助宝石不能装备",
+      "空壳形态"
+    ],
+    "body": "The 1.0.0 notes describe a change to hit-dependent support eligibility. Throwing a trap and Hollow Form do not themselves hit, so some supports no longer apply to those actions. Check the triggered or socketed skill separately. This patch example does not establish compatibility for every gem combination.",
+    "patch": "1.0.0",
+    "sources": ["https://pathofexile2.com/community/post/683/comment/1569"]
+  },
+  {
+    "id": "knowledge:1.0-jewels",
+    "topic": "patches",
+    "title": "1.0.0 passive tree jewel socket changes",
+    "aliases": [
+      "jewel sockets",
+      "missing jewels",
+      "passive tree refund",
+      "reclaimjewels",
+      "珠宝插槽",
+      "珠宝不见了",
+      "天赋返还"
+    ],
+    "body": "The 1.0.0 patch moved jewel sockets away from the main attribute routes and granted existing characters a passive tree refund. The official notes provide /reclaimjewels to recover jewels missing after the change.",
+    "patch": "1.0.0",
+    "sources": ["https://pathofexile2.com/community/post/683/comment/1569"]
+  }
+]

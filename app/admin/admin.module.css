@@ -1,0 +1,228 @@
+.dashboard,
+.gate {
+  color: #f1ede5;
+  font:
+    15px/1.55 system-ui,
+    sans-serif;
+}
+.dashboard {
+  width: min(1140px, calc(100% - 32px));
+  margin: auto;
+  padding-bottom: 70px;
+}
+.header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 16px;
+  padding: 18px 0;
+  border-bottom: 1px solid #2d3736;
+}
+.brand {
+  display: flex;
+  gap: 10px;
+  align-items: center;
+  font:
+    600 22px Cinzel,
+    Georgia,
+    serif;
+  color: #ebd29a;
+}
+.hero {
+  display: flex;
+  justify-content: space-between;
+  gap: 18px;
+  align-items: end;
+  flex-wrap: wrap;
+  margin: 36px 0 18px;
+}
+.hero h1,
+.gate h1 {
+  margin: 0;
+  font:
+    600 clamp(30px, 5vw, 50px) Cinzel,
+    Georgia,
+    serif;
+  color: #f1e4c8;
+}
+.hero p,
+.panel p,
+.gate p {
+  margin: 5px 0 0;
+  color: #a9b7b9;
+}
+.hero small,
+.status {
+  border: 1px solid #43554b;
+  border-radius: 999px;
+  color: #bfdfc3;
+  background: #203028;
+  padding: 4px 10px;
+}
+.status {
+  display: inline-block;
+  white-space: nowrap;
+}
+.tabs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-bottom: 16px;
+}
+.tabs a,
+.signOut {
+  color: #e9d7af;
+  background: #20282a;
+  border: 1px solid #394342;
+  border-radius: 6px;
+  padding: 8px 13px;
+}
+.metrics {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 12px;
+}
+.metrics a,
+.panel {
+  border: 1px solid #2f3b3a;
+  background: #171f22;
+  border-radius: 12px;
+}
+.metrics a {
+  padding: 18px;
+  display: grid;
+  grid-template-columns: auto 1fr;
+  align-items: center;
+  gap: 6px 9px;
+  color: #ebdfc5;
+}
+.metrics a:hover,
+.tabs a:hover {
+  border-color: #be995d;
+}
+.metrics strong {
+  grid-column: 1/-1;
+  color: #fff1cc;
+  font-size: clamp(26px, 4vw, 39px);
+  line-height: 1.2;
+}
+.panel {
+  padding: clamp(14px, 3vw, 24px);
+  margin-top: 16px;
+  scroll-margin-top: 15px;
+}
+.panel h2 {
+  margin: 0;
+  color: #f1e4c8;
+  font-size: 22px;
+}
+.table {
+  overflow-x: auto;
+  margin-top: 16px;
+}
+.table table {
+  width: 100%;
+  text-align: left;
+  border-collapse: collapse;
+}
+.table th,
+.table td {
+  padding: 10px 12px;
+  border-bottom: 1px solid #303c3b;
+}
+.table th {
+  color: #cbd9d6;
+  font-weight: 600;
+  white-space: nowrap;
+}
+.table td {
+  overflow-wrap: anywhere;
+}
+.panel .empty {
+  padding: 16px 0 4px;
+}
+.bars {
+  list-style: none;
+  padding: 0;
+}
+.bars li {
+  display: grid;
+  grid-template-columns: 105px minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 9px;
+  font-size: 13px;
+}
+.bars meter {
+  width: 100%;
+  height: 14px;
+  accent-color: #d4b675;
+}
+.gate {
+  min-height: 100svh;
+  padding: 24px;
+  display: grid;
+  place-items: center;
+  background: radial-gradient(ellipse at 45% 0, #263231, #121719 66%);
+}
+.gate section {
+  width: min(100%, 420px);
+  padding: clamp(18px, 5vw, 35px);
+  background: #161e20;
+  border: 1px solid #40504b;
+  border-radius: 14px;
+}
+.gate h1 {
+  font-size: 29px;
+}
+.gate section > svg {
+  color: #d4b675;
+  margin-bottom: 10px;
+}
+.gate a {
+  display: inline-block;
+  margin-top: 18px;
+  text-decoration: underline;
+}
+.loginForm,
+.loginForm label {
+  display: grid;
+  gap: 8px;
+}
+.loginForm {
+  margin-top: 18px;
+  gap: 13px;
+}
+.loginForm input,
+.loginForm button {
+  min-height: 44px;
+  padding: 9px 12px;
+  border-radius: 6px;
+}
+.loginForm button {
+  background: #dec48d;
+  color: #17170f;
+  font-weight: 700;
+  border: 1px solid #d4b675;
+}
+.error {
+  color: #ffc0a9 !important;
+}
+@media (max-width: 650px) {
+  .hero {
+    margin-top: 24px;
+  }
+  .metrics {
+    grid-template-columns: 1fr;
+  }
+  .metrics a {
+    padding: 13px;
+  }
+  .table th,
+  .table td {
+    padding: 8px;
+  }
+  .bars li {
+    grid-template-columns: 88px minmax(0, 1fr) auto;
+    font-size: 12px;
+  }
+}

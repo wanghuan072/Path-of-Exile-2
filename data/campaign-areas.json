@@ -1,0 +1,1917 @@
+{
+  "snapshot": "dec18-refresh",
+  "source": "https://repoe-fork.github.io/poe2/world_areas.min.json",
+  "areas": [
+    {
+      "act": 1,
+      "name": "Clearfell Encampment",
+      "town": true,
+      "levels": [
+        15
+      ],
+      "waypoint": "available",
+      "connections": [
+        {
+          "act": 1,
+          "name": "The Riverbank"
+        },
+        {
+          "act": 1,
+          "name": "Clearfell"
+        },
+        {
+          "act": 2,
+          "name": "Vastiri Outskirts"
+        }
+      ]
+    },
+    {
+      "act": 1,
+      "name": "The Riverbank",
+      "town": false,
+      "levels": [
+        1
+      ],
+      "waypoint": "none",
+      "connections": [
+        {
+          "act": 1,
+          "name": "Clearfell Encampment"
+        }
+      ]
+    },
+    {
+      "act": 1,
+      "name": "Clearfell",
+      "town": false,
+      "levels": [
+        2
+      ],
+      "waypoint": "available",
+      "connections": [
+        {
+          "act": 1,
+          "name": "Clearfell Encampment"
+        },
+        {
+          "act": 1,
+          "name": "Mud Burrow"
+        },
+        {
+          "act": 1,
+          "name": "The Grelwood"
+        }
+      ]
+    },
+    {
+      "act": 1,
+      "name": "Mud Burrow",
+      "town": false,
+      "levels": [
+        3
+      ],
+      "waypoint": "none",
+      "connections": [
+        {
+          "act": 1,
+          "name": "Clearfell"
+        }
+      ]
+    },
+    {
+      "act": 1,
+      "name": "The Grelwood",
+      "town": false,
+      "levels": [
+        4
+      ],
+      "waypoint": "available",
+      "connections": [
+        {
+          "act": 1,
+          "name": "Clearfell"
+        },
+        {
+          "act": 1,
+          "name": "The Red Vale"
+        },
+        {
+          "act": 1,
+          "name": "The Grim Tangle"
+        }
+      ]
+    },
+    {
+      "act": 1,
+      "name": "The Red Vale",
+      "town": false,
+      "levels": [
+        5
+      ],
+      "waypoint": "available",
+      "connections": [
+        {
+          "act": 1,
+          "name": "The Grelwood"
+        }
+      ]
+    },
+    {
+      "act": 1,
+      "name": "The Grim Tangle",
+      "town": false,
+      "levels": [
+        6
+      ],
+      "waypoint": "available",
+      "connections": [
+        {
+          "act": 1,
+          "name": "The Grelwood"
+        },
+        {
+          "act": 1,
+          "name": "Cemetery of the Eternals"
+        }
+      ]
+    },
+    {
+      "act": 1,
+      "name": "Cemetery of the Eternals",
+      "town": false,
+      "levels": [
+        7
+      ],
+      "waypoint": "available",
+      "connections": [
+        {
+          "act": 1,
+          "name": "The Grim Tangle"
+        },
+        {
+          "act": 1,
+          "name": "Mausoleum of the Praetor"
+        },
+        {
+          "act": 1,
+          "name": "Hunting Grounds"
+        },
+        {
+          "act": 1,
+          "name": "Tomb of the Consort"
+        }
+      ]
+    },
+    {
+      "act": 1,
+      "name": "Mausoleum of the Praetor",
+      "town": false,
+      "levels": [
+        8
+      ],
+      "waypoint": "available",
+      "connections": [
+        {
+          "act": 1,
+          "name": "Cemetery of the Eternals"
+        }
+      ]
+    },
+    {
+      "act": 1,
+      "name": "Tomb of the Consort",
+      "town": false,
+      "levels": [
+        8
+      ],
+      "waypoint": "available",
+      "connections": [
+        {
+          "act": 1,
+          "name": "Cemetery of the Eternals"
+        }
+      ]
+    },
+    {
+      "act": 1,
+      "name": "Hunting Grounds",
+      "town": false,
+      "levels": [
+        10
+      ],
+      "waypoint": "available",
+      "connections": [
+        {
+          "act": 1,
+          "name": "Cemetery of the Eternals"
+        },
+        {
+          "act": 1,
+          "name": "Ogham Farmlands"
+        },
+        {
+          "act": 1,
+          "name": "Freythorn"
+        }
+      ]
+    },
+    {
+      "act": 1,
+      "name": "Freythorn",
+      "town": false,
+      "levels": [
+        11
+      ],
+      "waypoint": "available",
+      "connections": [
+        {
+          "act": 1,
+          "name": "Hunting Grounds"
+        }
+      ]
+    },
+    {
+      "act": 1,
+      "name": "Ogham Farmlands",
+      "town": false,
+      "levels": [
+        12
+      ],
+      "waypoint": "available",
+      "connections": [
+        {
+          "act": 1,
+          "name": "Hunting Grounds"
+        },
+        {
+          "act": 1,
+          "name": "Ogham Village"
+        }
+      ]
+    },
+    {
+      "act": 1,
+      "name": "Ogham Village",
+      "town": false,
+      "levels": [
+        13
+      ],
+      "waypoint": "available",
+      "connections": [
+        {
+          "act": 1,
+          "name": "Ogham Farmlands"
+        },
+        {
+          "act": 1,
+          "name": "The Manor Ramparts"
+        }
+      ]
+    },
+    {
+      "act": 1,
+      "name": "The Manor Ramparts",
+      "town": false,
+      "levels": [
+        14
+      ],
+      "waypoint": "available",
+      "connections": [
+        {
+          "act": 1,
+          "name": "Ogham Village"
+        },
+        {
+          "act": 1,
+          "name": "Ogham Manor"
+        }
+      ]
+    },
+    {
+      "act": 1,
+      "name": "Ogham Manor",
+      "town": false,
+      "levels": [
+        15
+      ],
+      "waypoint": "available",
+      "connections": [
+        {
+          "act": 1,
+          "name": "The Manor Ramparts"
+        }
+      ]
+    },
+    {
+      "act": 1,
+      "name": "Root Hollow",
+      "town": false,
+      "levels": [
+        15
+      ],
+      "waypoint": "none",
+      "connections": [
+        {
+          "act": 1,
+          "name": "The Grelwood"
+        }
+      ]
+    },
+    {
+      "act": 2,
+      "name": "The Ardura Caravan",
+      "town": true,
+      "levels": [
+        32
+      ],
+      "waypoint": "available",
+      "connections": [
+        {
+          "act": 2,
+          "name": "Vastiri Outskirts"
+        },
+        {
+          "act": 2,
+          "name": "Traitor's Passage"
+        },
+        {
+          "act": 2,
+          "name": "Keth"
+        },
+        {
+          "act": 2,
+          "name": "Mastodon Badlands"
+        },
+        {
+          "act": 2,
+          "name": "Valley of the Titans"
+        },
+        {
+          "act": 2,
+          "name": "Deshar"
+        },
+        {
+          "act": 2,
+          "name": "Mawdun Quarry"
+        },
+        {
+          "act": 2,
+          "name": "The Dreadnought's Wake"
+        },
+        {
+          "act": 2,
+          "name": "Dreadnought"
+        },
+        {
+          "act": 2,
+          "name": "Trial of the Sekhemas"
+        },
+        {
+          "act": 2,
+          "name": "The Halani Gates"
+        },
+        {
+          "act": 3,
+          "name": "Sandswept Marsh"
+        }
+      ]
+    },
+    {
+      "act": 2,
+      "name": "Vastiri Outskirts",
+      "town": false,
+      "levels": [
+        16
+      ],
+      "waypoint": "available",
+      "connections": [
+        {
+          "act": 1,
+          "name": "Clearfell Encampment"
+        },
+        {
+          "act": 2,
+          "name": "The Ardura Caravan"
+        }
+      ]
+    },
+    {
+      "act": 2,
+      "name": "Mawdun Quarry",
+      "town": false,
+      "levels": [
+        17
+      ],
+      "waypoint": "available",
+      "connections": [
+        {
+          "act": 2,
+          "name": "The Ardura Caravan"
+        },
+        {
+          "act": 2,
+          "name": "Mawdun Mine"
+        }
+      ]
+    },
+    {
+      "act": 2,
+      "name": "Mawdun Mine",
+      "town": false,
+      "levels": [
+        18
+      ],
+      "waypoint": "available",
+      "connections": [
+        {
+          "act": 2,
+          "name": "Mawdun Quarry"
+        }
+      ]
+    },
+    {
+      "act": 2,
+      "name": "Traitor's Passage",
+      "town": false,
+      "levels": [
+        19
+      ],
+      "waypoint": "available",
+      "connections": [
+        {
+          "act": 2,
+          "name": "The Ardura Caravan"
+        },
+        {
+          "act": 2,
+          "name": "The Halani Gates"
+        }
+      ]
+    },
+    {
+      "act": 2,
+      "name": "The Halani Gates",
+      "town": false,
+      "levels": [
+        20
+      ],
+      "waypoint": "variant",
+      "connections": [
+        {
+          "act": 2,
+          "name": "Traitor's Passage"
+        },
+        {
+          "act": 2,
+          "name": "The Ardura Caravan"
+        }
+      ]
+    },
+    {
+      "act": 2,
+      "name": "Keth",
+      "town": false,
+      "levels": [
+        21
+      ],
+      "waypoint": "available",
+      "connections": [
+        {
+          "act": 2,
+          "name": "The Ardura Caravan"
+        },
+        {
+          "act": 2,
+          "name": "The Lost City"
+        }
+      ]
+    },
+    {
+      "act": 2,
+      "name": "Mastodon Badlands",
+      "town": false,
+      "levels": [
+        21
+      ],
+      "waypoint": "available",
+      "connections": [
+        {
+          "act": 2,
+          "name": "The Ardura Caravan"
+        },
+        {
+          "act": 2,
+          "name": "The Bone Pits"
+        }
+      ]
+    },
+    {
+      "act": 2,
+      "name": "Valley of the Titans",
+      "town": false,
+      "levels": [
+        21
+      ],
+      "waypoint": "available",
+      "connections": [
+        {
+          "act": 2,
+          "name": "The Ardura Caravan"
+        },
+        {
+          "act": 2,
+          "name": "The Titan Grotto"
+        }
+      ]
+    },
+    {
+      "act": 2,
+      "name": "The Bone Pits",
+      "town": false,
+      "levels": [
+        22
+      ],
+      "waypoint": "available",
+      "connections": [
+        {
+          "act": 2,
+          "name": "Mastodon Badlands"
+        }
+      ]
+    },
+    {
+      "act": 2,
+      "name": "The Lost City",
+      "town": false,
+      "levels": [
+        22
+      ],
+      "waypoint": "available",
+      "connections": [
+        {
+          "act": 2,
+          "name": "Keth"
+        },
+        {
+          "act": 2,
+          "name": "Buried Shrines"
+        }
+      ]
+    },
+    {
+      "act": 2,
+      "name": "The Titan Grotto",
+      "town": false,
+      "levels": [
+        22
+      ],
+      "waypoint": "available",
+      "connections": [
+        {
+          "act": 2,
+          "name": "Valley of the Titans"
+        }
+      ]
+    },
+    {
+      "act": 2,
+      "name": "Trial of the Sekhemas",
+      "town": false,
+      "levels": [
+        22
+      ],
+      "waypoint": "available",
+      "connections": [
+        {
+          "act": 2,
+          "name": "The Ardura Caravan"
+        }
+      ]
+    },
+    {
+      "act": 2,
+      "name": "Buried Shrines",
+      "town": false,
+      "levels": [
+        23
+      ],
+      "waypoint": "available",
+      "connections": [
+        {
+          "act": 2,
+          "name": "The Lost City"
+        }
+      ]
+    },
+    {
+      "act": 2,
+      "name": "Deshar",
+      "town": false,
+      "levels": [
+        28
+      ],
+      "waypoint": "available",
+      "connections": [
+        {
+          "act": 2,
+          "name": "The Ardura Caravan"
+        },
+        {
+          "act": 2,
+          "name": "Path of Mourning"
+        }
+      ]
+    },
+    {
+      "act": 2,
+      "name": "Path of Mourning",
+      "town": false,
+      "levels": [
+        29
+      ],
+      "waypoint": "available",
+      "connections": [
+        {
+          "act": 2,
+          "name": "Deshar"
+        },
+        {
+          "act": 2,
+          "name": "The Spires of Deshar"
+        }
+      ]
+    },
+    {
+      "act": 2,
+      "name": "The Dreadnought's Wake",
+      "town": false,
+      "levels": [
+        30
+      ],
+      "waypoint": "available",
+      "connections": [
+        {
+          "act": 2,
+          "name": "The Ardura Caravan"
+        }
+      ]
+    },
+    {
+      "act": 2,
+      "name": "The Spires of Deshar",
+      "town": false,
+      "levels": [
+        30
+      ],
+      "waypoint": "available",
+      "connections": [
+        {
+          "act": 2,
+          "name": "Path of Mourning"
+        }
+      ]
+    },
+    {
+      "act": 2,
+      "name": "Dreadnought",
+      "town": false,
+      "levels": [
+        31
+      ],
+      "waypoint": "available",
+      "connections": [
+        {
+          "act": 2,
+          "name": "The Ardura Caravan"
+        }
+      ]
+    },
+    {
+      "act": 3,
+      "name": "Ziggurat Encampment",
+      "town": true,
+      "levels": [
+        44
+      ],
+      "waypoint": "available",
+      "connections": [
+        {
+          "act": 3,
+          "name": "Sandswept Marsh"
+        },
+        {
+          "act": 3,
+          "name": "Jungle Ruins"
+        },
+        {
+          "act": 3,
+          "name": "Temple of Kopec"
+        },
+        {
+          "act": 3,
+          "name": "Utzaal"
+        },
+        {
+          "act": 3,
+          "name": "The Drowned City"
+        }
+      ]
+    },
+    {
+      "act": 3,
+      "name": "Sandswept Marsh",
+      "town": false,
+      "levels": [
+        33
+      ],
+      "waypoint": "available",
+      "connections": [
+        {
+          "act": 2,
+          "name": "The Ardura Caravan"
+        },
+        {
+          "act": 3,
+          "name": "Ziggurat Encampment"
+        }
+      ]
+    },
+    {
+      "act": 3,
+      "name": "Jungle Ruins",
+      "town": false,
+      "levels": [
+        34
+      ],
+      "waypoint": "available",
+      "connections": [
+        {
+          "act": 3,
+          "name": "Ziggurat Encampment"
+        },
+        {
+          "act": 3,
+          "name": "Infested Barrens"
+        },
+        {
+          "act": 3,
+          "name": "The Matlan Waterways"
+        },
+        {
+          "act": 3,
+          "name": "The Venom Crypts"
+        }
+      ]
+    },
+    {
+      "act": 3,
+      "name": "Infested Barrens",
+      "town": false,
+      "levels": [
+        35
+      ],
+      "waypoint": "available",
+      "connections": [
+        {
+          "act": 3,
+          "name": "Jungle Ruins"
+        },
+        {
+          "act": 3,
+          "name": "Chimeral Wetlands"
+        }
+      ]
+    },
+    {
+      "act": 3,
+      "name": "The Venom Crypts",
+      "town": false,
+      "levels": [
+        35
+      ],
+      "waypoint": "available",
+      "connections": [
+        {
+          "act": 3,
+          "name": "Jungle Ruins"
+        }
+      ]
+    },
+    {
+      "act": 3,
+      "name": "Chimeral Wetlands",
+      "town": false,
+      "levels": [
+        36
+      ],
+      "waypoint": "available",
+      "connections": [
+        {
+          "act": 3,
+          "name": "Infested Barrens"
+        },
+        {
+          "act": 3,
+          "name": "Jiquani's Machinarium"
+        },
+        {
+          "act": 3,
+          "name": "The Temple of Chaos"
+        }
+      ]
+    },
+    {
+      "act": 3,
+      "name": "Jiquani's Machinarium",
+      "town": false,
+      "levels": [
+        37
+      ],
+      "waypoint": "available",
+      "connections": [
+        {
+          "act": 3,
+          "name": "Chimeral Wetlands"
+        },
+        {
+          "act": 3,
+          "name": "Jiquani's Sanctum"
+        }
+      ]
+    },
+    {
+      "act": 3,
+      "name": "Jiquani's Sanctum",
+      "town": false,
+      "levels": [
+        38
+      ],
+      "waypoint": "available",
+      "connections": [
+        {
+          "act": 3,
+          "name": "Jiquani's Machinarium"
+        }
+      ]
+    },
+    {
+      "act": 3,
+      "name": "The Temple of Chaos",
+      "town": false,
+      "levels": [
+        38
+      ],
+      "waypoint": "available",
+      "connections": [
+        {
+          "act": 3,
+          "name": "Chimeral Wetlands"
+        },
+        {
+          "act": 3,
+          "name": "The Trial of Chaos"
+        }
+      ]
+    },
+    {
+      "act": 3,
+      "name": "The Trial of Chaos",
+      "town": false,
+      "levels": [
+        38
+      ],
+      "waypoint": "none",
+      "connections": [
+        {
+          "act": 3,
+          "name": "The Temple of Chaos"
+        }
+      ]
+    },
+    {
+      "act": 3,
+      "name": "The Matlan Waterways",
+      "town": false,
+      "levels": [
+        39
+      ],
+      "waypoint": "available",
+      "connections": [
+        {
+          "act": 3,
+          "name": "Jungle Ruins"
+        },
+        {
+          "act": 3,
+          "name": "The Azak Bog"
+        }
+      ]
+    },
+    {
+      "act": 3,
+      "name": "The Azak Bog",
+      "town": false,
+      "levels": [
+        40
+      ],
+      "waypoint": "available",
+      "connections": [
+        {
+          "act": 3,
+          "name": "The Matlan Waterways"
+        }
+      ]
+    },
+    {
+      "act": 3,
+      "name": "The Drowned City",
+      "town": false,
+      "levels": [
+        40
+      ],
+      "waypoint": "available",
+      "connections": [
+        {
+          "act": 3,
+          "name": "Ziggurat Encampment"
+        },
+        {
+          "act": 3,
+          "name": "The Molten Vault"
+        },
+        {
+          "act": 3,
+          "name": "Apex of Filth"
+        }
+      ]
+    },
+    {
+      "act": 3,
+      "name": "Apex of Filth",
+      "town": false,
+      "levels": [
+        41
+      ],
+      "waypoint": "available",
+      "connections": [
+        {
+          "act": 3,
+          "name": "The Drowned City"
+        }
+      ]
+    },
+    {
+      "act": 3,
+      "name": "The Molten Vault",
+      "town": false,
+      "levels": [
+        41
+      ],
+      "waypoint": "available",
+      "connections": [
+        {
+          "act": 3,
+          "name": "The Drowned City"
+        }
+      ]
+    },
+    {
+      "act": 3,
+      "name": "Temple of Kopec",
+      "town": false,
+      "levels": [
+        42
+      ],
+      "waypoint": "none",
+      "connections": [
+        {
+          "act": 3,
+          "name": "Ziggurat Encampment"
+        }
+      ]
+    },
+    {
+      "act": 3,
+      "name": "Utzaal",
+      "town": false,
+      "levels": [
+        43
+      ],
+      "waypoint": "available",
+      "connections": [
+        {
+          "act": 3,
+          "name": "Ziggurat Encampment"
+        },
+        {
+          "act": 3,
+          "name": "Aggorat"
+        }
+      ]
+    },
+    {
+      "act": 3,
+      "name": "Aggorat",
+      "town": false,
+      "levels": [
+        44
+      ],
+      "waypoint": "available",
+      "connections": [
+        {
+          "act": 3,
+          "name": "Utzaal"
+        },
+        {
+          "act": 3,
+          "name": "The Black Chambers"
+        }
+      ]
+    },
+    {
+      "act": 3,
+      "name": "The Black Chambers",
+      "town": false,
+      "levels": [
+        45
+      ],
+      "waypoint": "available",
+      "connections": [
+        {
+          "act": 3,
+          "name": "Aggorat"
+        }
+      ]
+    },
+    {
+      "act": 4,
+      "name": "Kingsmarch",
+      "town": true,
+      "levels": [
+        53
+      ],
+      "waypoint": "available",
+      "connections": [
+        {
+          "act": 3,
+          "name": "Ziggurat Encampment"
+        },
+        {
+          "act": 4,
+          "name": "Isle of Kin"
+        },
+        {
+          "act": 4,
+          "name": "Kedge Bay"
+        },
+        {
+          "act": 4,
+          "name": "Whakapanu Island"
+        },
+        {
+          "act": 4,
+          "name": "Eye of Hinekora"
+        },
+        {
+          "act": 4,
+          "name": "Abandoned Prison"
+        },
+        {
+          "act": 4,
+          "name": "Shrike Island"
+        },
+        {
+          "act": 4,
+          "name": "Arastas"
+        },
+        {
+          "act": 4,
+          "name": "Isle of Decay"
+        },
+        {
+          "act": 4,
+          "name": "Ngakanu"
+        },
+        {
+          "act": 4,
+          "name": "Plunder's Point"
+        },
+        {
+          "act": 4,
+          "name": "Brinerot Cove"
+        }
+      ]
+    },
+    {
+      "act": 4,
+      "name": "Abandoned Prison",
+      "town": false,
+      "levels": [
+        46
+      ],
+      "waypoint": "available",
+      "connections": [
+        {
+          "act": 4,
+          "name": "Kingsmarch"
+        },
+        {
+          "act": 4,
+          "name": "Solitary Confinement"
+        }
+      ]
+    },
+    {
+      "act": 4,
+      "name": "Eye of Hinekora",
+      "town": false,
+      "levels": [
+        46
+      ],
+      "waypoint": "available",
+      "connections": [
+        {
+          "act": 4,
+          "name": "Kingsmarch"
+        },
+        {
+          "act": 4,
+          "name": "Halls of the Dead"
+        }
+      ]
+    },
+    {
+      "act": 4,
+      "name": "Isle of Kin",
+      "town": false,
+      "levels": [
+        46
+      ],
+      "waypoint": "available",
+      "connections": [
+        {
+          "act": 4,
+          "name": "Kingsmarch"
+        },
+        {
+          "act": 4,
+          "name": "Volcanic Warrens"
+        }
+      ]
+    },
+    {
+      "act": 4,
+      "name": "Kedge Bay",
+      "town": false,
+      "levels": [
+        46
+      ],
+      "waypoint": "available",
+      "connections": [
+        {
+          "act": 4,
+          "name": "Kingsmarch"
+        },
+        {
+          "act": 4,
+          "name": "Journey's End"
+        }
+      ]
+    },
+    {
+      "act": 4,
+      "name": "Shrike Island",
+      "town": false,
+      "levels": [
+        46
+      ],
+      "waypoint": "available",
+      "connections": [
+        {
+          "act": 4,
+          "name": "Kingsmarch"
+        }
+      ]
+    },
+    {
+      "act": 4,
+      "name": "Whakapanu Island",
+      "town": false,
+      "levels": [
+        46
+      ],
+      "waypoint": "available",
+      "connections": [
+        {
+          "act": 4,
+          "name": "Kingsmarch"
+        },
+        {
+          "act": 4,
+          "name": "Singing Caverns"
+        }
+      ]
+    },
+    {
+      "act": 4,
+      "name": "Halls of the Dead",
+      "town": false,
+      "levels": [
+        47
+      ],
+      "waypoint": "available",
+      "connections": [
+        {
+          "act": 4,
+          "name": "Eye of Hinekora"
+        },
+        {
+          "act": 4,
+          "name": "Trial of the Ancestors"
+        }
+      ]
+    },
+    {
+      "act": 4,
+      "name": "Journey's End",
+      "town": false,
+      "levels": [
+        47
+      ],
+      "waypoint": "available",
+      "connections": [
+        {
+          "act": 4,
+          "name": "Kedge Bay"
+        }
+      ]
+    },
+    {
+      "act": 4,
+      "name": "Singing Caverns",
+      "town": false,
+      "levels": [
+        47
+      ],
+      "waypoint": "available",
+      "connections": [
+        {
+          "act": 4,
+          "name": "Whakapanu Island"
+        }
+      ]
+    },
+    {
+      "act": 4,
+      "name": "Solitary Confinement",
+      "town": false,
+      "levels": [
+        47
+      ],
+      "waypoint": "available",
+      "connections": [
+        {
+          "act": 4,
+          "name": "Abandoned Prison"
+        }
+      ]
+    },
+    {
+      "act": 4,
+      "name": "Volcanic Warrens",
+      "town": false,
+      "levels": [
+        47
+      ],
+      "waypoint": "available",
+      "connections": [
+        {
+          "act": 4,
+          "name": "Isle of Kin"
+        }
+      ]
+    },
+    {
+      "act": 4,
+      "name": "Trial of the Ancestors",
+      "town": false,
+      "levels": [
+        51
+      ],
+      "waypoint": "available",
+      "connections": [
+        {
+          "act": 4,
+          "name": "Halls of the Dead"
+        }
+      ]
+    },
+    {
+      "act": 4,
+      "name": "Arastas",
+      "town": false,
+      "levels": [
+        52
+      ],
+      "waypoint": "available",
+      "connections": [
+        {
+          "act": 4,
+          "name": "Kingsmarch"
+        },
+        {
+          "act": 4,
+          "name": "The Excavation"
+        }
+      ]
+    },
+    {
+      "act": 4,
+      "name": "The Excavation",
+      "town": false,
+      "levels": [
+        52
+      ],
+      "waypoint": "available",
+      "connections": [
+        {
+          "act": 4,
+          "name": "Arastas"
+        }
+      ]
+    },
+    {
+      "act": 4,
+      "name": "Brinerot Cove",
+      "town": false,
+      "levels": [
+        53
+      ],
+      "waypoint": "available",
+      "connections": [
+        {
+          "act": 4,
+          "name": "Kingsmarch"
+        }
+      ]
+    },
+    {
+      "act": 4,
+      "name": "Heart of the Tribe",
+      "town": false,
+      "levels": [
+        53
+      ],
+      "waypoint": "available",
+      "connections": [
+        {
+          "act": 4,
+          "name": "Ngakanu"
+        }
+      ]
+    },
+    {
+      "act": 4,
+      "name": "Isle of Decay",
+      "town": false,
+      "levels": [
+        53
+      ],
+      "waypoint": "available",
+      "connections": [
+        {
+          "act": 4,
+          "name": "Kingsmarch"
+        }
+      ]
+    },
+    {
+      "act": 4,
+      "name": "Ngakanu",
+      "town": false,
+      "levels": [
+        53
+      ],
+      "waypoint": "available",
+      "connections": [
+        {
+          "act": 4,
+          "name": "Kingsmarch"
+        },
+        {
+          "act": 4,
+          "name": "Heart of the Tribe"
+        }
+      ]
+    },
+    {
+      "act": 4,
+      "name": "Plunder's Point",
+      "town": false,
+      "levels": [
+        53
+      ],
+      "waypoint": "available",
+      "connections": [
+        {
+          "act": 4,
+          "name": "Kingsmarch"
+        }
+      ]
+    },
+    {
+      "act": 5,
+      "name": "The Hideaway",
+      "town": true,
+      "levels": [
+        60
+      ],
+      "waypoint": "available",
+      "connections": [
+        {
+          "act": 5,
+          "name": "Oriath Harbour"
+        },
+        {
+          "act": 5,
+          "name": "Slums of Theopolis"
+        }
+      ]
+    },
+    {
+      "act": 5,
+      "name": "Oriath Harbour",
+      "town": false,
+      "levels": [
+        54
+      ],
+      "waypoint": "available",
+      "connections": [
+        {
+          "act": 4,
+          "name": "Kingsmarch"
+        },
+        {
+          "act": 5,
+          "name": "The Hideaway"
+        }
+      ]
+    },
+    {
+      "act": 5,
+      "name": "Slums of Theopolis",
+      "town": false,
+      "levels": [
+        54
+      ],
+      "waypoint": "none",
+      "connections": [
+        {
+          "act": 5,
+          "name": "The Hideaway"
+        },
+        {
+          "act": 5,
+          "name": "The Cisterns"
+        }
+      ]
+    },
+    {
+      "act": 5,
+      "name": "Plaza of Patrons",
+      "town": false,
+      "levels": [
+        55
+      ],
+      "waypoint": "available",
+      "connections": [
+        {
+          "act": 5,
+          "name": "The Cisterns"
+        },
+        {
+          "act": 5,
+          "name": "The Grand Arena"
+        },
+        {
+          "act": 5,
+          "name": "Eternal Pantheon"
+        }
+      ]
+    },
+    {
+      "act": 5,
+      "name": "The Cisterns",
+      "town": false,
+      "levels": [
+        55
+      ],
+      "waypoint": "available",
+      "connections": [
+        {
+          "act": 5,
+          "name": "Slums of Theopolis"
+        },
+        {
+          "act": 5,
+          "name": "Plaza of Patrons"
+        }
+      ]
+    },
+    {
+      "act": 5,
+      "name": "Eternal Pantheon",
+      "town": false,
+      "levels": [
+        56
+      ],
+      "waypoint": "available",
+      "connections": [
+        {
+          "act": 5,
+          "name": "Plaza of Patrons"
+        },
+        {
+          "act": 5,
+          "name": "The Hallowed Tombs"
+        }
+      ]
+    },
+    {
+      "act": 5,
+      "name": "The Grand Arena",
+      "town": false,
+      "levels": [
+        56
+      ],
+      "waypoint": "available",
+      "connections": [
+        {
+          "act": 5,
+          "name": "Plaza of Patrons"
+        }
+      ]
+    },
+    {
+      "act": 5,
+      "name": "The Hallowed Tombs",
+      "town": false,
+      "levels": [
+        56
+      ],
+      "waypoint": "available",
+      "connections": [
+        {
+          "act": 5,
+          "name": "Eternal Pantheon"
+        },
+        {
+          "act": 5,
+          "name": "Gardens of Cecilia"
+        },
+        {
+          "act": 5,
+          "name": "Blighted Crypt"
+        }
+      ]
+    },
+    {
+      "act": 5,
+      "name": "Fallen Estates",
+      "town": false,
+      "levels": [
+        57
+      ],
+      "waypoint": "available",
+      "connections": [
+        {
+          "act": 5,
+          "name": "Gardens of Cecilia"
+        },
+        {
+          "act": 5,
+          "name": "Estate of the High Templar"
+        },
+        {
+          "act": 5,
+          "name": "Den of Pleasure"
+        }
+      ]
+    },
+    {
+      "act": 5,
+      "name": "Gardens of Cecilia",
+      "town": false,
+      "levels": [
+        57
+      ],
+      "waypoint": "available",
+      "connections": [
+        {
+          "act": 5,
+          "name": "The Hallowed Tombs"
+        },
+        {
+          "act": 5,
+          "name": "Fallen Estates"
+        }
+      ]
+    },
+    {
+      "act": 5,
+      "name": "Blighted Crypt",
+      "town": false,
+      "levels": [
+        58
+      ],
+      "waypoint": "available",
+      "connections": [
+        {
+          "act": 5,
+          "name": "The Hallowed Tombs"
+        }
+      ]
+    },
+    {
+      "act": 5,
+      "name": "Estate of the High Templar",
+      "town": false,
+      "levels": [
+        58
+      ],
+      "waypoint": "available",
+      "connections": [
+        {
+          "act": 5,
+          "name": "Fallen Estates"
+        },
+        {
+          "act": 5,
+          "name": "The Undercroft"
+        }
+      ]
+    },
+    {
+      "act": 5,
+      "name": "The Undercroft",
+      "town": false,
+      "levels": [
+        58
+      ],
+      "waypoint": "available",
+      "connections": [
+        {
+          "act": 5,
+          "name": "Estate of the High Templar"
+        },
+        {
+          "act": 5,
+          "name": "Cradle of the Nine"
+        },
+        {
+          "act": 5,
+          "name": "Den of Pleasure"
+        }
+      ]
+    },
+    {
+      "act": 5,
+      "name": "Cradle of the Nine",
+      "town": false,
+      "levels": [
+        59
+      ],
+      "waypoint": "available",
+      "connections": [
+        {
+          "act": 5,
+          "name": "The Undercroft"
+        },
+        {
+          "act": 5,
+          "name": "The Procession Hall"
+        }
+      ]
+    },
+    {
+      "act": 5,
+      "name": "Den of Pleasure",
+      "town": false,
+      "levels": [
+        59
+      ],
+      "waypoint": "available",
+      "connections": [
+        {
+          "act": 5,
+          "name": "Fallen Estates"
+        },
+        {
+          "act": 5,
+          "name": "The Undercroft"
+        }
+      ]
+    },
+    {
+      "act": 5,
+      "name": "The Procession Hall",
+      "town": false,
+      "levels": [
+        59
+      ],
+      "waypoint": "available",
+      "connections": [
+        {
+          "act": 5,
+          "name": "Cradle of the Nine"
+        },
+        {
+          "act": 5,
+          "name": "Noble Terraces"
+        }
+      ]
+    },
+    {
+      "act": 5,
+      "name": "Noble Terraces",
+      "town": false,
+      "levels": [
+        60
+      ],
+      "waypoint": "available",
+      "connections": [
+        {
+          "act": 5,
+          "name": "The Procession Hall"
+        },
+        {
+          "act": 5,
+          "name": "Square of the Saviour"
+        }
+      ]
+    },
+    {
+      "act": 5,
+      "name": "Square of the Saviour",
+      "town": false,
+      "levels": [
+        60
+      ],
+      "waypoint": "available",
+      "connections": [
+        {
+          "act": 5,
+          "name": "Noble Terraces"
+        }
+      ]
+    },
+    {
+      "act": 6,
+      "name": "All That Remains",
+      "town": true,
+      "levels": [
+        64
+      ],
+      "waypoint": "available",
+      "connections": [
+        {
+          "act": 5,
+          "name": "Square of the Saviour"
+        },
+        {
+          "act": 6,
+          "name": "Corrupted Expanse"
+        }
+      ]
+    },
+    {
+      "act": 6,
+      "name": "Asala's Dream",
+      "town": false,
+      "levels": [
+        61
+      ],
+      "waypoint": "available",
+      "connections": [
+        {
+          "act": 6,
+          "name": "Corrupted Expanse"
+        }
+      ]
+    },
+    {
+      "act": 6,
+      "name": "Corrupted Expanse",
+      "town": false,
+      "levels": [
+        61
+      ],
+      "waypoint": "available",
+      "connections": [
+        {
+          "act": 6,
+          "name": "All That Remains"
+        },
+        {
+          "act": 6,
+          "name": "Asala's Dream"
+        },
+        {
+          "act": 6,
+          "name": "Doryani's Dream"
+        },
+        {
+          "act": 6,
+          "name": "Tavakai's Dream"
+        },
+        {
+          "act": 6,
+          "name": "Oriana's Dream"
+        }
+      ]
+    },
+    {
+      "act": 6,
+      "name": "Doryani's Dream",
+      "town": false,
+      "levels": [
+        61
+      ],
+      "waypoint": "available",
+      "connections": [
+        {
+          "act": 6,
+          "name": "Corrupted Expanse"
+        }
+      ]
+    },
+    {
+      "act": 6,
+      "name": "Tavakai's Dream",
+      "town": false,
+      "levels": [
+        61
+      ],
+      "waypoint": "available",
+      "connections": [
+        {
+          "act": 6,
+          "name": "Corrupted Expanse"
+        }
+      ]
+    },
+    {
+      "act": 6,
+      "name": "Oriana's Dream",
+      "town": false,
+      "levels": [
+        63
+      ],
+      "waypoint": "available",
+      "connections": [
+        {
+          "act": 6,
+          "name": "Corrupted Expanse"
+        },
+        {
+          "act": 6,
+          "name": "Domain of the Beast"
+        }
+      ]
+    },
+    {
+      "act": 6,
+      "name": "Domain of the Beast",
+      "town": false,
+      "levels": [
+        64
+      ],
+      "waypoint": "available",
+      "connections": [
+        {
+          "act": 6,
+          "name": "Oriana's Dream"
+        },
+        {
+          "act": 6,
+          "name": "Nexus of Nightmare"
+        }
+      ]
+    },
+    {
+      "act": 6,
+      "name": "Nexus of Nightmare",
+      "town": false,
+      "levels": [
+        64
+      ],
+      "waypoint": "available",
+      "connections": [
+        {
+          "act": 6,
+          "name": "Domain of the Beast"
+        }
+      ]
+    }
+  ]
+}

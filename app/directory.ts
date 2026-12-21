@@ -1,0 +1,55 @@
+import { legal } from "../seo/tdk.js";
+export const additions: Record<string, string> = {
+  ...legal,
+  "/database/unique-items": "Unique Items",
+  "/database/bosses/campaign": "Campaign Bosses",
+  "/database/bosses/endgame": "Endgame Bosses",
+};
+
+export const groups: Record<string, string[]> = {
+  Weapons: [
+    "Mace",
+    "Sword",
+    "One Hand Sword",
+    "Two Hand Sword",
+    "One Hand Axe",
+    "Two Hand Axe",
+    "One Hand Mace",
+    "Two Hand Mace",
+    "Dagger",
+    "Staff",
+    "Warstaff",
+    "Claw",
+    "Bow",
+    "Crossbow",
+    "Wand",
+    "Sceptre",
+    "Spear",
+    "Talisman",
+    "Flail",
+  ],
+  Armour: ["Helmet", "Body Armour", "Gloves", "Boots"],
+  "Off-hand": [
+    "Shield",
+    "TowerShield",
+    "Targe",
+    "CrestShield",
+    "Buckler",
+    "Focus",
+    "Focii",
+    "Quiver",
+  ],
+  Jewellery: ["Ring", "Amulet", "Belt"],
+  Jewels: ["Jewel"],
+  Flasks: ["LifeFlask", "ManaFlask", "Flask"],
+  Charms: ["Charm"],
+};
+export const materials: Record<string, RegExp> = {
+  Essences: /essence/i,
+  Omens: /omen/i,
+  Catalysts: /catalyst/i,
+  Runes: /\brune\b/i,
+  "Soul Cores": /soul core/i,
+  Emotions: /distilled|liquid emotion/i,
+  Mapping: /waystone|tablet|map fragment|breachstone|logbook/i,
+};

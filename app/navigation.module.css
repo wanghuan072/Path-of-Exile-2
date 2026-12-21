@@ -1,0 +1,216 @@
+.header.header {
+  background: linear-gradient(180deg, #151516, #080a0cfb 85%);
+  border-bottom: 1px solid #826442;
+  box-shadow:
+    0 6px 24px #0007,
+    inset 0 -3px #a5783023;
+}
+.header .menuBoundary {
+  width: min(1450px, 94%);
+  margin: auto;
+  min-height: 72px;
+  display: grid;
+  grid-template-columns: auto 1fr auto;
+  gap: clamp(14px, 3vw, 55px);
+}
+.header .desktop {
+  display: flex;
+  justify-content: center;
+  align-items: stretch;
+  align-self: stretch;
+  gap: clamp(0px, 0.6vw, 10px);
+}
+.desktop > a,
+.group > a {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  padding: 0 13px;
+  white-space: nowrap;
+  font-size: 14px;
+  font-weight: 600;
+  position: relative;
+}
+.group > a {
+  height: 100%;
+  cursor: pointer;
+}
+.desktop [data-current] {
+  color: #f7d19a;
+}
+.desktop > [data-current],
+.desktop > a:hover,
+.group:is(:hover, :focus-within) > summary {
+  background: linear-gradient(transparent 30%, #b9823924);
+}
+.desktop > [data-current]::after,
+.group[data-current]::after,
+.group:is(:hover, :focus-within)::after {
+  content: "";
+  position: absolute;
+  bottom: 0;
+  left: 12px;
+  right: 12px;
+  height: 2px;
+  background: #e3b773;
+  box-shadow: 0 0 10px #df9a4b99;
+  pointer-events: none;
+}
+.group:is(:hover, :focus-within) > summary svg {
+  transform: rotate(180deg);
+}
+.header .group .dropdown,
+.header .mobile .mobilePanel {
+  border: 1px solid #987346;
+  background: linear-gradient(145deg, #1c1c1b, #0c1013);
+  box-shadow:
+    0 14px 36px #000c,
+    inset 0 0 0 3px #0e1011;
+}
+.header .group .dropdown {
+  right: auto;
+  left: 0;
+  min-width: 220px;
+}
+.header .dropdown a,
+.header .mobileLinks a {
+  font-size: 14px;
+  border: 1px solid transparent;
+}
+.header .dropdown a:hover,
+.header .dropdown a[aria-current],
+.header .mobileLinks a:hover,
+.header .mobileLinks a[aria-current] {
+  background: #c08a4222;
+  border-color: #a87d433b;
+  box-shadow: none;
+}
+.actions {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+.header .actions .search,
+.header .mobile > summary {
+  display: grid;
+  place-items: center;
+  width: 36px;
+  height: 38px;
+  color: #e6be84;
+}
+.header .actions .assistant {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 12px;
+  font-size: 14px;
+  font-weight: 600;
+  white-space: nowrap;
+  color: #ffe4b6;
+  border: 1px solid #bc8c5d;
+  background: linear-gradient(#873522, #4f1a12);
+  box-shadow: inset 0 0 0 2px #451a12;
+}
+.header .actions .assistant:hover {
+  background: #823621;
+}
+.header .mobile {
+  display: none;
+}
+@media (max-width: 1240px) {
+  .header .menuBoundary {
+    display: flex;
+    justify-content: space-between;
+  }
+  .header .desktop {
+    display: none;
+  }
+  .header .mobile {
+    display: block;
+  }
+  .header .mobile .mobilePanel {
+    width: min(390px, 94vw);
+    max-height: 75dvh;
+    overflow: auto;
+  }
+  .header .mobilePanel nav {
+    display: block;
+  }
+  .header .mobileLinks {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+  }
+  .mobileSection {
+    margin-top: 9px;
+    padding-top: 9px;
+    border-top: 1px solid #51432f;
+  }
+  .mobileSection strong {
+    display: block;
+    padding: 4px 9px;
+    font:
+      600 14px Cinzel,
+      Georgia;
+    color: #edc184;
+  }
+}
+@media (max-width: 550px) {
+  .header .menuBoundary {
+    min-height: 60px;
+    gap: 8px;
+  }
+  .actions {
+    gap: 6px;
+  }
+  .header .actions .assistant {
+    width: 34px;
+    height: 34px;
+    justify-content: center;
+    padding: 0;
+  }
+  .header .actions .assistant span {
+    display: none;
+  }
+  .header .actions .search,
+  .header .mobile > summary {
+    width: 30px;
+  }
+}
+@media (max-width: 365px) {
+  .header .menuBoundary > a {
+    font-size: 18px;
+    gap: 5px;
+  }
+  .header .menuBoundary > a i {
+    width: 29px;
+    height: 29px;
+  }
+  .header .actions {
+    gap: 4px;
+  }
+}
+
+.group {
+  position: relative;
+}
+.header .group .dropdown {
+  display: none;
+  position: absolute;
+  top: 100%;
+  z-index: 9;
+  padding: 8px;
+  max-height: calc(100dvh - 85px);
+  overflow: auto;
+}
+.header .group:is(:hover, :focus-within):not([data-closed]) .dropdown {
+  display: block;
+}
+.header .group .dropdown a {
+  display: block;
+  padding: 10px 13px;
+}
+.header .mobileSection strong a {
+  padding: 3px 0;
+  color: inherit;
+}
