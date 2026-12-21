@@ -1,5 +1,12 @@
 "use client";
-import { useEffect, useEffectEvent, useId, useRef, useState } from "react";
+import {
+  useLayoutEffect,
+  useEffect,
+  useEffectEvent,
+  useId,
+  useRef,
+  useState,
+} from "react";
 import {
   ArrowUp,
   BowArrow,
@@ -15,6 +22,7 @@ import {
   Eye,
   Trash2,
 } from "lucide-react";
+import type { Starters } from "./chat-starters";
 import type { config } from "./db";
 import { compareItems, type Values } from "./compare";
 import { compactText, conversationPatch, recentContext } from "./chat-context";
@@ -43,6 +51,13 @@ type AccessPrompt = {
   loginRequired: boolean;
   resetsAt?: string;
 };
+
+const homeQuestions = [
+  "Which Ranger ascendancy fits my playstyle?",
+  "Compare two pieces of gear",
+  "How does Ice Shot work?",
+  "What changed in the latest patch?",
+];
 type Settings = ReturnType<typeof config>;
 type Session = {
   snapshot?: string;
@@ -260,6 +275,7 @@ export function AssistantLink() {
 export function Ask({
   settings,
   context = [],
+  starters,
   question = "",
   stage,
   patch,
@@ -267,53 +283,74 @@ export function Ask({
 }: {
   settings: Settings;
   context?: Context[];
+  starters?: Starters;
   question?: string;
   stage?: string;
   patch?: string;
   label?: string;
 }) {
-  const dialog = useRef<HTMLDialogElement>(null),
-    [open, set] = useState(false);
+  const dialog = useRef<HTMLDialogElement>(null);
+  const [session, setSession] = useState<Session | null>(null);
+  useLayoutEffect(() => {
+    const panel = dialog.current;
+    if (session && panel && !panel.open) panel.showModal();
+  }, [session]);
+
   return (
     <>
       <button
+        type="button"
+        aria-haspopup="dialog"
         className={s.primary}
-        onClick={() => {
-          set(true);
-          dialog.current?.showModal();
-        }}
+        onClick={() =>
+          setSession({
+            ...fresh(),
+            context,
+            draft:
+              question ||
+              starters?.questions[0] ||
+              (context.length
+                ? "What should I know about " +
+                  context.map((x) => x.name).join(" and ") +
+                  "?"
+                : ""),
+            stage,
+            ...(patch && { patch }),
+          })
+        }
       >
         ✦　{label}
       </button>
-      <dialog className={s.dialog} ref={dialog} onClose={() => set(false)}>
-        {open && (
+      {session && (
+        <dialog
+          className={s.dialog}
+          ref={dialog}
+          aria-label="Exile AI"
+          onClose={(event) => {
+            // Native close events can arrive after the same dialog has reopened.
+            if (!event.currentTarget.open) setSession(null);
+          }}
+        >
           <Chat
             settings={settings}
-            initial={{
-              ...fresh(),
-              context,
-              draft:
-                question ||
-                "What should I know about " +
-                  context.map((x) => x.name).join(" and ") +
-                  "?",
-              stage,
-              ...(patch && { patch }),
-            }}
+            initial={session}
+            starters={starters}
             close={() => dialog.current?.close()}
           />
-        )}
-      </dialog>
+        </dialog>
+      )}
     </>
   );
 }
 export function Chat({
   settings,
   initial,
+  starters,
   close,
 }: {
   settings: Settings;
   initial?: Session;
+  starters?: Starters;
   close?: () => void;
 }) {
   const [all, set] = useState<Session[]>([initial || fresh()]),
@@ -338,6 +375,13 @@ export function Chat({
     fullButton = useRef<HTMLButtonElement>(null);
   const current = all[index],
     { character, messages, draft, context } = current;
+  const pagePrompts =
+    initial &&
+    index === 0 &&
+    initial.context.every((c) => context.some((x) => x.id === c.id))
+      ? starters
+      : undefined;
+
   const league = current.league?.trim();
   const invalidLeague = Boolean(
     league && !/^[a-z0-9][a-z0-9 '’-]{1,62}$/i.test(league),
@@ -809,30 +853,32 @@ export function Chat({
           {!preview && !messages.length && (
             <div className={s.welcome}>
               <Eye size={38} />
-              <h2>What brings you to Wraeclast?</h2>
+              <h2>
+                {pagePrompts?.title ??
+                  (initial ? "Ask Exile AI" : "What brings you to Wraeclast?")}
+              </h2>
               <div>
-                {[
-                  "Which Ranger ascendancy fits my playstyle?",
-                  "Compare two pieces of gear",
-                  "How does Ice Shot work?",
-                  "What changed in the latest patch?",
-                ].map((t, i) => (
-                  <button
-                    key={t}
-                    onClick={() => {
-                      update({ draft: t });
-                      toggle(i === 1);
-                      input.current?.focus();
-                    }}
-                  >
-                    {[BowArrow, Scale, Gem, ScrollText].map((Icon, n) =>
-                      n === i ? <Icon key={n} size={17} aria-hidden /> : null,
-                    )}{" "}
-                    {t} ↗
-                  </button>
-                ))}
+                {(pagePrompts?.questions ?? (initial ? [] : homeQuestions)).map(
+                  (t, i) => (
+                    <button
+                      key={t}
+                      onClick={() => {
+                        update({ draft: t });
+                        toggle(!initial && t === "Compare two pieces of gear");
+                        input.current?.focus();
+                      }}
+                    >
+                      {[BowArrow, Scale, Gem, ScrollText].map((Icon, n) =>
+                        n === i ? <Icon key={n} size={17} aria-hidden /> : null,
+                      )}{" "}
+                      {t} ↗
+                    </button>
+                  ),
+                )}
               </div>
-              <button onClick={() => view(true)}>View example</button>
+              {!initial && (
+                <button onClick={() => view(true)}>View example</button>
+              )}
             </div>
           )}
           {preview && (
@@ -968,7 +1014,12 @@ export function Chat({
             <button
               key={c.id}
               onClick={() =>
-                update({ context: context.filter((v) => v.id !== c.id) })
+                update({
+                  context: context.filter((v) => v.id !== c.id),
+                  ...(pagePrompts?.questions.includes(draft)
+                    ? { draft: "" }
+                    : {}),
+                })
               }
             >
               {c.name} ×

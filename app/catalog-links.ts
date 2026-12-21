@@ -1,3 +1,4 @@
+import { buildRedirects } from "../seo/build-paths.js";
 export const catalogPageSize = 48;
 const listOnly =
   /^(\/database\/(?:items|skill-gems|support-gems|currency|bosses|modifiers))\/([^?#]+)/;
@@ -8,6 +9,8 @@ export function catalogList(path: string) {
 }
 
 export function publicHref(href: string, name?: string) {
+  if (Object.hasOwn(buildRedirects, href))
+    return buildRedirects[href as keyof typeof buildRedirects];
   const match = listOnly.exec(href);
   if (!match || !catalogList(href)) return href;
   const [, list, key] = match;

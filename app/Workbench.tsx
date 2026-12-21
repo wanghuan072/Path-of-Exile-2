@@ -1,3 +1,4 @@
+import { BaseChoice, SlotLinks } from "./ModifierControls";
 import { tdk } from "../seo/tdk";
 import { cache } from "react";
 import { config, db, type Entry } from "./db";
@@ -14,21 +15,6 @@ const label = (v: string) =>
 const link = (path: string, p: Params) =>
   path + "?" + new URLSearchParams(Object.entries(p).filter(([, v]) => v));
 const alpha = (a: Entry, b: Entry) => a.name.localeCompare(b.name);
-function Advice({
-  question,
-  entries = [],
-}: {
-  question: string;
-  entries?: Entry[];
-}) {
-  return (
-    <Ask
-      settings={config()}
-      question={question}
-      context={entries.map(({ id, name }) => ({ id, name }))}
-    />
-  );
-}
 function CardArt({ url }: { url: string }) {
   const key: Params = {
     "/database/items": "Iron Ring",
@@ -138,7 +124,11 @@ export function Hub() {
         <div key={name} className={s.links}>
           <b>{name}</b>
           {list
-            .filter((t) => a.list("items").some((x) => x.type === t))
+            .filter((t) =>
+              a
+                .list("items")
+                .some((x) => x.type === t && x.props.Rarity === "Base"),
+            )
             .map((t) => (
               <a key={t} href={link("/database/items", { slot: t })}>
                 {label(t)}
@@ -147,31 +137,6 @@ export function Hub() {
         </div>
       ))}
     </section>
-  );
-}
-function Pick({
-  name,
-  title,
-  rows,
-  value,
-}: {
-  name: string;
-  title: string;
-  rows: Entry[];
-  value?: string;
-}) {
-  return (
-    <label>
-      {title}
-      <select name={name} defaultValue={value || ""}>
-        <option value="">Choose {title.toLowerCase()}</option>
-        {rows.map((x) => (
-          <option key={x.id} value={x.id}>
-            {x.name} · {label(x.type)}
-          </option>
-        ))}
-      </select>
-    </label>
   );
 }
 const baseIndex = cache(() => {
@@ -200,6 +165,7 @@ function Mods({ p }: { p: Params }) {
   const { bases, slots } = baseIndex(),
     path = "/database/modifiers";
   const options = [...new Set(bases.map((b) => b.type))].sort();
+  const craftTarget = p.slot ? "my " + p.slot.toLowerCase() : "my equipment";
   const choices = bases.filter((b) => !p.slot || b.type === p.slot),
     base = choices.find((b) => b.id === p.base);
   const level = (x: Entry) => Number(x.props["Required level (export)"]);
@@ -292,7 +258,10 @@ function Mods({ p }: { p: Params }) {
             </option>
           ))}
         </select>
-        <Pick name="base" title="Base" rows={choices} value={base?.id} />
+        <BaseChoice
+          rows={choices.map((x) => [x.id, x.name + " · " + label(x.type)])}
+          value={base?.id}
+        />
         <label>
           Item level
           <input
@@ -364,17 +333,33 @@ function Mods({ p }: { p: Params }) {
           {chosen.length > 0 && <a href={planLink([])}>Clear targets</a>}
         </article>
       )}
-      <Advice
-        entries={base ? [base] : []}
-        question={
-          "How can I craft " +
-          [p.q, p.stat, p.type].filter(Boolean).join(" ") +
-          " on " +
-          (base?.name || p.slot || "my equipment") +
-          (p.ilvl ? " at item level " + p.ilvl : "") +
-          (chosen.length ? " targeting " + chosen.map(effect).join(", ") : "") +
-          "?"
-        }
+      <Ask
+        settings={config()}
+        context={base ? [{ id: base.id, name: base.name }] : []}
+        starters={{
+          title: base?.name || p.slot || "Crafting modifiers",
+          questions: [
+            "How do I craft " +
+              ([p.q, p.stat, p.type].filter(Boolean).join(" ") ||
+                "a useful modifier") +
+              " on " +
+              (base?.name || craftTarget) +
+              (p.ilvl ? " at item level " + p.ilvl : "") +
+              (chosen.length
+                ? " targeting " + chosen.map(effect).join(", ")
+                : "") +
+              "?",
+            "What item level do I need for " +
+              (p.stat || p.q || "the modifiers I want") +
+              "?",
+            "Which prefixes and suffixes can appear together on " +
+              (base?.name || craftTarget) +
+              "?",
+            "Is it worth crafting on " +
+              (base?.name || craftTarget) +
+              " or should I find a better base?",
+          ],
+        }}
       />
       <div className={s.table}>
         <table>
@@ -412,17 +397,10 @@ function Mods({ p }: { p: Params }) {
                   <td>{level(x)}</td>
                   <td>{effect(x) || label(String(x.props.Group))}</td>
                   <td>
-                    {[...(slots.get(x.id) ?? [])].map((t) => (
-                      <a
-                        key={t}
-                        href={link(path, {
-                          slot: t,
-                          q: x.name.split(" · ")[0],
-                        })}
-                      >
-                        {label(t)}{" "}
-                      </a>
-                    ))}
+                    <SlotLinks
+                      slots={[...(slots.get(x.id) ?? [])]}
+                      name={x.name.split(" · ")[0]}
+                    />
                   </td>
                 </tr>
               ))}

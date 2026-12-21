@@ -107,8 +107,8 @@ export const slug = (s: string) =>
     .replace(/^-|-$/g, "");
 export const cleanName = (s: string) =>
   s.normalize("NFKC").replaceAll("’", "'").trim().toLowerCase();
-export const guideSlug = (source: string) =>
-  new URL(source).pathname.split("/").at(-1)!;
+import { guideSlug } from "../seo/build-paths.js";
+export { guideSlug };
 export const stageId = (index: number) => "stage-" + (index + 1);
 export function buildGuideIdentity(guide: Guide) {
   const database = db();

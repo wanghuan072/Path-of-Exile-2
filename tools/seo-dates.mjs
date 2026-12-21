@@ -1,3 +1,4 @@
+import { guideSlug, mergedBuild } from "../seo/build-paths.js";
 import { format } from "prettier";
 import fs from "node:fs";
 import { createHash } from "node:crypto";
@@ -18,7 +19,7 @@ const guides = json("data/build-guides.local.json").filter((g) =>
   /^https:\/\/poe2source\.com\/build-guides\/[a-z0-9-]+$/.test(g.source),
 );
 const builds = Object.fromEntries(
-  guides.map((g) => ["/builds/guides/" + g.source.split("/").at(-1), g]),
+  guides.map((g) => ["/builds/guides/" + guideSlug(g.source), g]),
 );
 const campaign = json("data/campaign-areas.json").areas.concat(
   json("data/campaign-encounters.json").items,
@@ -39,6 +40,10 @@ for (const f of [
   "GuideArticle",
   "ClassGuide",
   "Workbench",
+  "PlayerNotes",
+  "BuildAdvice",
+  "ModifierControls",
+  "PatchTopics",
 ])
   templates.set(
     f,
@@ -68,6 +73,7 @@ for (const p of [
   ...Array.from({ length: 6 }, (_, i) => "/campaign/act-" + (i + 1)),
   ...Array.from(articles.matchAll(/slug: "(.*?)"/g), (m) => "/guides/" + m[1]),
 ]) {
+  if (p === mergedBuild) continue;
   if (!details[p]) throw Error("Add detail TDK for " + p);
   routes[p] = details[p];
 }
@@ -90,11 +96,17 @@ function inputs(p) {
   if (p === "/updates")
     return [
       content("Timeline"),
+      content("PatchTopics"),
       part(lib, "const notes:", "function UniqueModifiers"),
       group("updates"),
       updates?.records || updates,
     ];
-  if (p === "/skill-tree") return [content("Tree"), nodes];
+  if (p === "/skill-tree")
+    return [
+      content("Tree"),
+      part(content("PlayerNotes"), "function TreeHelp", "function ClassHelp"),
+      nodes,
+    ];
   if (p === "/guides")
     return [
       content("GuideArticle"),
@@ -104,12 +116,17 @@ function inputs(p) {
     ];
   if (p.startsWith("/guides/"))
     return [
-      content("GuideArticle"),
+      part(content("GuideArticle"), "function GuideArticle("),
       articles.split('slug: "').find((s) => s.startsWith(k + '"')),
     ];
   if (p === "/classes")
     return [
       part(site, "function Index(", "function EquipmentMarket"),
+      part(
+        content("PlayerNotes"),
+        "function ClassHelp",
+        "function DatabaseHelp",
+      ),
       group("classes"),
     ];
   if (p.startsWith("/classes/"))
@@ -130,16 +147,38 @@ function inputs(p) {
       group("builds"),
     ];
   if (builds[p])
-    return [part(lib, "function BuildGuide(", "function ActTabs("), builds[p]];
+    return [
+      part(lib, "function BuildGuide(", "function ActTabs("),
+      builds[p],
+      ...(p.endsWith("-endgame")
+        ? [part(content("BuildAdvice"), "function EndgameTransition")]
+        : []),
+      ...(p.endsWith("/skeletal-sniper-infernalist")
+        ? [
+            part(
+              content("BuildAdvice"),
+              "function SniperNotes",
+              "function EndgameTransition",
+            ),
+          ]
+        : []),
+    ];
   if (p.startsWith("/builds/"))
     return [
       part(site, "function Details(", "function Site("),
+      part(content("BuildAdvice"), "const advice", "function SniperNotes"),
       entries.find((e) => e.href === p),
     ];
   if (p.startsWith("/campaign")) {
     const n = Number(k.split("-")[1]);
     return [
-      part(lib, "function Campaign(", "function Bosses("),
+      part(
+        lib,
+        p === "/campaign"
+          ? "function CampaignCheckpoints("
+          : "function Campaign(",
+        "function Bosses(",
+      ),
       campaign.filter((x) => !n || x.act === n),
       quests.filter((x) => !n || x.body.includes("Act " + n)),
     ];
@@ -147,6 +186,7 @@ function inputs(p) {
   if (p === "/database")
     return [
       part(content("Workbench"), "function FrequentEntries(", "function Mods("),
+      part(content("PlayerNotes"), "function DatabaseHelp"),
       Object.entries(records)
         .filter(([path]) => /^\/database\/[^/]+$/.test(path))
         .map(([, v]) => v.description),
@@ -161,7 +201,11 @@ function inputs(p) {
       group("bosses"),
     ];
   if (k === "modifiers")
-    return [part(content("Workbench"), "function Mods("), group(k)];
+    return [
+      part(content("Workbench"), "function Mods("),
+      content("ModifierControls"),
+      group(k),
+    ];
   if (k.endsWith("-gems"))
     return [
       part(lib, "function GemCatalog(", "function ItemCatalog("),

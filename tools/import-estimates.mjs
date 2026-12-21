@@ -40,7 +40,11 @@ const lock = await fs.open(file + ".lock", "wx");
 const temporary = file + "." + process.pid + ".tmp";
 try {
   try {
-    for (const snapshot of JSON.parse(await fs.readFile(file, "utf8")))
+    const previous = await fs.readFile(file, "utf8").catch((error) => {
+      if (error.code !== "ENOENT") throw error;
+      return fs.readFile("data/market/tool-prices.json", "utf8");
+    });
+    for (const snapshot of JSON.parse(previous))
       snapshots.set(
         JSON.stringify([snapshot.league, snapshot.category]),
         snapshot,

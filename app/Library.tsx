@@ -1,3 +1,6 @@
+import { buildQuestions, campaignQuestions } from "./chat-starters";
+import { SniperNotes, EndgameTransition } from "./BuildAdvice";
+import { mergedBuild } from "../seo/build-paths.js";
 import { Timeline } from "./Timeline";
 import { groups, materials } from "./directory";
 import { Levels } from "./Controls";
@@ -204,6 +207,11 @@ function BuildFinder({ p }: { p: Filters }) {
   );
   if (p.sort === "name")
     rows.sort((a, b) => a.guide.title.localeCompare(b.guide.title));
+  const buildNames = [
+    ...new Set(
+      rows.map(({ guide }) => guide.title.replace(/\s*\(Endgame\)$/i, "")),
+    ),
+  ];
   const featured = rows.filter(({ guide }) =>
     [
       "Lightning Arrow Deadeye",
@@ -235,11 +243,27 @@ function BuildFinder({ p }: { p: Filters }) {
           <Ask
             settings={config()}
             context={chosen ? [{ id: chosen.id, name: chosen.name }] : []}
-            question={
-              chosen
-                ? "Which starter build fits my " + chosen.name + " and budget?"
-                : "Which starter build fits my class and budget?"
-            }
+            starters={{
+              title: (chosen?.name || "Starter") + " builds",
+              questions: [
+                "Which " +
+                  (chosen ? chosen.name + " " : "") +
+                  "build can I level without trading?",
+                buildNames.length > 1
+                  ? "How do " +
+                    buildNames[0] +
+                    " and " +
+                    buildNames[1] +
+                    " compare against bosses?"
+                  : buildNames[0]
+                    ? "Which gear upgrades matter most for " +
+                      buildNames[0] +
+                      " against bosses?"
+                    : "Which builds suit my current gear?",
+                "What should I upgrade before my first maps?",
+                "Which builds can I play without a specific unique item?",
+              ],
+            }}
           />
           <a href="#build-index">Build Index ↗</a>
         </div>
@@ -359,7 +383,7 @@ function BuildFinder({ p }: { p: Filters }) {
                         " → " + guide.stages.at(-1)?.stage}
                     </span>
                     <span>{guide.version}</span>
-                    <Star id={"guide:" + key} />
+                    <Star id={"guide:" + guide.source.split("/").at(-1)} />
                   </div>
                 );
               })}
@@ -388,10 +412,14 @@ function BuildFinder({ p }: { p: Filters }) {
         )}
       </section>
       <details className={s.panel}>
-        <summary>Earlier build outlines</summary>
+        <summary>More builds by skill</summary>
+        <p>
+          Open a skill to compare campaign gear, early maps and boss encounters.
+        </p>
         <ul>
           {db()
             .list("builds")
+            .filter((e) => e.href !== mergedBuild)
             .map((entry) => (
               <li key={entry.id}>
                 <a href={publicHref(entry.href, entry.name)}>{entry.name}</a>
@@ -399,6 +427,36 @@ function BuildFinder({ p }: { p: Filters }) {
             ))}
         </ul>
       </details>
+      {!p.page && !p.q && (
+        <section className={s.panel}>
+          <h2>Choosing a Path of Exile 2 build</h2>
+          <h3>Starting with an empty stash</h3>
+          <p>
+            Choose a guide that begins in Act 1. Read the opening skill list and
+            check which weapon the character uses. If a later stage switches
+            weapons, keep the current setup equipped until you can use the
+            replacement and its gems together. Open the next stage early so you
+            know which drops to keep.
+          </p>
+          <h3>What should I spend currency on first?</h3>
+          <p>
+            Pick one problem from your last fight. If you ran out of mana,
+            compare the cost of your main skill with and without the newest
+            support. If a boss killed you in a single hit, look at your life and
+            resistances before spending currency on a weapon. Use{" "}
+            <a href="/database/items">equipment bases</a> to check level and
+            attribute requirements before buying an upgrade.
+          </p>
+          <h3>Moving into maps</h3>
+          <p>
+            Compare the last campaign stage with the first map stage side by
+            side. Look for changes to weapon type, Spirit reservation and the
+            skills used against single targets. A guide that starts at endgame
+            may assume you already have those pieces. Try one change in a
+            familiar area before replacing the rest of your gear.
+          </p>
+        </section>
+      )}
     </>
   );
 }
@@ -413,7 +471,7 @@ function EntityLink({ name, kind }: { name: string; kind?: string }) {
 }
 
 function BuildGuide({ guide }: { guide: Guide }) {
-  const guideKey = guideSlug(guide.source);
+  const guideKey = guide.source.split("/").at(-1)!;
   const settings = config();
   return (
     <>
@@ -435,11 +493,11 @@ function BuildGuide({ guide }: { guide: Guide }) {
                 },
               ]}
               stage={guide.stages[0].stage}
-              question={
-                "What should I upgrade first in " +
-                guide.stages[0].stage +
-                " for this build?"
-              }
+              starters={buildQuestions(
+                guide.title,
+                guide.stages[0].stage,
+                guide.stages[0].skills,
+              )}
             />
             <Star id={"guide:" + guideKey} />
           </div>
@@ -457,6 +515,8 @@ function BuildGuide({ guide }: { guide: Guide }) {
           <a href="/builds">← All builds</a>
         </nav>
         <div>
+          {guideKey === "skeletal-sniper-infernalist" && <SniperNotes />}
+          <EndgameTransition id={guideKey} />
           {guide.stages.map((stage, i) => {
             const previous = guide.stages[i - 1];
             const gear = stage.gear.map((item) => {
@@ -503,11 +563,12 @@ function BuildGuide({ guide }: { guide: Guide }) {
                         },
                       ]}
                       stage={stage.stage}
-                      question={
-                        "What should I upgrade first in " +
-                        stage.stage +
-                        " for this build?"
-                      }
+                      starters={buildQuestions(
+                        guide.title,
+                        stage.stage,
+                        stage.skills,
+                        previous,
+                      )}
                     />
                   )}
                 </header>
@@ -627,6 +688,57 @@ function ActTabs({ act }: { act?: number }) {
   );
 }
 
+function CampaignCheckpoints() {
+  return (
+    <section className={s.panel}>
+      <h2>Path of Exile 2 campaign checkpoints</h2>
+
+      <p>
+        Open your current act and search for the quest name in your journal. Use
+        the area list to find a nearby waypoint, then check the boss list for
+        optional fights on the same route.
+      </p>
+      <h3>Acts 1–3 · Pick up permanent bonuses</h3>
+      <p>
+        In Clearfell, use the Head of the Winter Wolf after defeating Beira to
+        claim the cold resistance bonus. In Act 2, keep both halves of Ancient
+        Vows for the altar in the Valley of the Titans. In Act 3, check The Azak
+        Bog if your next persistent skill needs more Spirit.
+      </p>
+      <h3>Acts 4–6 · Plan your first maps</h3>
+      <p>
+        Compare the Act 4 reward choices with your equipped gear before
+        deciding. Look for the Spirit reward in the Blighted Crypt in Act 5.
+        Before you leave Act 6, check your resistances with your mapping gear
+        equipped and revisit any missed objectives on the{" "}
+        <a href="/guides/poe-2-campaign-permanent-rewards">
+          permanent rewards checklist
+        </a>
+        .
+      </p>
+      <h3>Coming back after a break</h3>
+      <p>
+        Match your last waypoint to the areas in each act. If you remember a
+        boss name instead, open{" "}
+        <a href="/database/bosses/campaign">campaign bosses</a> and filter by
+        act. Check the objective against your quest journal before running the
+        area again. Some stops need a conversation or a quest item after the
+        fight.
+      </p>
+      <h3>When a reward seems to be missing</h3>
+      <p>
+        Check your inventory for an unused quest item. Then look at your
+        character sheet with the same gear equipped as before the fight. If you
+        switched weapons or replaced jewellery, an attribute or resistance
+        change can mask the bonus you just claimed. For a choice reward, check
+        which option you took before backtracking.
+      </p>
+      <a href="/guides/poe-2-endgame-atlas-waystones">
+        Choose your first Waystone →
+      </a>
+    </section>
+  );
+}
 function Campaign({ path, p }: { path: string; p: Filters }) {
   const data = library();
   const act = Number(path.match(/\/act-([1-6])$/)?.[1] ?? 0);
@@ -672,13 +784,7 @@ function Campaign({ path, p }: { path: string; p: Filters }) {
                   name: title,
                 },
               ]}
-              question={
-                allRewards
-                  ? "Which permanent campaign rewards should I check for my character?"
-                  : "What permanent rewards should I collect in Act " +
-                    act +
-                    "?"
-              }
+              starters={campaignQuestions(act || undefined)}
             />
           )}
         </div>
@@ -714,36 +820,7 @@ function Campaign({ path, p }: { path: string; p: Filters }) {
             ))}
           </div>
 
-          <section className={s.panel}>
-            <h2>What to check before leaving an act</h2>
-            <p>
-              Open your current act and search for the quest name in your
-              journal. Use the area list to find a nearby waypoint, then check
-              the boss list for optional fights on the same route.
-            </p>
-            <h3>Acts 1–3 · Pick up permanent bonuses</h3>
-            <p>
-              In Clearfell, use the Head of the Winter Wolf after defeating
-              Beira to claim the cold resistance bonus. In Act 2, keep both
-              halves of Ancient Vows for the altar in the Valley of the Titans.
-              In Act 3, check The Azak Bog if your next persistent skill needs
-              more Spirit.
-            </p>
-            <h3>Acts 4–6 · Plan your first maps</h3>
-            <p>
-              Compare the Act 4 reward choices with your equipped gear before
-              deciding. Look for the Spirit reward in the Blighted Crypt in Act
-              5. Before you leave Act 6, check your resistances with your
-              mapping gear equipped and revisit any missed objectives on the{" "}
-              <a href="/guides/poe-2-campaign-permanent-rewards">
-                permanent rewards checklist
-              </a>
-              .
-            </p>
-            <a href="/guides/poe-2-endgame-atlas-waystones">
-              Choose your first Waystone →
-            </a>
-          </section>
+          <CampaignCheckpoints />
         </>
       ) : (
         <>
@@ -1048,11 +1125,17 @@ function Bosses({ path, p }: { path: string; p: Filters }) {
             <Ask
               settings={config()}
               context={[{ id: "page:boss:" + boss.slug, name: boss.name }]}
-              question={
-                "How do I prepare for " +
-                boss.name +
-                ", and what should I watch for in the fight?"
-              }
+              starters={{
+                title: boss.name,
+                questions: [
+                  "How do I reach " + boss.name + "?",
+                  "Which attacks should I watch for against " + boss.name + "?",
+                  "What can " + boss.name + " drop?",
+                  "Which defences should I check before fighting " +
+                    boss.name +
+                    "?",
+                ],
+              }}
             />
           </div>
         </Banner>
@@ -1254,10 +1337,20 @@ function Bosses({ path, p }: { path: string; p: Filters }) {
         <a href="/campaign/rewards">Permanent rewards</a>
         <Ask
           settings={config()}
-          question={
+          starters={
             campaign || p.act || p.reward
-              ? "Which campaign bosses grant permanent bonuses?"
-              : "Where can I find " + (p.q || "endgame boss drops") + "?"
+              ? campaignQuestions(Number(p.act) || undefined)
+              : {
+                  title: "Endgame bosses",
+                  questions: [
+                    p.q
+                      ? "Where can I find " + p.q + "?"
+                      : "Which endgame boss should I try first?",
+                    "Which bosses need keys or fragments?",
+                    "How can I tell which boss drops a specific unique?",
+                    "Which defences should I check before my first pinnacle fight?",
+                  ],
+                }
           }
         />
       </nav>
@@ -1702,6 +1795,21 @@ function ItemCatalog({
   const a = db();
   const money = kind === "currency";
   const href = uniqueOnly ? "/database/unique-items" : "/database/" + kind;
+  const rarity = uniqueOnly
+    ? "Unique"
+    : p.rarity === "Unique"
+      ? "Unique"
+      : p.q?.trim() && !p.rarity
+        ? null
+        : "Base";
+  const slots = new Set(
+    money
+      ? []
+      : a
+          .list(kind)
+          .filter((x) => !rarity || x.props.Rarity === rarity)
+          .map((x) => x.type),
+  );
   const unique = uniqueDetails();
   const data = a.query(
     kind,
@@ -1721,7 +1829,7 @@ function ItemCatalog({
     },
     catalogPageSize,
     (entry) =>
-      (!uniqueOnly || entry.props.Rarity === "Unique") &&
+      (money || !rarity || entry.props.Rarity === rarity) &&
       (!p.group ||
         (money
           ? Object.hasOwn(materials, p.group) &&
@@ -1738,7 +1846,7 @@ function ItemCatalog({
     return href + (query.size ? "?" + query.toString() : "");
   };
   const featured =
-    !uniqueOnly &&
+    (uniqueOnly || money) &&
     !p.group &&
     !p.q &&
     !p.slot &&
@@ -1784,7 +1892,7 @@ function ItemCatalog({
             ? "Hover or tap a currency to see its effect and instructions."
             : uniqueOnly
               ? "Compare unique modifiers and see where to find each item."
-              : "Browse equipment bases and uniques by name, rarity and slot."
+              : "Compare equipment bases by slot and level. Search by name to include unique items."
         }
       >
         <nav className={s.tabs} aria-label="Item collections">
@@ -1812,12 +1920,12 @@ function ItemCatalog({
         <select name="group" aria-label="Collection" defaultValue={p.group}>
           <option value="">All collections</option>
           {Object.keys(money ? materials : groups)
-            .filter(
-              (k) =>
-                !money ||
-                a
-                  .list(kind)
-                  .some((x) => materials[k].test(x.name + " " + x.type)),
+            .filter((k) =>
+              !money
+                ? groups[k].some((slot) => slots.has(slot))
+                : a
+                    .list(kind)
+                    .some((x) => materials[k].test(x.name + " " + x.type)),
             )
             .map((k) => (
               <option key={k}>{k}</option>
@@ -1836,21 +1944,25 @@ function ItemCatalog({
           </select>
         )}
         {!money &&
-          (uniqueOnly ? ["slot"] : ["slot", "rarity"]).map((facet) => (
-            <select
-              name={facet}
-              key={facet}
-              defaultValue={p[facet] ?? ""}
-              aria-label={facet}
-            >
-              <option value="">
-                All {facet === "slot" ? "slots" : "rarities"}
-              </option>
-              {(data.facets[facet] ?? []).toSorted().map((value) => (
-                <option key={value}>{value}</option>
-              ))}
-            </select>
-          ))}
+          (!uniqueOnly && p.q?.trim() ? ["slot", "rarity"] : ["slot"]).map(
+            (facet) => (
+              <select
+                name={facet}
+                key={facet}
+                defaultValue={p[facet] ?? ""}
+                aria-label={facet}
+              >
+                <option value="">
+                  All {facet === "slot" ? "slots" : "rarities"}
+                </option>
+                {(facet === "slot" ? [...slots] : (data.facets[facet] ?? []))
+                  .toSorted()
+                  .map((value) => (
+                    <option key={value}>{value}</option>
+                  ))}
+              </select>
+            ),
+          )}
         {!money && (
           <input
             type="number"
@@ -1991,7 +2103,7 @@ export function Library({ path, p }: { path: string; p: Filters }) {
           p={p}
         />
       ) : path.startsWith("/updates") ? (
-        <Timeline notes={notes} />
+        <Timeline notes={notes} selected={p.patch} />
       ) : (
         <ItemCatalog
           uniqueOnly={path === "/database/unique-items"}
@@ -2050,6 +2162,12 @@ function OpeningSkills({ guide }: { guide: Guide }) {
   );
 }
 export function Directory({ expanded = false }: { expanded?: boolean }) {
+  const baseSlots = new Set(
+    db()
+      .list("items")
+      .filter((x) => x.props.Rarity === "Base")
+      .map((x) => x.type),
+  );
   return (
     <div className={s.directory}>
       {Object.entries({
@@ -2110,7 +2228,16 @@ export function Directory({ expanded = false }: { expanded?: boolean }) {
         <div key={label}>
           <strong>{label}</strong>
           {list.map((t) => (
-            <a key={t} href={"/database/items?slot=" + encodeURIComponent(t)}>
+            <a
+              key={t}
+              href={
+                (baseSlots.has(t)
+                  ? "/database/items"
+                  : "/database/unique-items") +
+                "?slot=" +
+                encodeURIComponent(t)
+              }
+            >
               {t.replace(/([a-z])([A-Z])/g, "$1 $2")}
             </a>
           ))}

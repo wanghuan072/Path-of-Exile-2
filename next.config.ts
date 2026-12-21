@@ -23,6 +23,8 @@ const nextConfig: NextConfig = {
       "./data/game-*.json",
       "./data/tool-rules.json",
       "./data/market/tool-prices.json",
+      "./data/market/tool-exchange.json",
+      "./data/market/exchange/*.json.gz",
       "./data/active.json",
       "./data/releases/" + active.id + "/catalog.json",
       "./data/releases/" + active.id + "/routes.json",

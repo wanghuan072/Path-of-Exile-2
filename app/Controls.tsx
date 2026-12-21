@@ -303,7 +303,26 @@ export function Compare({
                 <Ask
                   settings={settings}
                   context={pair.map(({ name, id }) => ({ name, id }))}
-                  question="Compare these two entries. What information do you need from me?"
+                  starters={{
+                    title: pair.map((x) => x.name).join(" vs "),
+                    questions: classes
+                      ? [
+                          "How do " +
+                            pair[0].name +
+                            " and " +
+                            pair[1].name +
+                            " play differently?",
+                          "Which is easier to level with basic gear?",
+                          "How do their ascendancies change their playstyles?",
+                          "Which would suit a player who struggles with bosses?",
+                        ]
+                      : [
+                          "Which of these items fits my build?",
+                          "How do the equip requirements differ?",
+                          "Which stats matter most for damage?",
+                          "What should I check before swapping?",
+                        ],
+                  }}
                 />
                 <Table
                   rows={compareItems(numeric(pair[0]), numeric(pair[1]))}

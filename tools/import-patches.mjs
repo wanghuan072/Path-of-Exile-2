@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import fs from "node:fs/promises";
 import { chromium } from "playwright";
 
+import { validShortHotfix } from "./patch-validation.mjs";
 const seedPosts = [
   ["1.0.0", "683"],
   ["1.0.0b", "8442"],
@@ -24,6 +25,8 @@ async function importPatches() {
     assert(Array.isArray(prior));
   } catch (error) {
     if (error.code !== "ENOENT") throw error;
+    prior = JSON.parse(await fs.readFile("data/game-patches.json", "utf8"));
+    assert(Array.isArray(prior) && prior.length);
   }
   const postId = (record) => new URL(record.source).pathname.split("/").at(-1);
   const records = [];
@@ -44,6 +47,7 @@ async function importPatches() {
         );
       assert.equal(new URL(page.url()).origin, "https://pathofexile2.com");
     }
+    const notices = new Map();
     let posts = seedPosts;
     if (incremental) {
       await open("https://pathofexile2.com/en/community/patch-notes/top");
@@ -66,8 +70,10 @@ async function importPatches() {
           id &&
           version &&
           /patch notes|hotfix|^content update/i.test(title)
-        )
+        ) {
           discovered.set(id, version);
+          notices.set(id, title);
+        }
       }
       assert(
         discovered.size > 0,
@@ -121,8 +127,9 @@ async function importPatches() {
         "Official patch heading changed.",
       );
       assert(
-        sections.some(({ blocks }) => blocks.join(" ").length >= 60),
-        "Patch article was incomplete: " + patch,
+        sections.some(({ blocks }) => blocks.join(" ").length >= 60) ||
+          validShortHotfix(sections, notices.get(post)),
+        "Patch article was incomplete: " + patch + " post " + post,
       );
       let sequence = 0;
       for (const { title, anchor, blocks } of sections) {
@@ -154,6 +161,7 @@ async function importPatches() {
       ...records,
     ];
     assert(new Set(merged.map(({ id }) => id)).size === merged.length);
+    merged.sort((a, b) => Number(postId(a)) - Number(postId(b)));
     const json = JSON.stringify(merged);
     if (json !== JSON.stringify(prior)) {
       await fs.writeFile(temp, json);

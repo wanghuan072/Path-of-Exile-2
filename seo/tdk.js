@@ -1,3 +1,4 @@
+import { buildRedirects } from "./build-paths.js";
 import detailData from "../data/page-tdk.json" with { type: "json" };
 
 export const origin = "https://pathofexile2.tools";
@@ -9,6 +10,7 @@ export const legal = {
   "/legal/contact-us": "Contact Us",
 };
 export const redirects = {
+  ...buildRedirects,
   "/privacy": "/legal/privacy-policy",
   "/terms": "/legal/terms-of-service",
   "/about": "/legal/about-us",
@@ -62,8 +64,8 @@ const entries = {
   ],
   "/database/items": [
     "PoE 2 Items",
-    "PoE 2 Items - Weapon Bases, Armour Slots and Unique Gear",
-    "Browse PoE 2 items by slot, rarity and required level. Compare weapon damage and armour values, then check which modifiers can roll on your chosen base.",
+    "PoE 2 Items - Weapon Bases, Armour and Equipment Slots",
+    "Browse PoE 2 items by base type, slot and required level. Compare weapon damage and armour values, then check which modifiers can roll on your chosen base.",
   ],
   "/database/unique-items": [
     "PoE 2 Unique Items",
@@ -169,7 +171,7 @@ export const pageLabels = {
 
 const pageDescriptions = {
   "/database/items":
-    "Compare weapons and armour by slot, level and rarity. Check base damage, defences and requirements before choosing your next upgrade.",
+    "Compare weapons and armour by slot, level and base type. Check base damage, defences and requirements before choosing your next upgrade.",
   "/database/unique-items":
     "Look up unique equipment by slot. Compare base types, read special modifiers and check known boss drops before you farm.",
   "/database/skill-gems":

@@ -32,6 +32,13 @@ try {
     !checkpoint && fs.existsSync(file)
       ? JSON.parse(fs.readFileSync(file))
       : { cursor: null, rows: {}, empty: [] };
+  const published =
+    incremental &&
+    !checkpoint &&
+    !a.cursor &&
+    fs.existsSync(dir + "tool-exchange.json")
+      ? JSON.parse(fs.readFileSync(dir + "tool-exchange.json")).next
+      : undefined;
   let cursor =
     from === "recent"
       ? completed - hours * 3600
@@ -39,6 +46,7 @@ try {
         ? Date.parse(from) / 1000
         : (checkpoint?.next ??
           a.cursor ??
+          published ??
           (incremental ? completed - 3600 : null));
   const firstHour = checkpoint?.first ?? cursor;
   if (incremental) fs.mkdirSync(hourly, { recursive: true });
@@ -60,7 +68,7 @@ try {
       : incremental
         ? await requestHour(url)
         : execFileSync(
-            "curl.exe",
+            process.platform === "win32" ? "curl.exe" : "curl",
             ["-fsS", "--compressed", "--max-time", "30", url],
             { maxBuffer: 33554432 },
           );

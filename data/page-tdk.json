@@ -59,11 +59,6 @@
     "title": "PoE 2 Rolling Slam Titan - Build and Gear Overview",
     "description": "Learn the timing of consecutive attacks with PoE 2 Rolling Slam Titan. Compare gear upgrades by stage and leave room to pull back between slams."
   },
-  "/builds/skeletal-sniper-infernalist": {
-    "keyword": "PoE 2 Skeletal Sniper Infernalist",
-    "title": "PoE 2 Skeletal Sniper Infernalist - Minion Setup and Spirit",
-    "description": "Check how many minions your PoE 2 Skeletal Sniper Infernalist can sustain. Review your gear and skills before reserving more resources in the next act."
-  },
   "/builds/arc-stormweaver": {
     "keyword": "PoE 2 Arc Stormweaver",
     "title": "PoE 2 Arc Stormweaver - Lightning Skills and Shock Upgrades",
@@ -99,11 +94,6 @@
     "title": "PoE 2 Essence Drain Contagion Lich - Leveling Gear and Gems",
     "description": "Pair Contagion with Essence Drain on a PoE 2 Essence Drain Contagion Lich. Follow the skill setup through the campaign and check your gear for early maps."
   },
-  "/builds/guides/grenade-gemling": {
-    "keyword": "PoE 2 Grenade Tactician",
-    "title": "PoE 2 Grenade Tactician - Skills and Gear by Stage",
-    "description": "Compare Explosive Grenade and Gas Grenade setups for a PoE 2 Grenade Tactician. See what to equip in Act 1 and which affixes to keep for the first maps."
-  },
   "/builds/guides/lightning-arrow-deadeye": {
     "keyword": "PoE 2 Lightning Arrow Deadeye",
     "title": "PoE 2 Lightning Arrow Deadeye - Skills and Gear by Stage",
@@ -134,20 +124,10 @@
     "title": "PoE 2 Spark Comet Stormweaver (Endgame) - Build Guide",
     "description": "Switch from Spark to Comet with the PoE 2 Spark Comet Stormweaver (Endgame) guide. Check skill setups and see which gear to change before the swap."
   },
-  "/builds/guides/spark-stormweaver": {
-    "keyword": "PoE 2 Ember Fusillade Stormweaver",
-    "title": "PoE 2 Ember Fusillade Stormweaver - Skills and Gear by Stage",
-    "description": "Start with Spark and Frost Bomb on a PoE 2 Ember Fusillade Stormweaver. See when the skill setup changes and what to equip before you begin running maps."
-  },
   "/builds/guides/trap-shadow-infiltrator-endgame": {
     "keyword": "PoE 2 Trap Shadow Infiltrator (Endgame)",
     "title": "PoE 2 Trap Shadow Infiltrator (Endgame) - Build Guide",
     "description": "Plan your PoE 2 Trap Shadow Infiltrator (Endgame) around Shrapnel Trap. Compare skill setups and see which gear to change as you move between stages."
-  },
-  "/builds/guides/twister-huntress": {
-    "keyword": "PoE 2 Spear Spirit Walker",
-    "title": "PoE 2 Spear Spirit Walker - Skills and Gear by Stage",
-    "description": "Level a PoE 2 Spear Spirit Walker using Explosive Spear and Lightning Spear. Compare equipment by slot and see what changes between Act 1 and early maps."
   },
   "/builds/guides/whirling-martial-artist": {
     "keyword": "PoE 2 Whirling Martial Artist",
@@ -193,5 +173,20 @@
     "keyword": "PoE 2 Endgame Guide",
     "title": "PoE 2 Endgame Guide - First Maps, Waystones and the Atlas",
     "description": "Read the PoE 2 endgame guide before your first map. Learn how to choose a Waystone, check map modifiers and plan a safe route through the Atlas."
+  },
+  "/builds/guides/grenade-tactician": {
+    "keyword": "PoE 2 Grenade Tactician",
+    "title": "PoE 2 Grenade Tactician - Skills and Gear by Stage",
+    "description": "Compare Explosive Grenade and Gas Grenade setups for a PoE 2 Grenade Tactician. See what to equip in Act 1 and which affixes to keep for the first maps."
+  },
+  "/builds/guides/ember-fusillade-stormweaver": {
+    "keyword": "PoE 2 Ember Fusillade Stormweaver",
+    "title": "PoE 2 Ember Fusillade Stormweaver - Skills and Gear by Stage",
+    "description": "Start with Spark and Frost Bomb on a PoE 2 Ember Fusillade Stormweaver. See when the skill setup changes and what to equip before you begin running maps."
+  },
+  "/builds/guides/spear-spirit-walker": {
+    "keyword": "PoE 2 Spear Spirit Walker",
+    "title": "PoE 2 Spear Spirit Walker - Skills and Gear by Stage",
+    "description": "Level a PoE 2 Spear Spirit Walker using Explosive Spear and Lightning Spear. Compare equipment by slot and see what changes between Act 1 and early maps."
   }
 }

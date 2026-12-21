@@ -27,7 +27,16 @@ function run(script, args, env = {}) {
 async function updateRepoe() {
   const active = read("data/active.json").id;
   assert(typeof active === "string" && /^[\w-]+$/.test(active));
-  const current = read(`data/raw/${active}/manifest.json`);
+  const raw = "data/raw/" + active + "/manifest.json";
+  const current = fs.existsSync(raw)
+    ? read(raw)
+    : read("data/releases/" + active + "/catalog.json");
+  current.exportVersion ??= current.version;
+  assert(
+    current.id === active &&
+      current.exportVersion &&
+      /^[a-f0-9]{40}$/.test(current.commit),
+  );
   const response = await fetch("https://repoe-fork.github.io/poe2/", {
     signal: AbortSignal.timeout(25_000),
   });
@@ -139,6 +148,7 @@ try {
 }
 try {
   fs.writeFileSync(lock, String(process.pid));
+  const successful = [];
   const state = fs.existsSync(stateFile) ? read(stateFile) : {};
   for (const [name, interval, update] of jobs) {
     if (selected && selected !== name) continue;
@@ -148,13 +158,17 @@ try {
     if (previous.nextAt > started && (!selected || previous.failures)) continue;
     try {
       const result = await update();
-      if (["repoe", "poe-ninja", "official-patches"].includes(name))
+      if (name !== "repoe" || result.startsWith("Activated "))
         run("pack-tools.mjs", [name]);
       state[name] = {
         lastSuccess: new Date().toISOString(),
-        nextAt: started + interval,
+        nextAt:
+          process.env.GITHUB_ACTIONS === "true"
+            ? (Math.floor(started / interval) + 1) * interval
+            : started + interval,
         failures: 0,
       };
+      successful.push(name);
       log(name + ": " + (result || "complete"));
     } catch (error) {
       const details = [error.message, error.stdout, error.stderr]
@@ -174,6 +188,7 @@ try {
     saveState(state);
   }
   run("seo-dates.mjs", []);
+  fs.writeFileSync(dir + "/successful.json", JSON.stringify(successful));
 } finally {
   fs.closeSync(lock);
   fs.unlinkSync(lockFile);

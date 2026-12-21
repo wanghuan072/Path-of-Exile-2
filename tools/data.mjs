@@ -42,7 +42,7 @@ const url = (n) =>
     : repo + file(n);
 const curl = (u, ...args) =>
   execFileSync(
-    "curl.exe",
+    process.platform === "win32" ? "curl.exe" : "curl",
     [
       "--compressed",
       "-fsS",

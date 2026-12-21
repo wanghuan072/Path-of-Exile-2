@@ -40,16 +40,37 @@ async function read({ params, searchParams }: Input) {
     const rest = new URLSearchParams(p).toString();
     permanentRedirect("/database/bosses/campaign" + (rest ? "?" + rest : ""));
   }
+  if (
+    url === "/database/items" &&
+    !p.q &&
+    p.rarity !== "Base" &&
+    (p.rarity === "Unique" ||
+      (p.slot &&
+        !db()
+          .list("items")
+          .some((x) => x.type === p.slot && x.props.Rarity === "Base") &&
+        db()
+          .list("items")
+          .some((x) => x.type === p.slot && x.props.Rarity === "Unique")))
+  ) {
+    delete p.rarity;
+    const rest = new URLSearchParams(p).toString();
+    redirect("/database/unique-items" + (rest ? "?" + rest : ""));
+  }
   if ("page" in p && Object.keys(p).length === 1) {
     if (!Object.hasOwn(pageLabels, url)) redirect(url);
     const kind = path.at(-1)!;
     const total =
       url === "/builds"
         ? library().guides.length
-        : url === "/database/unique-items"
+        : url === "/database/unique-items" || url === "/database/items"
           ? db()
               .list("items")
-              .filter((x) => x.props.Rarity === "Unique").length
+              .filter(
+                (x) =>
+                  x.props.Rarity ===
+                  (url === "/database/items" ? "Base" : "Unique"),
+              ).length
           : db().list(kind).length;
     const last = Math.max(
       1,

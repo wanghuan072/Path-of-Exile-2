@@ -1,3 +1,6 @@
+import { ClassHelp, TreeHelp, DatabaseHelp } from "./PlayerNotes";
+import { BuildAdvice } from "./BuildAdvice";
+import { mergedBuild } from "../seo/build-paths.js";
 import { archive, formatPatchDate } from "./Timeline";
 import { notes } from "./Library";
 import { TextPage } from "./legal/TextPage";
@@ -22,7 +25,8 @@ import {
   UniqueModifiers,
   itemLibraryDetails,
 } from "./Library";
-import { library, libraryTitle } from "./library-data";
+import { classQuestions, buildQuestions } from "./chat-starters";
+import { buildGuideIdentity, library, libraryTitle } from "./library-data";
 import { monthlyPlan } from "./billing/plan";
 import { Support, History } from "./Rules";
 import { recentCurrencyRows, equipmentEstimates } from "./market-data";
@@ -604,7 +608,11 @@ function Index({ kind, p }: { kind: string; p: Record<string, string> }) {
               settings={settings}
               context={[{ id: p.buildId, name: a.byId.get(p.buildId)!.name }]}
               stage={p.stage}
-              question="What should I consider before choosing this passive?"
+              starters={buildQuestions(
+                a.byId.get(p.buildId)!.name,
+                p.stage || "campaign",
+                [],
+              )}
             />
           </div>
         ) : null}
@@ -631,6 +639,7 @@ function Index({ kind, p }: { kind: string; p: Record<string, string> }) {
             a.list("classes").find((x) => x.name === "Ranger")?.node
           }
         />
+        <TreeHelp />
         <Rows
           rows={a
             .list("passives")
@@ -651,6 +660,7 @@ function Index({ kind, p }: { kind: string; p: Record<string, string> }) {
           <SearchBox />
         </div>
         <Hub />
+        <DatabaseHelp />
       </>
     );
   const pageSize = database || kind === "modifiers" ? catalogPageSize : 12;
@@ -707,12 +717,15 @@ function Index({ kind, p }: { kind: string; p: Record<string, string> }) {
           <>
             <Ask
               settings={settings}
-              question={
-                build
-                  ? "Which starter build fits my class and budget? " +
-                    [p.class, p.budget].filter(Boolean).join(" ")
-                  : "Help me explore " + names[kind]
-              }
+              starters={{
+                title: "Choosing a class",
+                questions: [
+                  "Which class is easiest to level with gear I find myself?",
+                  "How do Witch minions and Sorceress spells differ in boss fights?",
+                  "Should I pick Ranger or Mercenary for ranged attacks?",
+                  "Which melee classes let me move between attacks?",
+                ],
+              }}
             />
             <a className={s.explore} href={cls ? "#compare" : "#results"}>
               {cls
@@ -889,6 +902,7 @@ function Index({ kind, p }: { kind: string; p: Record<string, string> }) {
           )}
         </section>
       </div>
+      {cls && <ClassHelp />}
     </>
   );
 }
@@ -968,7 +982,7 @@ function Details({ e, p }: { e: Entry; p: Record<string, string> }) {
     stage = p.stage || "campaign",
     refs = a.linked(e.links),
     back = a.related(e),
-    builds = back.filter((x) => x.kind === "builds");
+    builds = back.filter((x) => x.kind === "builds" && x.href !== mergedBuild);
   const currencyId = e.id.replace(/^(?:base:|bulk:repoe:item:)/, "");
   const market = k === "currency" ? recentCurrencyRows(currencyId) : [];
   const currencyNames =
@@ -1067,14 +1081,24 @@ function Details({ e, p }: { e: Entry; p: Record<string, string> }) {
           settings={config()}
           context={[{ id: e.id, name: e.name }]}
           stage={b ? stage : undefined}
+          starters={
+            c
+              ? classQuestions(
+                  e,
+                  library().guides.filter(
+                    (g) => buildGuideIdentity(g).cls?.id === e.id,
+                  ),
+                )
+              : b
+                ? buildQuestions(e.name, stage.replaceAll("-", " "), [
+                    refs[1].name,
+                  ])
+                : undefined
+          }
           question={
-            b
-              ? "What should I upgrade first at this stage?"
-              : c
-                ? "Which " + e.name + " ascendancy fits my playstyle?"
-                : item
-                  ? "Is " + e.name + " worth replacing my current gear?"
-                  : ""
+            item
+              ? "Is " + e.name + " worth replacing my current gear?"
+              : undefined
           }
         />{" "}
         <Star id={e.id} />
@@ -1152,9 +1176,13 @@ function Details({ e, p }: { e: Entry; p: Record<string, string> }) {
                   ) : null}
                 </div>
                 {b &&
-                  (e.stages && Object.hasOwn(e.stages, stage) ? (
+                  (["campaign", "early-maps", "endgame"].includes(stage) ? (
                     <>
-                      <p>{e.stages[stage]}</p>
+                      <p>
+                        {stage === "endgame"
+                          ? "Check your boss setup against a single target before changing your tree."
+                          : e.stages?.[stage]}
+                      </p>
                       <h2 id="Skills">Skill Setup</h2>
                       <Rows rows={[refs[1]]} />
                       <p>{refs[1].body}</p>
@@ -1166,15 +1194,7 @@ function Details({ e, p }: { e: Entry; p: Record<string, string> }) {
                         {map}
                         <Rows rows={[refs[2]]} />
                       </div>
-                      <h2 id="Gear">Gear Priorities</h2>
-                      <p>
-                        1. Check your main hand against the skill’s
-                        requirements.
-                        {"\n"}2. Compare body armour for defence without losing
-                        required attributes.{"\n"}3. Use rings to address a
-                        measured resistance gap. Check actual rolls before
-                        switching.
-                      </p>
+                      <BuildAdvice skill={refs[1].name} stage={stage} />
                     </>
                   ) : (
                     <p>Stage not documented.</p>
@@ -1355,8 +1375,8 @@ function Details({ e, p }: { e: Entry; p: Record<string, string> }) {
                   <h2>Build Overview</h2>
                   {props}
                   <p>
-                    Editorial outline. No in-game benchmarks or validated point
-                    path.
+                    Use the skill and passive links to check your next upgrade
+                    against the points you have available.
                   </p>
                 </>
               ) : n ? (

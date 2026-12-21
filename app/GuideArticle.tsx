@@ -1,3 +1,4 @@
+import { campaignQuestions } from "./chat-starters";
 import { fieldGuides } from "./field-guides";
 import { config, type Entry } from "./db";
 import { Ask } from "./Chat";
@@ -50,7 +51,7 @@ export function GuideIndex() {
       <p>Track your campaign rewards or take your first steps on the Atlas.</p>
       <GuideCards />
       <section>
-        <h2>Where should I start?</h2>
+        <h2>Which Path of Exile 2 guide should I use?</h2>
         <h3>My character is short on Spirit or resistances</h3>
         <p>
           Open the campaign checklist and jump to the act where you missed a
@@ -73,6 +74,22 @@ export function GuideIndex() {
           last campaign stage with the first mapping setup. Check which gems
           change and which item slots supply the attributes you need before
           replacing several pieces at once.
+        </p>
+        <h3>I am starting a second character</h3>
+        <p>
+          Open the campaign guide at your current act and use the checklist as
+          you go. If you already have a weapon in your stash, check its required
+          level and attributes before planning around it. Keep a lower-level
+          replacement handy for the stretch before you can equip it.
+        </p>
+        <h3>My first few maps are too risky</h3>
+        <p>
+          Read the Atlas guide with a Waystone in your inventory. Look at each
+          modifier and decide which one would cause trouble for your character.
+          A character that needs time to finish a slam has different priorities
+          from a caster who runs out of mana in a long fight. Set the difficult
+          stone aside, finish a safer map, then adjust one piece of gear before
+          trying again.
         </p>
       </section>
     </div>
@@ -112,7 +129,19 @@ export function GuideArticle({ entry }: { entry: Entry }) {
         <Ask
           settings={config()}
           context={[{ id: entry.id, name: entry.name }]}
-          question={g.question}
+          starters={
+            campaign
+              ? campaignQuestions()
+              : {
+                  title: "Atlas and Waystones",
+                  questions: [
+                    g.question,
+                    "Which Waystone modifiers are dangerous for my build?",
+                    "How do I keep a supply of Waystones?",
+                    "When should I head for a Precursor Tower?",
+                  ],
+                }
+          }
         />{" "}
         <Star id={entry.id} />
       </header>

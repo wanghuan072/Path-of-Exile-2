@@ -1,5 +1,6 @@
 import "@fontsource/cinzel/600.css";
 import "./globals.css";
+import s from "./loading.module.css";
 import { Suspense } from "react";
 import { site } from "./db";
 export const metadata = {
@@ -34,7 +35,22 @@ export default function Layout({ children }: { children: React.ReactNode }) {
             }),
           }}
         />
-        <Suspense fallback={<main>Opening Exile AI…</main>}>
+        <Suspense
+          fallback={
+            <main className={s.screen}>
+              <div role="status" className={s.status}>
+                <div className={s.sigil} aria-hidden="true">
+                  <span />
+                </div>
+                <strong>Exile AI</strong>
+                <div className={s.rule} aria-hidden="true">
+                  ◆
+                </div>
+                <span>Loading Wraeclast…</span>
+              </div>
+            </main>
+          }
+        >
           {children}
         </Suspense>
       </body>

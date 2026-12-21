@@ -22,11 +22,11 @@ export function proxy(req: NextRequest) {
     target.hash = "database-search";
     return NextResponse.redirect(target, 308);
   }
-  if (Object.hasOwn(redirects, path))
-    return NextResponse.redirect(
-      new URL(redirects[path as keyof typeof redirects], req.url),
-      308,
-    );
+  if (Object.hasOwn(redirects, path)) {
+    const target = new URL(redirects[path as keyof typeof redirects], req.url);
+    if (path.startsWith("/builds/")) target.search = req.nextUrl.search;
+    return NextResponse.redirect(target, 308);
+  }
   if (path.startsWith("/updates/")) {
     const version = path
       .match(/^\/updates\/patch[/-](\d+[.-]\d+[.-]\d+[a-z]?)$/)?.[1]

@@ -1,3 +1,4 @@
+import { guideSlug } from "../seo/build-paths.js";
 import fs from "node:fs";
 import type { Entry } from "./db";
 
@@ -158,7 +159,7 @@ export function loadBuildRules(snapshot: string, entries: Entry[]) {
         .filter(Boolean)
         .join("\n"),
       source: [guide.source],
-      href: "/builds/guides/" + slug + "#stage-" + (i + 1),
+      href: "/builds/guides/" + guideSlug(guide.source) + "#stage-" + (i + 1),
       props: { Stage: stage.stage, "Guide version": guide.version },
       patch: "Guide scope unverified for exact patch",
       aliases: [guide.title],

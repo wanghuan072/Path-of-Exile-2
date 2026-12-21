@@ -1,4 +1,5 @@
 import fs from "node:fs";
+import { gunzipSync } from "node:zlib";
 
 export type Market = {
   hour: number;
@@ -37,7 +38,10 @@ function marketFile<T>(name: string, empty: T) {
     try {
       const modified = fs.statSync(file).mtimeMs;
       if (modified !== stamp) {
-        data = JSON.parse(fs.readFileSync(file, "utf8")) as T;
+        const bytes = fs.readFileSync(file);
+        data = JSON.parse(
+          (name.endsWith(".gz") ? gunzipSync(bytes) : bytes).toString("utf8"),
+        ) as T;
         stamp = modified;
       }
       return data;
@@ -51,10 +55,17 @@ export const currencyMarket = marketFile<{
   rows: Record<string, Market>;
   cursor?: number;
 }>("history.json", { rows: {} });
-const hourlyCursor = marketFile<{ first?: number; next?: number }>(
+const localHours = marketFile<{ first?: number; next?: number }>(
   "hourly-cursor.json",
   {},
 );
+const publishedHours = marketFile<{ first?: number; next?: number }>(
+  "tool-exchange.json",
+  {},
+);
+function hourlyCursor() {
+  return localHours().next ? localHours() : publishedHours();
+}
 const hourlyReaders = new Map<number, () => Record<string, Market>>();
 
 export function latestCurrencyCursor() {
@@ -76,7 +87,10 @@ export function currencyRowsAt(hour: number) {
   if (!reader) {
     if (hourlyReaders.size >= 48)
       hourlyReaders.delete(hourlyReaders.keys().next().value!);
-    reader = marketFile<Record<string, Market>>(`hours/${hour}.json`, {});
+    reader = marketFile<Record<string, Market>>(
+      localHours().next ? `hours/${hour}.json` : `exchange/${hour}.json.gz`,
+      {},
+    );
     hourlyReaders.set(hour, reader);
   }
   return reader();

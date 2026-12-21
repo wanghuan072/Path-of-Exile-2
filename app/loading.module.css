@@ -1,0 +1,113 @@
+.screen {
+  min-height: 100vh;
+  min-height: 100dvh;
+  display: grid;
+  place-items: center;
+  overflow: hidden;
+  background:
+    radial-gradient(
+      ellipse at center,
+      #07090db3 0%,
+      #080b10ad 38%,
+      #050609f5 100%
+    ),
+    linear-gradient(#0c101591, #0a0b0ecf),
+    url("/images/eclipse.webp") center / cover no-repeat #090c10;
+}
+.status {
+  text-align: center;
+  padding: 28px 12px;
+  color: #d1c2a9;
+  font:
+    14px/1.5 Georgia,
+    serif;
+  letter-spacing: 0.08em;
+}
+.status strong {
+  display: block;
+  color: #f6deae;
+  font:
+    600 clamp(30px, 4vw, 44px)/1.2 Cinzel,
+    Georgia,
+    serif;
+  text-transform: uppercase;
+  letter-spacing: 0.14em;
+  text-indent: 0.14em;
+  text-shadow: 0 2px 12px #000;
+}
+.sigil {
+  position: relative;
+  width: clamp(88px, 20vmin, 140px);
+  aspect-ratio: 1;
+  margin: 0 auto 26px;
+  border-radius: 50%;
+  border: 1px solid #b28a4966;
+  background: radial-gradient(circle, #ff9a3829, transparent 68%);
+  box-shadow:
+    0 0 64px #b7511426,
+    inset 0 0 22px #a963191a;
+}
+.sigil::before,
+.sigil::after,
+.sigil span {
+  content: "";
+  position: absolute;
+  border-radius: 50%;
+}
+.sigil::before {
+  inset: 7%;
+  border: 1px dashed #c798535e;
+  outline: 1px solid #a5804759;
+  outline-offset: 4px;
+}
+.sigil span {
+  inset: -2px;
+  background: conic-gradient(
+    transparent 25%,
+    #ffcc77 49%,
+    transparent 50%,
+    transparent 75%,
+    #ffcc77 99%,
+    transparent
+  );
+  mask: radial-gradient(
+    closest-side,
+    transparent calc(100% - 2px),
+    black calc(100% - 1px)
+  );
+  animation: orbit 3s linear infinite;
+}
+.sigil::after {
+  inset: 14%;
+  background: url("/images/logo.png") center / contain no-repeat;
+  filter: drop-shadow(0 0 9px #ff8b3255);
+}
+.rule {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: min(294px, 74vw);
+  margin: 10px auto 12px;
+  color: #dbad63;
+  font-size: 10px;
+}
+.rule::before,
+.rule::after {
+  content: "";
+  flex: 1;
+  height: 1px;
+  background: linear-gradient(90deg, transparent, #ba8948);
+}
+.rule::after {
+  transform: rotate(180deg);
+}
+@keyframes orbit {
+  to {
+    transform: rotate(360deg);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .sigil span {
+    animation: none;
+  }
+}

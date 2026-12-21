@@ -1,3 +1,4 @@
+import { PatchTopics } from "./PatchTopics";
 import { db } from "./db";
 import { library } from "./library-data";
 import s from "./timeline.module.css";
@@ -114,7 +115,13 @@ export const formatPatchDate = (v: string) =>
     year: "numeric",
     timeZone: "UTC",
   });
-export function Timeline({ notes }: { notes: Record<string, string[]> }) {
+export function Timeline({
+  notes,
+  selected,
+}: {
+  selected?: string;
+  notes: Record<string, string[]>;
+}) {
   const patches = [...library().patches].sort(([a], [b]) =>
     b.localeCompare(a, "en", { numeric: true }),
   );
@@ -175,17 +182,17 @@ export function Timeline({ notes }: { notes: Record<string, string[]> }) {
                     <li key={n}>{n}</li>
                   ))}
                 </ul>
-                <details>
-                  <summary>Patch notes by topic</summary>
-                  {chapters.map(({ title, excerpts }, i) => (
-                    <details key={i}>
-                      <summary>{title}</summary>
-                      {excerpts.map((text, j) => (
-                        <p key={j}>{text}</p>
-                      ))}
-                    </details>
-                  ))}
-                </details>
+                <PatchTopics
+                  version={version}
+                  initial={
+                    selected === version
+                      ? chapters.map(({ title, excerpts }) => ({
+                          title,
+                          excerpts,
+                        }))
+                      : undefined
+                  }
+                />
                 {fixes.length > 0 && (
                   <details open={index === 0}>
                     <summary>Hotfixes · {fixes.length}</summary>

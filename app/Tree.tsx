@@ -1419,7 +1419,21 @@ export function Tree({
                 key={active.id}
                 settings={settings}
                 context={[{ id: "node:" + active.id, name: active.name }]}
-                question={"How does " + active.name + " affect my build?"}
+                starters={{
+                  title: active.name,
+                  questions: [
+                    "How does " +
+                      active.name +
+                      " work" +
+                      (classStart ? " on a " + classStart : "") +
+                      "?",
+                    "Which skills benefit most from " + active.name + "?",
+                    "When should I take " + active.name + " while leveling?",
+                    "What conditions can stop " +
+                      active.name +
+                      " from helping my build?",
+                  ],
+                }}
               />
             )}
             <h2>Connected</h2>

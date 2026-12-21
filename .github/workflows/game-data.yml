@@ -1,0 +1,71 @@
+name: Update Exile AI data
+on:
+  schedule:
+    - cron: "17 * * * *"
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths: [".github/workflows/game-data.yml"]
+permissions:
+  contents: write
+concurrency:
+  group: production-game-data
+  cancel-in-progress: false
+jobs:
+  refresh:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 35
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "24"
+          cache: npm
+      - uses: actions/cache/restore@v4
+        with:
+          path: .local/data-updates/state.json
+          key: game-refresh-v1-${{ github.run_id }}-${{ github.run_attempt }}
+          restore-keys: game-refresh-v1-
+      - run: npm ci
+      - name: Install patch reader when due
+        run: |
+          if node -e 'const fs=require("node:fs"), path=".local/data-updates/state.json";process.exit(fs.existsSync(path) && require("./"+path)["official-patches"]?.nextAt>Date.now() ? 1 : 0)'; then
+            npx --no-install playwright install chromium --only-shell
+          fi
+      - name: Refresh independent feeds
+        id: refresh
+        continue-on-error: true
+        run: node tools/update-data.mjs
+      - name: Select verified public data
+        run: |
+          node tools/stage-game-data.mjs
+          git diff --cached --stat
+      - name: Verify the exact published files without local caches
+        run: |
+          git checkout-index --all --prefix="$RUNNER_TEMP/verify/"
+          ln -s "$PWD/node_modules" "$RUNNER_TEMP/verify/node_modules"
+          cd "$RUNNER_TEMP/verify"
+          npm test
+          node tools/test-updates.mjs
+      - name: Publish changed data to the Vercel production branch
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          if ! git diff --cached --quiet; then
+            git -c user.name='github-actions[bot]' -c user.email='41898282+github-actions[bot]@users.noreply.github.com' commit -m 'Refresh validated PoE 2 game data'
+            gh auth setup-git
+            git push origin HEAD:main
+          fi
+      - uses: actions/cache/save@v4
+        with:
+          path: .local/data-updates/state.json
+          key: game-refresh-v1-${{ github.run_id }}-${{ github.run_attempt }}
+      - name: Report incomplete feeds
+        if: steps.refresh.outcome == 'failure'
+        run: |
+          echo "::error::One or more feeds failed. Check the update log for retained snapshots."
+          exit 1
