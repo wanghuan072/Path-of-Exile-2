@@ -23,13 +23,13 @@
   margin-bottom: 9px;
 }
 .grid strong {
-  font: 21px Georgia;
+  font: 21px var(--game-font);
 }
 .header,
 .footer {
   background: linear-gradient(120deg, #0a0c0e, #171b1e, #080a0b);
   border-bottom: 2px ridge #98794d;
-  font: 18px Georgia;
+  font: 18px var(--game-font);
   color: var(--ivory);
   position: relative;
   z-index: 6;
@@ -61,7 +61,7 @@
   color: inherit;
 }
 .brand {
-  font: 600 28px Cinzel;
+  font: 600 28px var(--game-font);
   letter-spacing: 1px;
   display: flex;
   align-items: center;
@@ -113,13 +113,12 @@
   padding: 0 9px 8px;
   color: #cbbda5;
   font:
-    0.8rem system-ui,
-    sans-serif;
+    0.8rem var(--game-font);
 }
 .header .userMenu[data-member="true"] summary {
   position: relative;
   color: #ffe7ae;
-  font: 600 19px Cinzel, Georgia, serif;
+  font: 600 19px var(--game-font);
   border: 2px solid transparent;
   background:
     radial-gradient(ellipse at top, #6b3522, #2c1414 75%) padding-box,
@@ -155,7 +154,7 @@
 .memberPlan span {
   gap: 8px;
   color: #ffdb8e;
-  font: 600 14px Cinzel, Georgia, serif;
+  font: 600 14px var(--game-font);
 }
 .userMenu .memberPlan small {
   color: #ede0c8;
@@ -288,7 +287,7 @@
 .homePatches > a > :is(small,strong,span) { grid-column: 1; }
 .homePatches small { display:flex; flex-wrap:wrap; gap: 6px 14px; align-items:baseline; }
 .homePatches time { color:#c4b9a7; }
-.homePatches strong { color:#f4dfba; font: 600 clamp(18px, 1.5vw, 23px)/1.2 Georgia,serif; }
+.homePatches strong { color:#f4dfba; font: 600 clamp(18px, 1.5vw, 23px)/1.2 var(--game-font); }
 .homePatches > a > span { color:#d5d1c9; line-height:1.45; }
 .homePatches > a > svg { grid-column:2; grid-row:2; align-self:center; }
 
@@ -354,7 +353,7 @@
 .explore {
   display: inline-block;
   color: var(--ivory);
-  font: 20px Georgia;
+  font: 20px var(--game-font);
   text-transform: capitalize;
   padding: 12px 28px;
   border: 1px solid #b08b55;
@@ -379,7 +378,7 @@
   padding: 15px 40px;
 }
 .explore {
-  font: 19px Arial;
+  font: 19px var(--game-font);
   text-transform: none;
   padding: 6px 0;
   margin-left: 18px;
@@ -427,13 +426,13 @@
   background: #111519;
 }
 .chat aside > button:first-child {
-  font: 21px Georgia;
+  font: 21px var(--game-font);
   color: var(--ivory);
   padding: 13px;
   border-color: var(--gold);
 }
 .chat h2 {
-  font: 600 17px Cinzel;
+  font: 600 17px var(--game-font);
   margin: 16px 0 0;
 }
 .history {
@@ -468,7 +467,7 @@
   flex-wrap: wrap;
 }
 .bar b {
-  font: 26px Georgia;
+  font: 26px var(--game-font);
   color: var(--ivory);
   margin-right: auto;
 }
@@ -486,7 +485,7 @@
   text-align: center;
 }
 .welcome h2 {
-  font: 28px Georgia;
+  font: 28px var(--game-font);
   color: var(--ivory);
   margin: 10px auto 22px;
 }
@@ -633,8 +632,7 @@
 .trialActions button,
 .trialActions .primary {
   font:
-    600 0.9rem system-ui,
-    sans-serif;
+    600 0.9rem var(--game-font);
   padding: 10px 12px;
   min-height: 42px;
 }
@@ -720,7 +718,7 @@
   margin-top: 8px;
 }
 .planPrice strong {
-  font: 600 clamp(38px, 5vw, 54px) Cinzel;
+  font: 600 clamp(38px, 5vw, 54px) var(--game-font);
   color: var(--gold);
 }
 .planCard > a {
@@ -801,7 +799,7 @@
   color: var(--ivory);
   border: 1px solid #927957;
   border-radius: 6px;
-  font: clamp(18px, 1.75vw, 27px) Georgia;
+  font: clamp(18px, 1.75vw, 27px) var(--game-font);
   text-shadow: 0 2px 5px black;
   background-size: cover;
   background-position: center 28%;
@@ -854,13 +852,13 @@
 .timeline small {
   display: block;
   margin-top: 4px;
-  font: 14px Arial;
+  font: 14px var(--game-font);
   color: #c2bbae;
 }
 .row strong,
 .timeline strong,
 .records strong {
-  font: 21px Georgia;
+  font: 21px var(--game-font);
 }
 .row button,
 .records button {
@@ -874,7 +872,7 @@
   padding: 10px 16px;
 }
 .faq summary {
-  font: 20px Georgia;
+  font: 20px var(--game-font);
 }
 .faq summary:after {
   content: "+";
@@ -985,7 +983,7 @@
 }
 .categories small {
   margin-top: 10px;
-  font: 15px Arial;
+  font: 15px var(--game-font);
 }
 .feature a {
   min-height: 205px;
@@ -1004,7 +1002,7 @@
   border: none;
 }
 .classes small {
-  font: 15px Arial;
+  font: 15px var(--game-font);
   margin-top: 6px;
   color: var(--ivory);
 }
@@ -1315,8 +1313,7 @@
 .ascendancy h3 {
   color: #ecd5a4;
   font:
-    600 22px/1.3 Georgia,
-    serif;
+    600 22px/1.3 var(--game-font);
   margin: 0;
   padding: 15px 16px 0;
 }
@@ -1387,7 +1384,7 @@
 .footer,
 .inner,
 .home {
-  font-family: "Segoe UI", Arial, sans-serif;
+  font-family: var(--game-font);
   --gold: #edc78b;
   --panel: #101518;
 }
@@ -1446,8 +1443,7 @@
 .home .hero h1,
 .inner h1 {
   font:
-    600 clamp(32px, 3.45vw, 56px)/1.12 Cinzel,
-    Georgia;
+    600 clamp(32px, 3.45vw, 56px)/1.12 var(--game-font);
   color: #f7d89d;
   text-shadow: 0 3px 7px #000;
 }
@@ -1466,14 +1462,13 @@
 }
 .home .hero p {
   font:
-    17px/1.5 "Segoe UI",
-    sans-serif;
+    17px/1.5 var(--game-font);
   color: #e1e5e6;
   margin: auto;
   max-width: 90%;
 }
 .eyebrow {
-  font: 600 12px "Segoe UI";
+  font: 600 12px var(--game-font);
   text-transform: uppercase;
   letter-spacing: 3px;
   display: flex;
@@ -1522,16 +1517,16 @@
   border-radius: 1px;
 }
 .chat aside > button:first-child {
-  font: 600 16px "Segoe UI";
+  font: 600 16px var(--game-font);
 }
 .chat aside h2 {
-  font: 600 12px "Segoe UI";
+  font: 600 12px var(--game-font);
   letter-spacing: 1.4px;
   text-transform: uppercase;
   color: #dbb374;
 }
 .bar b {
-  font: 600 21px Cinzel;
+  font: 600 21px var(--game-font);
 }
 .welcome > svg {
   box-sizing: content-box;
@@ -1560,7 +1555,7 @@
   min-width: 110px;
   text-align: center;
   border-right: 1px solid #514431;
-  font: 17px Georgia;
+  font: 17px var(--game-font);
 }
 .quick svg {
   display: block;
@@ -1585,7 +1580,7 @@
   background: linear-gradient(135deg, #201610, #361d12);
 }
 .offer h3 {
-  font: 34px Georgia;
+  font: 34px var(--game-font);
   margin: 16px 0;
 }
 .inner .banner,
@@ -1820,9 +1815,7 @@
   padding: 7px 18px 7px 8px;
   color: #ffe2ab;
   font:
-    600 15px Cinzel,
-    Georgia,
-    serif;
+    600 15px var(--game-font);
   background: linear-gradient(145deg, #33241b, #101318 75%);
   border: 1px solid #c89b59;
   box-shadow:
@@ -1872,8 +1865,7 @@
   text-shadow: none;
   letter-spacing: normal;
   font:
-    16px/1.55 Arial,
-    sans-serif;
+    16px/1.55 var(--game-font);
 }
 .dialog .embedded {
   height: 100%;
@@ -1964,8 +1956,7 @@
 }
 .answer .reply {
   font:
-    16px/1.65 Arial,
-    sans-serif;
+    16px/1.65 var(--game-font);
   overflow-wrap: anywhere;
 }
 .reply p,
@@ -2029,7 +2020,7 @@
 .policyIntro small {
   display: block;
   color: #ddbc87;
-  font: 600 12px/1.6 system-ui, sans-serif;
+  font: 600 12px/1.6 var(--game-font);
   letter-spacing: .13em;
   text-transform: uppercase;
   margin-bottom: 12px;
@@ -2106,7 +2097,7 @@
   padding-block: 18px;
   border-block: 1px solid #b7915b40;
   gap: 12px 22px;
-  font: 14px/1.6 system-ui, sans-serif;
+  font: 14px/1.6 var(--game-font);
 }
 .footer nav strong { color: var(--gold); letter-spacing: .08em; text-transform: uppercase; }
 .footer nav a:hover { text-decoration: underline; text-underline-offset: 4px; }
@@ -2114,4 +2105,53 @@
   .footer nav.flex { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); text-align: left; }
   .footer nav strong { grid-column: 1/-1; }
   .pricingPage .pricingHero { padding-block: 6px 22px; }
+}
+
+.chat .thinking {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px 13px;
+  min-height: 30px;
+  color: #f4d299;
+  font: 600 16px/1.5 var(--game-font);
+  text-align: left;
+}
+.chat .thinking small {
+  color: #c0b9ab;
+  font: 13px/1.5 var(--game-font);
+  font-variant-numeric: tabular-nums;
+}
+.chat .thinking small + small { flex-basis: 100%; }
+.sparks { display: inline-flex; gap: 6px; }
+.sparks i {
+  width: 5px;
+  height: 5px;
+  background: #f3c172;
+  transform: rotate(45deg);
+  box-shadow: 0 0 7px #ed952888;
+}
+.launcher[data-activity]::after {
+  content: "";
+  position: absolute;
+  top: 1px;
+  right: 2px;
+  width: 11px;
+  height: 11px;
+  border-radius: 50%;
+  background: #8ee7bd;
+  border: 2px solid #17130e;
+  box-shadow: 0 0 8px #8ee7bd66;
+}
+.launcher[data-activity="working"]::after { background: #ffca74; }
+@media (prefers-reduced-motion: no-preference) {
+  .sparks i, .launcher[data-activity="working"]::after {
+    animation: chatEmber 1.3s ease-in-out infinite;
+  }
+  .sparks i:nth-child(2) { animation-delay: .18s; }
+  .sparks i:nth-child(3) { animation-delay: .36s; }
+}
+@keyframes chatEmber {
+  0%, 100% { opacity: .32; }
+  45% { opacity: 1; }
 }

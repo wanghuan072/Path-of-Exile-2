@@ -26,7 +26,7 @@
 .work h4 {
   color: #f4d69e;
   margin: 6px 0 9px;
-  font-family: Cinzel, Georgia, serif;
+  font-family: var(--game-font);
 }
 .work h1 {
   font-size: clamp(26px, 3vw, 42px);

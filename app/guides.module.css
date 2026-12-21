@@ -40,8 +40,7 @@
 .cards p {
   color: #e1ddd5;
   font:
-    16px/1.7 Arial,
-    sans-serif;
+    16px/1.7 var(--game-font);
   margin: 12px 0 20px;
 }
 .article small,
@@ -50,8 +49,7 @@
   text-transform: uppercase;
   letter-spacing: 1.6px;
   font:
-    12px/1.5 Arial,
-    sans-serif;
+    12px/1.5 var(--game-font);
 }
 .article h2,
 .cards h2 {
@@ -59,8 +57,7 @@
   display: block;
   color: #f3dfb9;
   font:
-    600 clamp(22px, 2.1vw, 30px)/1.22 Georgia,
-    serif;
+    600 clamp(22px, 2.1vw, 30px)/1.22 var(--game-font);
 }
 .article h2:after,
 .cards h2:after {
@@ -99,7 +96,7 @@
 }
 .diagram a > b {
   color: #f4e7ce;
-  font: 19px Georgia;
+  font: 19px var(--game-font);
 }
 .diagram a > svg:last-child {
   position: absolute;
@@ -200,7 +197,7 @@
 .chapter strong {
   display: block;
   color: #eed3a0;
-  font: 600 18px/1.35 Georgia;
+  font: 600 18px/1.35 var(--game-font);
   margin-bottom: 6px;
 }
 .chapter input:checked + span strong {

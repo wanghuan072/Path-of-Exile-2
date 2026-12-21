@@ -24,9 +24,7 @@
 }
 .dashboardHeader a:first-child {
   font:
-    600 23px Cinzel,
-    Georgia,
-    serif;
+    600 23px var(--game-font);
 }
 .dashboardGrid {
   display: grid;
@@ -93,9 +91,7 @@
 }
 .dashboardContent h1 {
   font:
-    600 clamp(26px, 5vw, 39px) Cinzel,
-    Georgia,
-    serif;
+    600 clamp(26px, 5vw, 39px) var(--game-font);
 }
 .dashboardContent h2 {
   font-size: 1.22rem;
@@ -210,9 +206,7 @@
   margin: 0;
   color: #f0ddba;
   font:
-    600 clamp(24px, 3vw, 37px) Cinzel,
-    Georgia,
-    serif;
+    600 clamp(24px, 3vw, 37px) var(--game-font);
 }
 .panel {
   display: grid;
@@ -234,9 +228,7 @@
 }
 .card h1 {
   font:
-    600 clamp(24px, 3vw, 34px) Cinzel,
-    Georgia,
-    serif;
+    600 clamp(24px, 3vw, 34px) var(--game-font);
   margin: 0;
   color: #efdfc1;
 }
@@ -306,6 +298,8 @@
   background: #202429;
 }
 .tabs a {
+  display: grid;
+  place-items: center;
   text-align: center;
   padding: 8px 5px;
   border-radius: 3px;
@@ -383,6 +377,7 @@
   color: #ffafa3;
 }
 @media (max-width: 760px) {
+  .tabs { grid-template-columns: minmax(0, 1fr) minmax(0, 1.65fr); }
   .shell {
     width: min(100%, 520px);
     margin: 0 auto;
@@ -460,6 +455,6 @@
 }
 .shell h1,
 .dashboard h1 {
-  font-family: Cinzel, Georgia;
+  font-family: var(--game-font);
   color: #f5cf91;
 }

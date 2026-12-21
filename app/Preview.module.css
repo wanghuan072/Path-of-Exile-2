@@ -30,8 +30,7 @@ span.panel {
   padding: 4px;
   text-align: center;
   font:
-    15px/1.55 Arial,
-    sans-serif;
+    15px/1.55 var(--game-font);
   overflow-wrap: anywhere;
   color: #e7dfce;
 }
@@ -39,8 +38,7 @@ span.panel > strong {
   display: block;
   padding: 11px;
   font:
-    21px/1.25 Georgia,
-    serif;
+    21px/1.25 var(--game-font);
   color: #ffda96;
   background: linear-gradient(90deg, #211816, #493023, #211816);
   border-bottom: 1px solid #805c37;
@@ -55,7 +53,7 @@ span.panel > strong {
   color: #b9c8ff;
 }
 .panel .content > small {
-  font: 14px/1.55 Arial;
+  font: 14px/1.55 var(--game-font);
   color: #e9c893;
 }
 span.panel > strong {
@@ -72,7 +70,7 @@ span.panel > strong button {
   color: #e2c193;
   border: 0;
   padding: 0;
-  font: 24px Georgia;
+  font: 24px var(--game-font);
   cursor: pointer;
 }
 .panel .content a {

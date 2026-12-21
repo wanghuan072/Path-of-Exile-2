@@ -19,17 +19,14 @@
   padding: 28px 12px;
   color: #d1c2a9;
   font:
-    14px/1.5 Georgia,
-    serif;
+    14px/1.5 var(--game-font);
   letter-spacing: 0.08em;
 }
 .status strong {
   display: block;
   color: #f6deae;
   font:
-    600 clamp(30px, 4vw, 44px)/1.2 Cinzel,
-    Georgia,
-    serif;
+    600 clamp(30px, 4vw, 44px)/1.2 var(--game-font);
   text-transform: uppercase;
   letter-spacing: 0.14em;
   text-indent: 0.14em;

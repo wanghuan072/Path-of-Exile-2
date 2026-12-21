@@ -126,8 +126,7 @@
 }
 .card strong {
   font:
-    600 clamp(17px, 1.65vw, 21px)/1.2 Georgia,
-    serif;
+    600 clamp(17px, 1.65vw, 21px)/1.2 var(--game-font);
 }
 .card small,
 .cardText > span,
@@ -327,8 +326,7 @@
 }
 .chapterGrid strong {
   font:
-    600 24px Georgia,
-    serif;
+    600 24px var(--game-font);
   color: var(--ivory);
 }
 .chapterGrid span {
@@ -538,8 +536,7 @@
 .library h2 small {
   color: var(--muted);
   font:
-    400 14px/1.4 system-ui,
-    sans-serif;
+    400 14px/1.4 var(--game-font);
   margin-left: 8px;
 }
 
@@ -611,8 +608,7 @@
 .gemRows strong {
   color: var(--ivory);
   font:
-    600 19px/1.26 Georgia,
-    serif;
+    600 19px/1.26 var(--game-font);
 }
 
 .dataRows small,
@@ -967,7 +963,7 @@
 }
 
 .featuredBuilds strong {
-  font-family: Georgia, serif;
+  font-family: var(--game-font);
   font-size: 23px;
   color: var(--ivory);
 }
@@ -1038,7 +1034,7 @@
 }
 
 .frontLinks a strong {
-  font-family: Georgia, serif;
+  font-family: var(--game-font);
   font-size: 19px;
   color: var(--ivory);
 }
@@ -1156,8 +1152,7 @@
 }
 .library .banner h1 {
   font:
-    600 clamp(30px, 3.5vw, 55px)/1.15 Cinzel,
-    Georgia;
+    600 clamp(30px, 3.5vw, 55px)/1.15 var(--game-font);
   color: #f6d9a4;
 }
 .library .banner p {
@@ -1185,7 +1180,7 @@
   align-items: center;
   justify-content: center;
   flex: 1 0 84px;
-  font: 15px Georgia;
+  font: 15px var(--game-font);
   gap: 10px;
   background: transparent;
   border-color: transparent;
@@ -1288,7 +1283,7 @@
 }
 .catalogRow > button > strong {
   display: block;
-  font: 16px/1.2 Georgia;
+  font: 16px/1.2 var(--game-font);
   padding: 0 5px;
 }
 .catalogRow[data-rarity="Unique"] > button > strong {
@@ -1343,11 +1338,11 @@
   min-height: 175px;
   padding: 20px;
   border: 1px solid #665038;
-  font: 23px Georgia;
+  font: 23px var(--game-font);
 }
 .destinations small {
   margin-top: 8px;
-  font: 14px "Segoe UI";
+  font: 14px var(--game-font);
 }
 .library .sectionTitle {
   margin: 22px 0 12px;
@@ -1425,7 +1420,7 @@
   margin-bottom: 14px;
 }
 .pinnacles strong {
-  font: 22px Georgia;
+  font: 22px var(--game-font);
 }
 .pinnacles small {
   display: block;

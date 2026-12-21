@@ -79,7 +79,7 @@
   left: 8px;
   top: 6px;
   color: #c9c2b0a6;
-  font: 11px/1.3 monospace;
+  font: 11px/1.3 var(--game-font);
 }
 .cell > button[type="button"] {
   justify-content: flex-start;
@@ -104,15 +104,14 @@
 .mod > button > strong,
 .boss > button > strong {
   font:
-    600 16px/1.2 Georgia,
-    serif;
+    600 16px/1.2 var(--game-font);
   color: var(--metal);
   text-wrap: balance;
 }
 .cell > button > small,
 .mod > button > span,
 .boss > button > em {
-  font: 12px/1.3 Arial;
+  font: 12px/1.3 var(--game-font);
   color: #c3bbb0;
 }
 .cell[data-kind="gear"] .icon {
@@ -175,7 +174,7 @@
 }
 .mod > button > small,
 .boss > button > small {
-  font: 11px/1.35 Arial;
+  font: 11px/1.35 var(--game-font);
   letter-spacing: 1px;
   color: var(--metal);
   text-transform: uppercase;
@@ -282,7 +281,7 @@
 .drops {
   padding: 0 10px;
   text-wrap: balance;
-  font: 13px/1.45 Arial;
+  font: 13px/1.45 var(--game-font);
   color: #d3c7ae;
 }
 .drops {
@@ -295,7 +294,7 @@
 .topic summary {
   color: #e3c484;
   cursor: pointer;
-  font: 18px Georgia;
+  font: 18px var(--game-font);
 }
 .topic p {
   white-space: pre-line;

@@ -1,4 +1,7 @@
+import "@fontsource/cinzel/latin-400.css";
+import "@fontsource/cinzel/latin-500.css";
 import "@fontsource/cinzel/600.css";
+import "@fontsource/cinzel/latin-700.css";
 import "./globals.css";
 import s from "./loading.module.css";
 import { Suspense } from "react";

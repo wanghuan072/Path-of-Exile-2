@@ -19,6 +19,7 @@ import {
   Paperclip,
   History,
   Plus,
+  Minus,
   X,
   Copy,
   Eye,
@@ -47,6 +48,7 @@ type Msg = {
   degraded?: boolean;
   feedback?: string;
   failure?: string;
+  pending?: boolean;
   enterGear?: boolean;
 };
 type Context = { id: string; name: string };
@@ -360,6 +362,27 @@ type ChatProps = {
   settings: Pick<Settings, "snapshot" | "vision" | "ai">;
   floating?: boolean;
 };
+type Activity = "Thinking…" | "Reading image…" | "Reply ready" | "Check chat" | "";
+
+function Thinking({ stage }: { stage: string }) {
+  const [seconds, tick] = useState(0);
+  useEffect(() => {
+    const start = Date.now();
+    const timer = window.setInterval(() => tick(Math.floor((Date.now() - start) / 1000)), 1000);
+    return () => window.clearInterval(timer);
+  }, []);
+  const label = stage === "Checking response…" ? "Checking response"
+    : stage === "Generating answer…" || stage === "Retrying answer…" ? "Preparing your answer"
+    : "Thinking";
+  return (
+    <div className={s.thinking}>
+      <span role="status" aria-live="polite">{label}</span>
+      <span className={s.sparks} aria-hidden="true"><i /><i /><i /></span>
+      <small aria-hidden="true">{seconds}s</small>
+      {seconds >= 12 && <small>Still working. You can keep browsing this page.</small>}
+    </div>
+  );
+}
 const chatAuth = createAuthClient();
 
 export function FloatingChat({ settings }: ChatProps) {
@@ -372,10 +395,12 @@ export function FloatingChat({ settings }: ChatProps) {
 export function Chat({ settings, floating }: ChatProps) {
   const dialog = useRef<HTMLDialogElement>(null);
   const [request, setRequest] = useState<RequestContext | null | undefined>();
+  const [activity, report] = useState<Activity>("");
   const [panel, mount] = useState<HTMLDialogElement | null>(null);
   function open(page: RequestContext | null) {
     const element = dialog.current;
     if (!element) return;
+    report(old => old === "Reply ready" || old === "Check chat" ? "" : old);
     setRequest(page);
     mount(element);
     if (!element.open) element.showModal();
@@ -391,12 +416,13 @@ export function Chat({ settings, floating }: ChatProps) {
       <button
         type="button"
         aria-haspopup="dialog"
-        aria-label="Open AI Assistant"
+        aria-label={activity ? "Open AI Assistant · " + activity : "Open AI Assistant"}
+        data-activity={activity ? (activity.endsWith("…") ? "working" : "ready") : undefined}
         className={s.launcher}
         onClick={() => open(null)}
       >
         <Eye size={23} />
-        <span>AI Assistant</span>
+        <span>{activity || "AI Assistant"}</span>
       </button>
       <dialog
         className={s.dialog}
@@ -413,6 +439,7 @@ export function Chat({ settings, floating }: ChatProps) {
       {(!floating || panel) && (
         <ChatSession
           settings={settings}
+          report={report}
           floating={floating}
           panel={panel}
           request={request}
@@ -423,6 +450,7 @@ export function Chat({ settings, floating }: ChatProps) {
 }
 
 type WorkspaceProps = ChatProps & {
+  report: (activity: Activity) => void;
   panel: HTMLDialogElement | null;
   request?: RequestContext | null;
 };
@@ -449,6 +477,7 @@ function ChatSession(props: WorkspaceProps) {
 
 function ChatWorkspace({
   settings,
+  report,
   panel,
   request,
   floating,
@@ -456,6 +485,7 @@ function ChatWorkspace({
 }: WorkspaceProps & { owner?: string }) {
   const storageKey = owner ? "exile.chats.v2:" + owner : "exile.chats.guest";
   const transferKey = "exile.open:" + storageKey;
+  const minimized = () => floating && !panel?.open;
   const close = panel ? () => panel.close() : undefined;
   const initial = request;
   const starters = request?.starters;
@@ -518,8 +548,29 @@ function ChatWorkspace({
   }
   useEffect(() => {
     const dialog = limitDialog.current;
-    if (limit && dialog && !dialog.open) dialog.showModal();
-  }, [limit]);
+    if (limit && dialog && !dialog.open && (!panel || panel.open)) dialog.showModal();
+  }, [limit, panel, request]);
+  const working = Boolean(busy);
+  // A hidden drawer stays mounted. Only leaving the document interrupts generation.
+  useEffect(() => {
+    if (!working) return;
+    function beforeLeave(event: BeforeUnloadEvent) {
+      if (!abort.current) return;
+      event.preventDefault();
+      event.returnValue = true;
+    }
+    const interrupt = () => abort.current?.abort("interrupted");
+    const disconnect = () => abort.current?.abort("offline");
+    window.addEventListener("beforeunload", beforeLeave);
+    window.addEventListener("pagehide", interrupt);
+    window.addEventListener("offline", disconnect);
+    return () => {
+      window.removeEventListener("beforeunload", beforeLeave);
+      window.removeEventListener("pagehide", interrupt);
+      window.removeEventListener("offline", disconnect);
+    };
+  }, [working]);
+  useEffect(() => () => report(""), [report]);
   const lastStored = useRef<string | null>(null);
   const restore = useEffectEvent((first: boolean) => {
     if (!first && (busy || file)) return;
@@ -575,7 +626,8 @@ function ChatWorkspace({
     init(true);
   });
   useEffect(() => {
-    queueMicrotask(() => restore(true));
+    let disposed = false;
+    queueMicrotask(() => { if (!disposed) restore(true); });
     const sync = (event: StorageEvent) => {
       if (event.key === storageKey || event.key === null) restore(false);
     };
@@ -593,6 +645,7 @@ function ChatWorkspace({
       window.addEventListener("hashchange", focusAssistant);
     }
     return () => {
+      disposed = true;
       window.removeEventListener("storage", sync);
       window.removeEventListener("pageshow", resume);
       window.removeEventListener("hashchange", focusAssistant);
@@ -621,7 +674,7 @@ function ChatWorkspace({
     if (panel?.open) input.current?.focus({ preventScroll: true });
     if (log.current) log.current.scrollTop = log.current.scrollHeight;
   }, [ready, request, panel]);
-  useEffect(() => {
+  useLayoutEffect(() => {
     if (ready)
       try {
         const storage = owner ? localStorage : sessionStorage;
@@ -660,10 +713,12 @@ function ChatWorkspace({
     update({ gear: current.gear.map((v, j) => (i === j ? t : v)) });
   }
   async function readImage(i: number) {
-    if (!file || busy) return;
+    if (!file || busy || abort.current) return;
+    report("Reading image…");
     const ctl = new AbortController();
     abort.current = ctl;
     status("Reading image…");
+    const timeout = window.setTimeout(() => ctl.abort("timeout"), 65000);
     try {
       const form = new FormData();
       form.append("image", file);
@@ -673,6 +728,7 @@ function ChatWorkspace({
           signal: ctl.signal,
         }),
         v = await r.json();
+      ctl.signal.throwIfAborted();
       if (showAccessPrompt(v)) return;
       if (!v.text) throw Error(v.error || "No readable fields.");
       editGear(i, v.text);
@@ -681,12 +737,14 @@ function ChatWorkspace({
       warn("Check every extracted field before sending.");
     } catch (e) {
       warn(
-        playerError(
+        ctl.signal.aborted ? "Image reading interrupted. Try again when ready." : playerError(
           (e as Error).message,
           "Could not read the image. Please try again.",
         ),
       );
     } finally {
+      window.clearTimeout(timeout);
+      report(minimized() ? "Check chat" : "");
       abort.current = null;
       status("");
     }
@@ -720,7 +778,9 @@ function ChatWorkspace({
     abort.current = ctl;
     view(false);
     warn("");
-    status("Searching…");
+    status("Thinking…");
+    report("Thinking…");
+    const timeout = window.setTimeout(() => ctl.abort("timeout"), 80000);
     offer(false);
     const previous = messages.at(-1);
     const question = messages.at(-2);
@@ -744,7 +804,7 @@ function ChatWorkspace({
           : conversationPatch(messages),
       ) ?? null;
     const activeContext = changedSnapshot ? [] : context;
-    const answer: Msg = { role: "assistant", content: "" };
+    const answer: Msg = { role: "assistant", content: "", pending: true };
     const paint = () => {
       const reply = { ...answer };
       trackReply(reply);
@@ -757,6 +817,7 @@ function ChatWorkspace({
       });
     };
     paint();
+    if (!preserveDraft) update({ draft: "" });
     try {
       const r = await fetch("/api/chat", {
         method: "POST",
@@ -778,8 +839,10 @@ function ChatWorkspace({
           items,
         }),
       });
+      ctl.signal.throwIfAborted();
       if (!r.ok) {
         const v = await r.json();
+        ctl.signal.throwIfAborted();
         if (showAccessPrompt(v)) {
           update({ ...current, draft: preserveDraft ? current.draft : text });
           return;
@@ -790,44 +853,54 @@ function ChatWorkspace({
       let buf = "";
       let completed = false;
       for await (const chunk of r.body!.pipeThrough(new TextDecoderStream())) {
-        if (ctl.signal.aborted) return;
+        ctl.signal.throwIfAborted();
         const lines = (buf + chunk).split("\n");
         buf = lines.pop()!;
         for (const line of lines) {
           const { type, data } = JSON.parse(line);
-          if (type === "status") status(data);
+          if (type === "status" && typeof data === "string") status(data);
           if (type === "answer") {
             status("Writing…");
             answer.content += data;
           }
-          if (type === "comparison") answer.rows = data;
+          if (type === "comparison") {
+            answer.rows = data;
+            paint();
+          }
           if (type === "enterGear") answer.enterGear = true;
           if (type === "error") throw Error(data);
           if (type === "done") completed = true;
           if (type === "degraded") answer.degraded = true;
         }
-        paint();
       }
+      ctl.signal.throwIfAborted();
       if (!completed || !answer.content.trim())
         throw Error("No complete answer was received. Please retry.");
-      if (!preserveDraft) update({ draft: "" });
+      delete answer.pending;
+      paint();
     } catch (e) {
+      delete answer.pending;
+      answer.content = "";
       answer.failure = ctl.signal.aborted
-        ? "Stopped. Draft retained."
+        ? ctl.signal.reason === "timeout" ? "The reply took too long. Try again."
+          : ctl.signal.reason === "offline" ? "Connection lost. Reconnect and retry your question."
+          : ctl.signal.reason === "interrupted" ? "Reply interrupted. Retry when ready."
+          : "Stopped. Your question is saved."
         : playerError(
             (e as Error).message,
             "Could not complete the request. Please try again.",
           );
       paint();
       if (!preserveDraft) update({ draft: text });
-      warn(answer.failure);
     } finally {
+      window.clearTimeout(timeout);
+      report(minimized() ? (answer.content ? "Reply ready" : "Check chat") : "");
       abort.current = null;
       status("");
     }
   }
   function pick(f?: File) {
-    if (!f) return;
+    if (!f || busy || abort.current) return;
     if (
       !settings.vision ||
       !["image/png", "image/jpeg", "image/webp"].includes(f.type) ||
@@ -861,6 +934,7 @@ function ChatWorkspace({
         ref={limitDialog}
         className={s.trialDialog}
         aria-labelledby={limitTitle}
+        onClose={() => setLimit(undefined)}
       >
         {limit && (
           <>
@@ -994,7 +1068,7 @@ function ChatWorkspace({
           <small>Path of Exile 2</small>
           {close ? (
             <>
-              <a
+              {busy ? <small>Minimize to keep working on this page</small> : <a
                 href="/#assistant"
                 onClick={() => {
                   if (!keep(current) && current.prefilled) {
@@ -1009,9 +1083,13 @@ function ChatWorkspace({
                 }}
               >
                 Open workspace
-              </a>
-              <button aria-label="Close" onClick={close}>
-                <X />
+              </a>}
+              <button
+                aria-label={busy ? "Minimize" : "Close"}
+                title={busy ? "Minimize and keep working on this page" : "Close"}
+                onClick={close}
+              >
+                {busy ? <Minus /> : <X />}
               </button>
             </>
           ) : (
@@ -1077,6 +1155,9 @@ function ChatWorkspace({
               <div key={i} className={s.answer}>
                 <Eye />
                 <div>
+                  {!preview && m.pending && i === messages.length - 1 && busy && !file && (
+                    <Thinking stage={busy} />
+                  )}
                   {needsEnglish ? (
                     <p>
                       This earlier reply was saved in another language. Retry
@@ -1101,7 +1182,7 @@ function ChatWorkspace({
                     <p>
                       {playerError(
                         m.failure,
-                        "No answer was generated. Please retry.",
+                        m.pending ? "Reply interrupted. Your question is saved. Retry when ready." : "No answer was generated. Please retry.",
                       )}
                     </p>
                   )}
@@ -1194,6 +1275,7 @@ function ChatWorkspace({
           {context.map((c) => (
             <button
               key={c.id}
+              disabled={!!busy}
               onClick={() =>
                 update({
                   context: context.filter((v) => v.id !== c.id),
@@ -1206,7 +1288,7 @@ function ChatWorkspace({
               {c.name} ×
             </button>
           ))}
-          <button onClick={() => toggle(!gear)}>
+          <button disabled={!!busy} onClick={() => toggle(!gear)}>
             {gear ? "Hide comparison" : "Compare gear"}
           </button>
           <a className={s.chatPlans} href="/pricing">
@@ -1227,6 +1309,7 @@ function ChatWorkspace({
                         : (i ? "B" : "A") + " · Stat = value"
                     }
                     value={t}
+                    readOnly={!!busy}
                     onChange={(e) => editGear(i, e.target.value)}
                   />
                 ))}
@@ -1254,14 +1337,14 @@ function ChatWorkspace({
                 />
               </button>
               Send to third-party vision provider for extraction?{" "}
-              <button onClick={() => readImage(0)}>Read A</button>
-              <button onClick={() => readImage(1)}>Read B</button>
-              <button onClick={() => attach(undefined)}>Remove</button>
+              <button disabled={!!busy} onClick={() => readImage(0)}>Read A</button>
+              <button disabled={!!busy} onClick={() => readImage(1)}>Read B</button>
+              <button disabled={!!busy} onClick={() => attach(undefined)}>Remove</button>
             </div>
           )}
           <small role="status">
             {" "}
-            {busy ||
+            {(busy && (file ? "Reading image…" : "Stay on this page for your reply. Stop to edit.")) ||
               error ||
               (!settings.ai
                 ? "AI offline · local search and calculations available"
@@ -1273,6 +1356,7 @@ function ChatWorkspace({
                 <Paperclip />
                 <input
                   type="file"
+                  disabled={!!busy}
                   hidden
                   accept="image/png,image/jpeg,image/webp"
                   onChange={(e) => pick(e.target.files?.[0])}
@@ -1285,7 +1369,7 @@ function ChatWorkspace({
               rows={1}
               maxLength={6000}
               id="question"
-              placeholder="Ask about your build, gear or a mechanic…"
+              placeholder={busy && !file ? "Waiting for a reply…" : "Ask about your build, gear or a mechanic…"}
               readOnly={!!busy}
               value={draft}
               onPaste={(e) => pick(e.clipboardData.files[0])}

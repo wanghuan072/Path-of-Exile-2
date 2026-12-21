@@ -12,13 +12,11 @@
   display: block;
   color: #bcb4a3;
   font:
-    14px/1.5 Arial,
-    sans-serif;
+    14px/1.5 var(--game-font);
 }
 .guide h3 {
   font:
-    600 23px/1.25 Georgia,
-    serif;
+    600 23px/1.25 var(--game-font);
   color: #f5dfb3;
   margin: 0;
 }
@@ -68,7 +66,7 @@
 }
 .intro dd {
   margin: 0;
-  font: 26px Georgia;
+  font: 26px var(--game-font);
   color: #f3e8cd;
 }
 .intro dl div:nth-child(1) dd {
@@ -122,7 +120,7 @@
 }
 .branches .focus {
   color: #dac29b;
-  font: italic 17px/1.4 Georgia;
+  font: italic 17px/1.4 var(--game-font);
   margin: 10px 0 16px;
 }
 .passive,
@@ -132,7 +130,7 @@
   display: block;
 }
 .passive a {
-  font: 18px Georgia;
+  font: 18px var(--game-font);
 }
 .passive p {
   white-space: pre-line;
@@ -165,7 +163,7 @@
   display: flex;
   gap: 14px;
   align-items: center;
-  font: 20px Georgia;
+  font: 20px var(--game-font);
 }
 .gem img {
   width: 52px;
