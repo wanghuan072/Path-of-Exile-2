@@ -24,7 +24,7 @@ export async function BillingPage({ kind }: { kind: string }) {
     return (
       <article className={s.pricingPage}>
         <header className={s.pricingHero}>
-          <small>Path of Exile 2 · Independent fan site</small>
+          <small>Path of Exile 2 · Membership</small>
           <h1>AI Assistant Pricing</h1>
           <p>
             Start with {dailyLimit} free questions a day. Choose Monthly when
@@ -179,7 +179,7 @@ export async function BillingPage({ kind }: { kind: string }) {
             <small>Updated 21 December 2026 · pathofexile2.tools</small>
             <h1>Terms of Service</h1>
             <p>
-              Path of Exile 2 at pathofexile2.tools is an independent fan site
+              Path of Exile 2 at pathofexile2.tools is an independent website
               run by an individual in China. These terms cover this website and
               its AI assistant only. Grinding Gear Games does not operate,
               endorse or sponsor this service.
@@ -282,7 +282,7 @@ export async function BillingPage({ kind }: { kind: string }) {
             <h1>Privacy Policy</h1>
             <p>
               An individual in China operates the independent Path of Exile 2
-              fan site at pathofexile2.tools and handles privacy requests at{" "}
+              website at pathofexile2.tools and handles privacy requests at{" "}
               {support}.
             </p>
             <nav aria-label="Privacy sections">

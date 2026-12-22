@@ -1,6 +1,6 @@
 # Path of Exile 2 — Player Guides and Tools
 
-[Path of Exile 2](https://pathofexile2.tools/) is an independent fan site for Path of Exile 2 players. Bring a question about your character, plan a passive route or check what a boss can drop before you spend a key.
+[Path of Exile 2](https://pathofexile2.tools/) is an independent website for Path of Exile 2 players. Bring a question about your character, plan a passive route or check what a boss can drop before you spend a key.
 
 ## Playing Path of Exile 2
 
@@ -64,4 +64,4 @@ Email [support@pathofexile2.tools](mailto:support@pathofexile2.tools) with the p
 
 [About Us](https://pathofexile2.tools/legal/about-us) · [Contact Us](https://pathofexile2.tools/legal/contact-us) · [Privacy Policy](https://pathofexile2.tools/legal/privacy-policy) · [Terms of Service](https://pathofexile2.tools/legal/terms-of-service) · [Acceptable Use Policy](https://pathofexile2.tools/legal/acceptable-use-policy) · [AI Disclaimer](https://pathofexile2.tools/legal/ai-disclaimer) · [Copyright](https://pathofexile2.tools/legal/copyright) · [Cancellation and refunds](https://pathofexile2.tools/refunds)
 
-pathofexile2.tools is a fan site. It is not affiliated with or endorsed by Grinding Gear Games.
+pathofexile2.tools is not affiliated with or endorsed by Grinding Gear Games.

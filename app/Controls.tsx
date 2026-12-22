@@ -1,7 +1,6 @@
 "use client";
 import { publicHref } from "./catalog-links";
 
-import { classPortraitKey } from "./class-portraits";
 import { useState, useEffect, useRef } from "react";
 import { Bookmark, Search } from "lucide-react";
 import type { Entry, config } from "./db";
@@ -180,15 +179,13 @@ export function Levels({ rows }: { rows: NonNullable<Entry["levels"]> }) {
 export function Compare({
   rows,
   settings,
-  classes = false,
   grid = false,
 }: {
   rows: Entry[];
   settings: ReturnType<typeof config>;
-  classes?: boolean;
   grid?: boolean;
 }) {
-  const key = settings.snapshot + (classes ? "classes" : "items");
+  const key = settings.snapshot + "items";
   const [pair, set] = useState<Entry[]>([]),
     [error, warn] = useState("");
   const [replacement, setReplacement] = useState<Entry>();
@@ -203,7 +200,7 @@ export function Compare({
   function choose(e: Entry) {
     if (pair.some((x) => x.id === e.id))
       return change(pair.filter((x) => x.id !== e.id));
-    if (pair.length && !classes && pair[0].type !== e.type)
+    if (pair.length && pair[0].type !== e.type)
       return warn("Choose the same equipment slot.");
     if (pair.length === 2) {
       setReplacement(e);
@@ -226,37 +223,15 @@ export function Compare({
           if (replacement && pair[0]) change([pair[0], replacement]);
         }}
       />
-      <div className={classes ? s.classes : grid ? s.grid : s.records}>
+      <div className={grid ? s.grid : s.records}>
         {rows.map((e) => (
           <div key={e.id}>
             <a
               href={publicHref(e.href, e.name)}
-              style={
-                classes && classPortraitKey(e)
-                  ? {
-                      backgroundImage:
-                        "url(/images/" + classPortraitKey(e) + ".webp)",
-                    }
-                  : {}
-              }
             >
               <strong>{e.name}</strong>{" "}
-              {classes && (
-                <small>{e.asc?.map((a) => a.name).join(" · ")}</small>
-              )}
-              <small>
-                {classes ? e.type : e.props.Rarity + " · " + e.type}
-              </small>
-              <small>
-                {classes
-                  ? "Str " +
-                    e.props.Strength +
-                    " · Dex " +
-                    e.props.Dexterity +
-                    " · Int " +
-                    e.props.Intelligence
-                  : "Req. " + (e.props.level ?? "—")}
-              </small>
+              <small>{e.props.Rarity} · {e.type}</small>
+              <small>Req. {e.props.level ?? "—"}</small>
             </a>
             <button
               aria-pressed={pair.some((x) => x.id === e.id)}
@@ -269,7 +244,7 @@ export function Compare({
       </div>
       <div id="compare">
         <h2>
-          Compare {classes ? "Classes" : "Equipment"} ({pair.length}/2)
+          Compare Equipment ({pair.length}/2)
         </h2>
         {error || (!pair.length ? "Select two entries above." : "")}
         {pair.length > 0 && (
@@ -305,23 +280,12 @@ export function Compare({
                   context={pair.map(({ name, id }) => ({ name, id }))}
                   starters={{
                     title: pair.map((x) => x.name).join(" vs "),
-                    questions: classes
-                      ? [
-                          "How do " +
-                            pair[0].name +
-                            " and " +
-                            pair[1].name +
-                            " play differently?",
-                          "Which is easier to level with basic gear?",
-                          "How do their ascendancies change their playstyles?",
-                          "Which would suit a player who struggles with bosses?",
-                        ]
-                      : [
-                          "Which of these items fits my build?",
-                          "How do the equip requirements differ?",
-                          "Which stats matter most for damage?",
-                          "What should I check before swapping?",
-                        ],
+                    questions: [
+                    "Which of these items fits my build?",
+                    "How do the equip requirements differ?",
+                    "Which stats matter most for damage?",
+                    "What should I check before swapping?",
+                  ],
                   }}
                 />
                 <Table

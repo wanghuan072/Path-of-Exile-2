@@ -1,11 +1,11 @@
 {
   "/": {
-    "hash": "52b9cbe52928402ea11d91e7ab3e895935fbba6a26e45ed89de5a9f8cae5da95",
-    "date": "2026-12-21"
+    "hash": "ff7e71d493c1cb183275bee2772c10c6c5bd0231edf7fd8974ea5aa52cab2dc1",
+    "date": "2026-12-22"
   },
   "/classes": {
-    "hash": "5e2c3209955e357341f7bed4ccde328803386130f7a3d83c925adfaea4a6527d",
-    "date": "2026-12-21"
+    "hash": "0ac9b3f4ef60eb809844181adc7eff824efb6d658418c93df2bf2d88e2d269e2",
+    "date": "2026-12-22"
   },
   "/builds": {
     "hash": "c1dc684fce81a8c8b6c036f9c60213a4695e9ac0b22baac31f2bd011cc95cc0d",
@@ -16,96 +16,108 @@
     "date": "2026-12-21"
   },
   "/campaign": {
-    "hash": "bf91dbc779ef58fa0d8898cab9344253b2cdc3bf291ff5f0378842dc3f2a91ab",
-    "date": "2026-12-21"
+    "hash": "2b483bb6d86a5d70c12f38a8c1676bae5648249891ac09eaaeb54e2075870382",
+    "date": "2026-12-22"
   },
   "/campaign/rewards": {
-    "hash": "1edd9bc4fcfbef3d06ffed621c9faa465ebf51424a9f6f0d651c29a094420fee",
-    "date": "2026-12-21"
+    "hash": "8d947b2b7c87369763fde29061afcc3a957b09da9844794926fd551d89d60354",
+    "date": "2026-12-22"
   },
   "/skill-tree": {
-    "hash": "a8b83039ea9f1ba107fb2f6774b903627bbca0c8c32c9ccf2885559fb1a9038c",
-    "date": "2026-12-21"
+    "hash": "22da208d731ec3ac9c28ba2f426990bf6a579123bec1fbf05cf32860e3445e49",
+    "date": "2026-12-22"
   },
   "/updates": {
-    "hash": "7dd58800dd33c48a56e0b9d7a77031ed0595f4acf321a13e9c88cdd3b37e1fa1",
-    "date": "2026-12-21"
+    "hash": "34b110c0cb17ef404afe10e3dceef7439f9c7518c0972fc277c6cf9b987f64d7",
+    "date": "2026-12-22"
   },
   "/database": {
-    "hash": "70e1e2c4644de0fc7ee0534c9ad0cce93b040f6e6e111fe4af35906a057d66aa",
-    "date": "2026-12-21"
+    "hash": "c3bc835ecd16a66eccf3a7d68b6a769cc89934c37a1b95d9ac6e9b1465561712",
+    "date": "2026-12-22"
+  },
+  "/database/essences": {
+    "hash": "dd187cbf57fa0a024c9603926aee3d7b9030381fa5d893f0f2b7d7b4803dbc5e",
+    "date": "2026-12-22"
+  },
+  "/database/omens": {
+    "hash": "6298469a6d1ca02e117a9d576c8c249a1843d1ddb793ae2d0ea7b1b52e02457c",
+    "date": "2026-12-22"
+  },
+  "/database/augments": {
+    "hash": "af52d94b1238ebebfef693f79be33a272ffa9e87aeff366b709312a228090f1f",
+    "date": "2026-12-22"
   },
   "/database/items": {
-    "hash": "6c64937bd8cbd227035b7edce3b507fe4c9d6bf0ec9302b6a5116da953994ca2",
-    "date": "2026-12-21"
+    "hash": "1068c005a734d2480d5ff1dc02385f3c55d178bd83a57a5493faeb2231e7ff2c",
+    "date": "2026-12-22"
   },
   "/database/unique-items": {
-    "hash": "f389196cab340398174e1f430ed51f25c2f1f82c80136ab572f5106b076b70d0",
-    "date": "2026-12-21"
+    "hash": "67009d0b1b576c8552b1ad103a8a665365dbda7dcce92f2c58b3ea806c494566",
+    "date": "2026-12-22"
   },
   "/database/skill-gems": {
-    "hash": "147ad50fcc7e9f9c0bfa71e43b48863cc4a70db691ec6a7c912d336f7482464b",
-    "date": "2026-12-21"
+    "hash": "e1b62a1fc1b8ea6f8a356827162ff692976927645387c23ee1313d05053d95c0",
+    "date": "2026-12-22"
   },
   "/database/support-gems": {
-    "hash": "c8c5506bfe11907875cd24165fd109aa6f2fbcd9d0f412b61d9018c08327f70e",
-    "date": "2026-12-21"
+    "hash": "468f2ed9842bed1a578b22be82f4e56e073dde898113f239b0bdebf28a825c18",
+    "date": "2026-12-22"
   },
   "/database/modifiers": {
-    "hash": "9ca031ff2e870f735363e4579dbc593843ea6801a0753deb7c32b26462834697",
-    "date": "2026-12-21"
+    "hash": "e6cf90fd34e14636a25c8a2d65c34b4e5f0bbbc64b995357ad3dac221c1a9624",
+    "date": "2026-12-22"
   },
   "/database/currency": {
-    "hash": "3e6cda42d6d3968aded0ef8b2a80b164707f609acb12a72d08667dd3f5bd3991",
-    "date": "2026-12-21"
+    "hash": "b7318da1c41f6dcbc662e0319c60e094f0a0688379418f460abb5928d0014edb",
+    "date": "2026-12-22"
   },
   "/database/bosses": {
-    "hash": "d1622fa2de87298bb5fbdbccf2998d3e3cef662521024cde7b1812607a3d93ad",
-    "date": "2026-12-21"
+    "hash": "a0342bd37b2b32cf51110133c28e03fea244db4afcb51d493d62b5e57bdc6897",
+    "date": "2026-12-22"
   },
   "/database/bosses/campaign": {
-    "hash": "8210c1f943b7e32fc97d7ecc6be02d92ccf87261b161fc3e68feb487a2be8d75",
-    "date": "2026-12-21"
+    "hash": "044b9ea5566529d87c1070f5142ab79f8134b5ff6bc26dc351f0ec8dcb20a79a",
+    "date": "2026-12-22"
   },
   "/database/bosses/endgame": {
-    "hash": "615470d86ddab3707367d8ad10423ea5fe622801ea6fab3711f1cffdd8cf04e7",
-    "date": "2026-12-21"
+    "hash": "27077bd7f2bd218bea5f9e87d0d346af3da68bae609359944c93a09f7ef47922",
+    "date": "2026-12-22"
   },
   "/pricing": {
-    "hash": "e1ded042826d656f59d718af62cd58d9f1296f79c1b04a82355a2ada85ad03ce",
-    "date": "2026-12-21"
+    "hash": "40f28237937f9680c41361a403710fc9b067d52b98402da0966f65b920594aee",
+    "date": "2026-12-22"
   },
   "/refunds": {
     "hash": "d2aa6134d770f0b2aa8f0556005f1cad8bdea8f9dc68ef4685e0eca9a1dc055b",
     "date": "2026-12-21"
   },
   "/legal/privacy-policy": {
-    "hash": "7286c841e1fc277e0f0a7041e67acccfe592dcb007f00f17d45e75036f290e43",
-    "date": "2026-12-21"
+    "hash": "05fbe7550637e19bc2019c1aff05409af53948e28e288bc7f710f08a711d9f76",
+    "date": "2026-12-22"
   },
   "/legal/terms-of-service": {
-    "hash": "a70eca3426dccab321ad45321be716665cc4f9dcfc024adcc8d17eb0657f7f96",
-    "date": "2026-12-21"
+    "hash": "9ee750a8205d18188eb0eb006a6c8ae8997d48f49d967fbb5fdbc55eb93a9645",
+    "date": "2026-12-22"
   },
   "/legal/acceptable-use-policy": {
-    "hash": "ac37cc7ccb26f7bb06697354cbd76110677b9a3763cbb88025c74010445e1f13",
-    "date": "2026-12-21"
+    "hash": "c7e18c4fa0e8c141988f10b418ff64f1ba5c3d453ce448bd82588f8512f7380c",
+    "date": "2026-12-22"
   },
   "/legal/ai-disclaimer": {
-    "hash": "dd31d38612f609a290f944bc2647caa9e2a7d18c516b3d21c0d86b009bbe5851",
-    "date": "2026-12-21"
+    "hash": "b4ff072aef092503fa389457127d6fb64d5e28d99aeafaabaed9562777c7460a",
+    "date": "2026-12-22"
   },
   "/legal/copyright": {
-    "hash": "cbb27f29c629786809987840a3c9f92a6fc2bdd016be38802d72eb1dd3fbd487",
-    "date": "2026-12-21"
+    "hash": "d735a9c6ad2b63617ba2be209735a7ded28c49d271b582f4eda429fd8d36a413",
+    "date": "2026-12-22"
   },
   "/legal/about-us": {
-    "hash": "25dc65e5db902fc204b13b5aac196f917619f77153afc33e692c18716506c6ec",
-    "date": "2026-12-21"
+    "hash": "7716bd37b27725ff19b0ab522ed9e4395dd9bbf61a75e4bc36ee41f50a4c49f9",
+    "date": "2026-12-22"
   },
   "/legal/contact-us": {
-    "hash": "1c38c92fc1ace678b20935a3455e926f71d3afde258890cd11172f2a6963fd6b",
-    "date": "2026-12-21"
+    "hash": "43b51f770b29234e83d9205e68220b764d85363403fde9b8bd9385ac3d2f1063",
+    "date": "2026-12-22"
   },
   "/classes/witch": {
     "hash": "44980606aaf651ffbef4e9823762b651aac057442c79502d6d04d628804318ee",
@@ -228,28 +240,28 @@
     "date": "2026-12-21"
   },
   "/campaign/act-1": {
-    "hash": "1f5da127f13a4fce28e5ea257adad23f9397ed7936b0fd1a189c536274a3d5a3",
-    "date": "2026-12-21"
+    "hash": "f1d43a466c37bb3557c3635bfe36a4f71feb4268b74872e6693dbce1387612db",
+    "date": "2026-12-22"
   },
   "/campaign/act-2": {
-    "hash": "9a98feb8ccba9749c23bbb67cd98064c309fade05c237ffc3b168fabf0dc8ac0",
-    "date": "2026-12-21"
+    "hash": "850cee06337bcf46707469b1642f4661c2524f76e224eac1682a6c10ff466cf7",
+    "date": "2026-12-22"
   },
   "/campaign/act-3": {
-    "hash": "c6f1b51707831038c79663cff2f12222c3295cf79f87c81ed85fc44da3d7baf4",
-    "date": "2026-12-21"
+    "hash": "b44ace3c32038accb4810df69f3670e36cf1afb577428029bc9171673ce2a5b2",
+    "date": "2026-12-22"
   },
   "/campaign/act-4": {
-    "hash": "0bc36f227ca433ac0373992c93e81bd5a248f1cfa0958d4fd567d7f7ddfa6777",
-    "date": "2026-12-21"
+    "hash": "4e2ebbb329db9bb1adcdf31301d30a98d458c136213d110e1b992e65ef863a2c",
+    "date": "2026-12-22"
   },
   "/campaign/act-5": {
-    "hash": "2e99cc8f698ead0de3e26e115f7b8b011b444fec58b6b0ef4c9b75c925c0b56f",
-    "date": "2026-12-21"
+    "hash": "ea85ed47aefab70f19480cb8262fa197d0226e1adb69df0452f9c41e15d14d72",
+    "date": "2026-12-22"
   },
   "/campaign/act-6": {
-    "hash": "1467ac77c41acb88a378dcd43db601131e55779f697214f1b461f56244454097",
-    "date": "2026-12-21"
+    "hash": "b05c27dc883998b7d5582ef24b1dab22115cdf7c9efdd388dc05c951dea1bf3a",
+    "date": "2026-12-22"
   },
   "/guides/poe-2-campaign-permanent-rewards": {
     "hash": "00374f4d00de9a2f6effe8de3508dcf8af90f24008692060d9d005324eeb8a41",

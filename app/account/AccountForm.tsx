@@ -350,7 +350,7 @@ export function AccountForm({
         Continue with Google
       </button>
       <p className={styles.muted}>
-        This account is for an independent fan site. By creating one you agree to the{" "}
+        By creating an account, you agree to the{" "}
         <a href="/legal/terms-of-service">Terms of Service</a> and{" "}
         <a href="/legal/acceptable-use-policy">Acceptable Use Policy</a>. See our{" "}
         <a href="/legal/privacy-policy">Privacy Policy</a>.

@@ -13,6 +13,7 @@ import {
   type PassiveDraft,
 } from "./passive-planner";
 import type { TreeReference } from "./tree-reference";
+import { Loadout, readKit, saveKit, type Picked } from "./Loadout";
 import PortraitImage from "next/image";
 import { Ask } from "./Chat";
 import type { Point, config } from "./db";
@@ -104,7 +105,7 @@ export function Tree({
   version?: string;
   classes?: { id: number; name: string; portrait?: string }[];
 }) {
-  const [points, set] = useState<Point[]>([]),
+  const [rawPoints, set] = useState<Point[]>([]),
     [id, focus] = useState(start),
     [q, search] = useState(""),
     [error, warn] = useState(""),
@@ -130,11 +131,49 @@ export function Tree({
   const [incoming, setIncoming] = useState<{
     name: string;
     draft: PassiveDraft;
+    kit?: Picked[];
   }>();
   const upload = useRef<HTMLInputElement>(null);
+  const [redo, setRedo] = useState<PassiveDraft>();
+  const [portrait, setPortrait] = useState<HTMLImageElement>();
   const [lastAllocation, setLastAllocation] = useState<PassiveDraft>();
   const [allocationMessage, setAllocationMessage] = useState("");
   const plannerStorage = "exile.tree.planner." + commit;
+  const branch = drafts[classStart]?.ascendancy;
+  const transform = useMemo(() => {
+    if (!branch || !planning) return;
+    const part = rawPoints.filter((p) => p.branch === branch);
+    if (!part.length) return;
+    const mid = (key: "x" | "y") => {
+      const v = part.map((p) => p[key]);
+      return (Math.min(...v) + Math.max(...v)) / 2;
+    };
+    const x = mid("x"),
+      y = mid("y"),
+      scale = Math.min(
+        1,
+        1100 / Math.max(...part.map((p) => Math.hypot(p.x - x, p.y - y))),
+      );
+    return { x, y, scale };
+  }, [rawPoints, branch, planning]);
+  const points = useMemo(() => {
+    if (!transform) return rawPoints;
+    const { x, y, scale } = transform;
+    return rawPoints.map((p) =>
+      p.branch === branch
+        ? { ...p, x: (p.x - x) * scale, y: (p.y - y) * scale }
+        : p,
+    );
+  }, [rawPoints, branch, transform]);
+  useEffect(() => {
+    if (!branch || !planning || !/^[a-z]+[0-9]+$/i.test(branch)) return;
+    const img = new Image();
+    img.onload = () => setPortrait(img);
+    img.src = "/images/branches/" + branch + ".webp";
+    return () => {
+      img.onload = null;
+    };
+  }, [branch, planning]);
   const nodeMap = useMemo(
     () => new Map(points.map((p) => [p.id, p])),
     [points],
@@ -204,6 +243,7 @@ export function Tree({
         );
         return false;
       }
+      setRedo(undefined);
       setLastAllocation(draft);
       if (lane === "set3" && !planTotals(next, reference).thirdSet)
         chooseLane("shared");
@@ -216,12 +256,21 @@ export function Tree({
     [root, reference, classStart, nodeMap, draft, saveDraft, lane],
   );
 
+  const laneFor = useCallback(
+    (p: Point): Lane =>
+      p.branch && p.branch === branch
+        ? "ascendancy"
+        : !p.branch && lane === "ascendancy"
+          ? "shared"
+          : lane,
+    [branch, lane],
+  );
   const routeTo = useCallback(
     (point: Point) => {
       if (root == null || !reference || draft.nodes[point.id]) return undefined;
       return allocationPath(
         point.id,
-        lane,
+        laneFor(point),
         draft,
         root,
         classStart,
@@ -229,10 +278,11 @@ export function Tree({
         reference,
       );
     },
-    [root, reference, draft, lane, classStart, nodeMap],
+    [root, reference, draft, laneFor, classStart, nodeMap],
   );
   const allocate = useCallback(
     (point: Point) => {
+      const lane = laneFor(point);
       const assigned = draft.nodes[point.id];
       const removing = assigned === lane;
       const route = routeTo(point);
@@ -269,7 +319,7 @@ export function Tree({
           : undefined,
       );
     },
-    [draft, lane, updateDraft, routeTo],
+    [draft, laneFor, updateDraft, routeTo],
   );
 
   function exportDraft() {
@@ -286,6 +336,7 @@ export function Tree({
             format: "exile-ai-passives",
             version: 1,
             snapshot: commit,
+            kit: readKit(),
             className: classStart,
             draft,
           },
@@ -325,7 +376,22 @@ export function Tree({
         reference,
       );
       if (issue) throw Error(issue);
-      setIncoming({ name: entry.name, draft: parsed });
+      const kit = content.kit;
+      if (
+        kit !== undefined &&
+        (!Array.isArray(kit) ||
+          kit.length > 60 ||
+          kit.some(
+            (x) =>
+              !x ||
+              !["items", "support-gems", "skill-gems"].includes(x.kind) ||
+              ![x.id, x.name, x.type].every(
+                (t) => typeof t === "string" && t.length < 500,
+              ),
+          ))
+      )
+        throw Error("Invalid gear or skills.");
+      setIncoming({ name: entry.name, draft: parsed, kit });
       setAllocationMessage("");
     } catch (error) {
       setIncoming(undefined);
@@ -457,8 +523,8 @@ export function Tree({
       set3: "#d2a7ff",
     };
     if (lastCenter.current !== active.id) {
-      v.x = active.x;
-      v.y = active.y;
+      v.x = active.branch && active.branch === branch ? 0 : active.x;
+      v.y = active.branch && active.branch === branch ? 0 : active.y;
       lastCenter.current = active.id;
     }
     if (firstDraw.current) {
@@ -478,6 +544,45 @@ export function Tree({
       c.scale(d, d);
       const x = (p: Point) => w / 2 + (p.x - v.x) * v.z,
         y = (p: Point) => h / 2 + (p.y - v.y) * v.z;
+      if (
+        planning &&
+        branch &&
+        portrait?.src.endsWith("/" + branch + ".webp")
+      ) {
+        const cx = w / 2 - v.x * v.z,
+          cy = h / 2 - v.y * v.z,
+          r = 1260 * v.z;
+        c.save();
+        c.beginPath();
+        c.arc(cx, cy, r, 0, Math.PI * 2);
+        c.clip();
+        c.globalAlpha = 0.87;
+        c.drawImage(portrait, cx - r, cy - r, r * 2, r * 2);
+        c.restore();
+        for (const delta of [0, 3, 6]) {
+          c.beginPath();
+          c.arc(cx, cy, r + delta, 0, Math.PI * 2);
+          c.lineWidth = delta ? 1 : 2;
+          c.strokeStyle = delta ? "#5f4932" : "#ab8350";
+          c.stroke();
+        }
+        c.save();
+        c.translate(cx, cy);
+        for (let j = 0; j < 32; j++) {
+          c.rotate(Math.PI / 16);
+          const major = j % 8 === 0;
+          c.save();
+          c.translate(0, r + 4);
+          c.rotate(Math.PI / 4);
+          const size = major ? Math.min(16, r * 0.08) : Math.min(4, r * 0.026);
+          c.fillStyle = major ? "#423022" : "#141416";
+          c.strokeStyle = major ? "#b18b55" : "#705533";
+          c.fillRect(-size / 2, -size / 2, size, size);
+          c.strokeRect(-size / 2, -size / 2, size, size);
+          c.restore();
+        }
+        c.restore();
+      }
       const shown = points.filter(
         (p) => x(p) > -80 && x(p) < w + 80 && y(p) > -80 && y(p) < h + 80,
       );
@@ -487,6 +592,7 @@ export function Tree({
           const b = dict.get(k);
           if (
             !b ||
+            !!p.branch !== !!b.branch ||
             hidden.has(p.id) ||
             hidden.has(k) ||
             (k < p.id && shownIds.has(k))
@@ -497,7 +603,9 @@ export function Tree({
           const center =
             reference?.arcs[Math.min(k, p.id) + ":" + Math.max(k, p.id)];
           if (center) {
-            const [cx, cy] = center;
+            const t = p.branch === branch ? transform : undefined;
+            const cx = t ? (center[0] - t.x) * t.scale : center[0],
+              cy = t ? (center[1] - t.y) * t.scale : center[1];
             const radius = Math.hypot(p.x - cx, p.y - cy);
             const from = Math.atan2(p.y - cy, p.x - cx);
             const to = Math.atan2(b.y - cy, b.x - cx);
@@ -528,8 +636,19 @@ export function Tree({
             ? colors[edgeLane]
             : preview
               ? "#f9e5ad"
-              : "#626973";
+              : "#504b42";
+          if (edgeLane) {
+            c.shadowColor = colors[edgeLane];
+            c.shadowBlur = 8;
+            c.stroke();
+            c.lineWidth = Math.max(1, c.lineWidth - 1);
+            c.strokeStyle =
+              edgeLane === "shared" || edgeLane === "ascendancy"
+                ? "#ffe693"
+                : colors[edgeLane];
+          }
           c.stroke();
+          c.shadowBlur = 0;
         }
       for (const p of shown) {
         const planned = planning ? draft.nodes[p.id] : undefined;
@@ -580,7 +699,12 @@ export function Tree({
         if (sheet && frame && r >= 4) {
           c.save();
           c.clip();
-          c.globalAlpha = main || planned || marked.has(p.id) ? 1 : 0.85;
+          c.globalAlpha =
+            main || planned || marked.has(p.id) || inspectedPath.has(p.id)
+              ? 1
+              : planning
+                ? 0.53
+                : 0.85;
           c.drawImage(
             sheet,
             frame.x,
@@ -723,6 +847,7 @@ export function Tree({
         if (point) {
           if (planning) {
             lastCenter.current = point.id;
+            chooseLane(laneFor(point));
             allocate(point);
           }
           focus(point.id);
@@ -756,13 +881,20 @@ export function Tree({
     planning,
     draft,
     selectedAsc,
+    transform,
+    branch,
+    portrait,
     root,
     allocate,
+    laneFor,
     routeTo,
   ]);
   function selectClass(startingPoint?: { name: string; id: number }) {
     const name = startingPoint?.name ?? "";
-    if (name !== classStart) setLastAllocation(undefined);
+    if (name !== classStart) {
+      setLastAllocation(undefined);
+      setRedo(undefined);
+    }
     chooseClass(name);
     chooseLane("shared");
     setAllocationMessage("");
@@ -957,6 +1089,34 @@ export function Tree({
                 </ul>
               </section>
             )}
+            {!small && (
+              <Loadout
+                hero={classStart}
+                commit={commit}
+                points={nodeMap}
+                draft={draft}
+                onLoad={(b) => {
+                  const c = classes.find((c) => c.name === b.className),
+                    d = readDraft(b.draft);
+                  if (
+                    !d ||
+                    !reference ||
+                    !c ||
+                    validateDraft(d, c.id, c.name, nodeMap, reference)
+                  ) {
+                    setAllocationMessage(
+                      "Cannot load this plan for this tree.",
+                    );
+                    return;
+                  }
+                  saveDraft(c.name, d);
+                  saveKit(b.kit);
+                  selectClass(c);
+                  setRedo(undefined);
+                  setLastAllocation(undefined);
+                }}
+              />
+            )}
           </div>
           {!planning && (
             <div className={layout.planHint}>
@@ -984,7 +1144,7 @@ export function Tree({
                     )
                   ) {
                     chooseLane(picked ? "ascendancy" : "shared");
-                    if (picked) locate(picked.root);
+                    if (picked) locate(picked.root, false);
                   }
                 }}
               >
@@ -995,34 +1155,40 @@ export function Tree({
                   </option>
                 ))}
               </select>
-              <select
+              <div
+                role="group"
                 aria-label="Allocation type"
-                value={lane}
-                onChange={(e) => {
-                  const mode = e.target.value as Lane;
-                  chooseLane(mode);
-                  if (mode === "ascendancy" && selectedAsc)
-                    locate(selectedAsc.root);
-                }}
+                className={layout.lanes}
               >
-                {(["shared", "ascendancy", ...sets] as Lane[]).map((mode) => (
-                  <option
-                    key={mode}
-                    value={mode}
-                    disabled={
-                      (mode === "ascendancy" && !selectedAsc) ||
-                      (mode === "set3" && !totals.thirdSet)
-                    }
-                  >
-                    {laneNames[mode]}
-                  </option>
-                ))}
-              </select>
+                {(["shared", "ascendancy", ...sets] as Lane[])
+                  .filter((m) => m !== "set3" || totals.thirdSet)
+                  .map((mode) => (
+                    <button
+                      key={mode}
+                      aria-pressed={mode === lane}
+                      disabled={mode === "ascendancy" && !selectedAsc}
+                      onClick={() => {
+                        chooseLane(mode);
+                        if (mode === "ascendancy" && selectedAsc)
+                          locate(selectedAsc.root, false);
+                      }}
+                    >
+                      {laneNames[mode]} · {totals.count[mode]}
+                      {mode === "shared"
+                        ? ""
+                        : "/" +
+                          (mode === "ascendancy"
+                            ? draft.earned.ascendancy
+                            : totals.weapon)}
+                    </button>
+                  ))}
+              </div>
               <button
                 type="button"
                 disabled={!lastAllocation}
                 onClick={() => {
                   if (!lastAllocation) return;
+                  setRedo(draft);
                   const saved = saveDraft(classStart, lastAllocation);
                   chooseLane("shared");
                   setLastAllocation(undefined);
@@ -1034,6 +1200,24 @@ export function Tree({
                 }}
               >
                 Undo allocation
+              </button>
+              <button
+                disabled={!redo}
+                onClick={() => redo && updateDraft(redo, "Change restored.")}
+              >
+                Redo
+              </button>
+              <button
+                disabled={!allocated.size && !branch}
+                onClick={() => {
+                  if (confirm("Clear all allocated passives and ascendancy?"))
+                    updateDraft(
+                      { ...defaultDraft, earned: draft.earned },
+                      "Plan reset.",
+                    );
+                }}
+              >
+                Reset points
               </button>
               <button
                 type="button"
@@ -1062,15 +1246,21 @@ export function Tree({
               <div className={layout.planCounts}>
                 <strong>{allocated.size} allocated</strong>
                 <small>
-                  Passive {totals.effective}/{totals.passive} · Shared{" "}
-                  {totals.count.shared} · I {totals.count.set1}/{totals.weapon}{" "}
-                  · II {totals.count.set2}/{totals.weapon}
-                  {totals.thirdSet
-                    ? " · III " + totals.count.set3 + "/" + totals.weapon
-                    : ""}{" "}
-                  · Ascendancy {totals.count.ascendancy}/
-                  {draft.earned.ascendancy}
+                  Passive {totals.effective}/{totals.passive}
                 </small>
+                <progress
+                  aria-label="Passive points"
+                  max={Math.max(1, totals.passive)}
+                  value={totals.effective}
+                />
+                <small>
+                  Ascendancy {totals.count.ascendancy}/{draft.earned.ascendancy}
+                </small>
+                <progress
+                  aria-label="Ascendancy points"
+                  max={Math.max(1, draft.earned.ascendancy)}
+                  value={totals.count.ascendancy}
+                />
               </div>
               {totals.thirdSet && (
                 <details className={layout.budget}>
@@ -1172,6 +1362,9 @@ export function Tree({
                     type="button"
                     onClick={() => {
                       const saved = saveDraft(incoming.name, incoming.draft);
+                      if (incoming.kit) saveKit(incoming.kit);
+                      setRedo(undefined);
+                      setPlanning(true);
                       chooseClass(incoming.name);
                       chooseLane("shared");
                       setLastAllocation(drafts[incoming.name]);

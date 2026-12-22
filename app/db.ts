@@ -98,7 +98,43 @@ function load(id: string) {
   const references = loadImportedKnowledge(id);
   const existingIds = new Set(a.entries.map((entry) => entry.id));
   const materialPrefix = "bulk:repoe:item:";
-  const materials = references
+  const extra = JSON.parse(
+    fs.readFileSync("data/catalog-extra.json", "utf8"),
+  ) as {
+    id: string;
+    extra: Record<
+      string,
+      { name: string; stack?: number; effects?: Record<string, string[]> }
+    >;
+  };
+  const known = new Set(references.map((e) => e.id));
+  const supplemental: Entry[] =
+    extra.id !== id
+      ? []
+      : Object.entries(extra.extra).flatMap(([key, v]) => {
+          if (
+            !key.startsWith("Metadata/Items/SoulCores/") ||
+            known.has(materialPrefix + key) ||
+            !v.effects
+          )
+            return [];
+          return [
+            {
+              id: materialPrefix + key,
+              name: v.name,
+              type: "SoulCore",
+              kind: "currency",
+              href: "",
+              body: "",
+              props: { "Stack size": v.stack ?? 1 },
+              links: [],
+              aliases: [],
+              patch: a.version,
+              source: ["https://repoe-fork.github.io/poe2/base_items.min.json"],
+            },
+          ];
+        });
+  const materials = [...references, ...supplemental]
     .filter(
       (entry) =>
         entry.id.startsWith(materialPrefix) &&

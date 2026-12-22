@@ -1,9 +1,32 @@
 import assert from "node:assert/strict";
-import { readFileSync } from "node:fs";
+import { existsSync, readFileSync } from "node:fs";
 import { gunzipSync } from "node:zlib";
 import { validShortHotfix } from "./patch-validation.mjs";
-import { currencyRowsAt, latestCurrencyCursor } from "../app/market-data.ts";
+import {
+  equipmentEstimates,
+  currencyRowsAt,
+  latestCurrencyCursor,
+} from "../app/market-data.ts";
 const read = (path) => JSON.parse(readFileSync("data/" + path, "utf8"));
+// Listing pages read the snapshot during prerender, before a request exists.
+const priceFile = existsSync("data/market/equipment-estimates.local.json")
+  ? "market/equipment-estimates.local.json"
+  : "market/tool-prices.json";
+const sample = read(priceFile).find((s) => s.rows.length);
+assert(sample);
+const clock = Date.now;
+try {
+  Date.now = () => {
+    throw new Error("Market lookup must not read the render clock");
+  };
+  const estimates = equipmentEstimates(sample.rows[0].name, sample.league);
+  assert(estimates.length);
+  for (const row of estimates) {
+    assert.equal(row.staleAfter - Date.parse(row.fetchedAt), 7_200_000);
+  }
+} finally {
+  Date.now = clock;
+}
 const notes = read("game-patches.json");
 const short = notes.find((x) => x.source.includes("/post/13080"));
 assert(short && short.body.length < 60);

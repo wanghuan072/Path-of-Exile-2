@@ -1,3 +1,7 @@
+import {campaignEncounters,library} from "../../library-data"
+import {records} from "../../../seo/tdk.js"
+import { recentCurrencyRows } from "../../market-data";
+import { supportTypeCheck } from "../../build-rules";
 import { treeReference } from "../../tree-reference";
 import { db, big, categories } from "../../db";
 import { reply, vision, compare, chat, relatedQuestions } from "../../agent";
@@ -7,6 +11,83 @@ export async function GET(req: Request) {
   const url = new URL(req.url),
     [, , k, v] = url.pathname.split("/"),
     a = db();
+  if (k === "currency-history") {
+    const entry = a.byId.get(url.searchParams.get("id") || "");
+    if (entry?.kind !== "currency") return reply({}, 404);
+    const key = (id: string) => id.replace(/^(?:base:|bulk:repoe:item:)/, "");
+    const names = new Map(a.list("currency").map((x) => [key(x.id), x.name]));
+    const rows = recentCurrencyRows(key(entry.id))
+      .filter((x) => x.pair.every((y) => names.has(y)))
+      .sort((x, y) => y.hour - x.hour)
+      .slice(0, 6);
+    return Response.json(
+      rows.map((x) =>
+        [
+          x.league,
+          new Date(x.hour * 1000).toISOString().slice(0, 13).replace("T", " ") +
+            ":00 UTC",
+          x.pair.map((id, i) => x.volumes[i] + " " + names.get(id)).join(" ↔ "),
+        ].join(" · "),
+      ),
+      { headers: { "Cache-Control": "public,max-age=300" } },
+    );
+  }
+  if (k === "plan-check") {
+    const ids = url.searchParams.getAll("id");
+    if (ids.length > 60) return reply({}, 400);
+    const entries = a.linked(ids);
+    const skills = entries.filter((x) => x.kind === "skill-gems");
+    const supports = entries.filter((x) => x.kind === "support-gems");
+    const checks = skills.flatMap((skill) =>
+      supports.map((g) => {
+        const values = supportTypeCheck(a.buildRules, skill, g)?.results;
+        return [
+          skill.name,
+          g.name,
+          values?.some((x) => x.status === "match")
+            ? "Type match"
+            : values?.length && values.every((x) => x.status === "mismatch")
+              ? "Excluded"
+              : "Unverified",
+        ].join(" · ");
+      }),
+    );
+    const bases = entries.filter(
+      (e) => e.kind === "items" && e.props.Rarity === "Base",
+    );
+    const totals = Object.fromEntries(
+      ["armour", "evasion", "energy_shield"].map((k) => [
+        k,
+        bases.reduce((n, e) => n + Number(e.props[k] || 0), 0),
+      ]),
+    );
+    const needs = bases.map((e) =>
+      [
+        e.name,
+        ...["level", "strength", "dexterity", "intelligence"]
+          .filter((k) => Number(e.props[k]) > 0)
+          .map((k) => k + " " + e.props[k]),
+      ].join(" · "),
+    );
+    return Response.json({ checks, totals, needs });
+  }
+  if(k==="lookup"){
+    const q=(url.searchParams.get("q")||"").trim().slice(0,120).toLowerCase()
+    if(!q)return Response.json({items:[]})
+    const terms=q.replace(/[^a-z0-9]/g,"")
+    const pages=Object.entries(records).filter(([href])=>!href.startsWith("/legal/")).map(([href,meta])=>({name:meta.keyword.replace(/^(?:path of exile 2|poe 2) /i,""),href,id:href,kind:"page"}))
+    const bosses=[...(campaignEncounters()?.items||[]).map(x=>({name:x.name,kind:"campaign boss",id:"campaign:"+x.act+":"+x.name,href:"/database/bosses/campaign?q="+encodeURIComponent(x.name)})),...library().bosses.map(x=>({name:x.name,kind:"endgame boss",id:x.id,href:"/database/bosses/endgame?q="+encodeURIComponent(x.name)}))]
+    const extra=[...pages,...bosses].filter(x=>x.name.toLowerCase().includes(q)).slice(0,10)
+    const pool=a.query("",{q}).items.filter(e=>e.kind!=="bosses")
+    if(terms.length>=2&&!pool.some(e=>e.name.toLowerCase()===q)){
+      const matches=a.entries.filter(e=>["items","support-gems","skill-gems","classes"].includes(e.kind)&&
+      (e.name.toLowerCase().split(/[^a-z0-9]+/).map(w=>w[0]).join("")===terms||
+      (terms.length>=5&&e.name.toLowerCase().replace(/[^a-z0-9]/g,"")===terms)))
+      pool.unshift(...matches.slice(0,6))
+    }
+    const items=[...new Map([...extra,...pool.map(({id,name,kind,node,href,props})=>({id,name,kind,node,href,props}))].map(e=>[e.id,e])).values()]
+    return Response.json({items:items.sort((a,b)=>Number(b.name.toLowerCase()===q)-Number(a.name.toLowerCase()===q)).slice(0,28)})
+  }
   if (k === "poe") return reply({ error: "Account connection disabled." }, 403);
   if (k === "tree" && url.searchParams.get("view") === "reference") {
     const reference = v === a.commit ? treeReference(a.commit) : null;
@@ -76,7 +157,9 @@ export async function POST(req: Request) {
     }
     if (k === "compare") return compare(input);
     if (k === "chat")
-      return await withAgentAccess(req, k, (release) => chat(input, req, release));
+      return await withAgentAccess(req, k, (release) =>
+        chat(input, req, release),
+      );
     if (k === "related")
       return await withAgentAccess(req, k, () => relatedQuestions(input, req));
     return reply({}, 404);

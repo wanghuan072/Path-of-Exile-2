@@ -1,3 +1,5 @@
+import { gearIntro, prose } from "./entry-intro";
+import { ExtraInfo, extraFor, readable, Drop } from "./Extra";
 import { buildQuestions, campaignQuestions } from "./chat-starters";
 import { SniperNotes, EndgameTransition } from "./BuildAdvice";
 import { mergedBuild } from "../seo/build-paths.js";
@@ -36,6 +38,7 @@ import {
   uniqueDetails,
 } from "./library-data";
 import { encounterLoot } from "./encounter-loot";
+import { supportTypeCheck } from "./build-rules";
 import type { Guide } from "./build-rules";
 import s from "./library.module.css";
 
@@ -1052,7 +1055,14 @@ function CampaignEncounterList({
                 .map((row) => (
                   <li key={row.name + row.location} className={tiles.boss}>
                     <Preview
+                      item={{
+                        id: "campaign:" + row.act + ":" + row.name,
+                        name: row.name,
+                        kind: "bosses",
+                        type: "campaign",
+                      }}
                       name={row.name}
+                      intro={`Encounter ${row.name} in ${row.location}${row.optional ? " on an optional detour" : " along the main campaign route"}.`}
                       info={
                         <>
                           <small>
@@ -1372,10 +1382,39 @@ function Bosses({ path, p }: { path: string; p: Filters }) {
               return (
                 <li className={tiles.boss} key={entry.id}>
                   <Preview
+                    item={{
+                      id: entry.id,
+                      name: entry.name,
+                      kind: "bosses",
+                      type: "endgame",
+                    }}
                     name={entry.name}
+                    intro={
+                      access?.location
+                        ? `Face ${entry.name} in ${access.location}.`
+                        : `An endgame encounter with its own reward pool.`
+                    }
+                    more={
+                      <div>
+                        {encounterLoot[entry.slug]?.pools.length
+                          ? encounterLoot[entry.slug].pools.map((pool) => (
+                              <div key={pool.method}>
+                                <small>{pool.method}</small>
+                                <br />
+                                {pool.items.map((name) => (
+                                  <Drop key={name} name={name} />
+                                ))}
+                              </div>
+                            ))
+                          : entry.loot.map((name) => (
+                              <Drop key={name} name={name} />
+                            ))}
+                      </div>
+                    }
                     info={
                       <>
                         <small>{access?.location}</small>
+                        <span>{entry.loot.slice(0, 4).join(" · ")}</span>
                         {access && (
                           <span>
                             Entry · <EntityLink name={access.key} />
@@ -1389,16 +1428,12 @@ function Bosses({ path, p }: { path: string; p: Filters }) {
                         {encounterLoot[entry.slug]?.pools.length
                           ? encounterLoot[entry.slug].pools.map((pool) => (
                               <span key={pool.method}>
-                                {[
-                                  pool.method,
-                                  pool.difficulty,
-                                  pool.items.join(" · "),
-                                ]
+                                {[pool.method, pool.difficulty]
                                   .filter(Boolean)
                                   .join("\n")}
                               </span>
                             ))
-                          : entry.loot.join(" · ")}
+                          : null}
                       </>
                     }
                   >
@@ -1507,8 +1542,12 @@ function CatalogRow({ entry, index }: { entry: Entry; index?: number }) {
         entry.props.physical_damage_max +
         " Physical",
     );
+  const firstEffect = Object.entries(extraFor(entry)?.effects ?? {})[0];
   const summary = money
-    ? entry.body.split("\n")[0]
+    ? entry.body.split("\n")[0] ||
+      (firstEffect
+        ? readable(firstEffect[0]) + " · " + firstEffect[1].join(", ")
+        : "")
     : (note?.effect ??
       details?.modifiers.find((line) => !line.qualifier)?.text ??
       defence.join(" · "));
@@ -1520,11 +1559,26 @@ function CatalogRow({ entry, index }: { entry: Entry; index?: number }) {
     >
       <Preview
         name={entry.name}
+        item={{
+          id: entry.id,
+          name: entry.name,
+          type: entry.type,
+          kind: entry.kind,
+        }}
+        gear={!money ? { base: base || entry.type } : undefined}
+        intro={
+          money
+            ? prose(entry)
+            : gearIntro(entry, base, details?.modifiers ?? [])
+        }
+        more={<ExtraInfo entry={entry} />}
         info={
           <>
             <small>
               {money
-                ? "Stack " + (entry.props["Stack size"] ?? "—")
+                ? entry.type === "SoulCore"
+                  ? "Augment"
+                  : readable(entry.type)
                 : entry.type + " · " + entry.props.Rarity}
               {verifiedBase && Number(entry.props.level) > 0
                 ? " · Lv " + entry.props.level
@@ -1536,7 +1590,8 @@ function CatalogRow({ entry, index }: { entry: Entry; index?: number }) {
                     {[m.qualifier, m.text].filter(Boolean).join(" · ")}
                   </span>
                 ))
-              : summary || base || entry.props.Slot}
+              : (money && entry.body.trim()) || summary || base || entry.props.Slot}
+            {details?.league && <small>League · {details.league}</small>}
             {details?.obtained && <small>{details.obtained}</small>}
             {money && entry.props.Instructions && (
               <span>{entry.props.Instructions}</span>
@@ -1555,8 +1610,9 @@ function CatalogRow({ entry, index }: { entry: Entry; index?: number }) {
         <strong>{entry.name}</strong>
         <small>
           {money
-            ? "Stack " + (entry.props["Stack size"] ?? "—")
-            : base || entry.props.Slot || entry.type}
+            ? "Stack " +
+              (entry.props["Stack size"] ?? extraFor(entry)?.stack ?? "—")
+            : defence.join(" · ") || base || entry.props.Slot || entry.type}
         </small>
       </Preview>
     </li>
@@ -1604,9 +1660,28 @@ function GemCatalog({
         .split(",")
         .map((tag) => tag.trim()),
     );
+  const partner = db().byId.get(skill ? p.support : p.skill);
+  const paired =
+    partner?.kind === (skill ? "support-gems" : "skill-gems") ? partner : null;
+  const status = (entry: Entry) => {
+    if (!paired) return "";
+    const checks = supportTypeCheck(
+      db().buildRules,
+      skill ? entry : paired,
+      skill ? paired : entry,
+    )?.results;
+    return !checks?.length
+      ? "Unknown"
+      : checks.some((x) => x.status === "match")
+        ? "Type match"
+        : checks.every((x) => x.status === "mismatch")
+          ? "Excluded"
+          : "Unknown";
+  };
   const rows = all
     .filter(
       (entry) =>
+        (!paired || status(entry) === (p.check || "Type match")) &&
         (!p.category || entry.type === p.category) &&
         (!p.tag || types(entry).has(p.tag.toLowerCase())) &&
         match(p.q, entry.name, ...entry.aliases, entry.body),
@@ -1618,6 +1693,12 @@ function GemCatalog({
   const link = (number: number) => {
     const params = new URLSearchParams({
       ...(p.q ? { q: p.q } : {}),
+      ...(paired
+        ? {
+            [skill ? "support" : "skill"]: paired.id,
+            check: p.check || "Type match",
+          }
+        : {}),
       ...(p.tag ? { tag: p.tag } : {}),
       ...(p.category ? { category: p.category } : {}),
     });
@@ -1651,7 +1732,31 @@ function GemCatalog({
           </a>
         </nav>
       </Banner>
+      {paired && (
+        <p>
+          Checking {paired.name} · Base skill types only. Other supports,
+          variants and socket requirements can change compatibility.
+        </p>
+      )}
       <SearchBar action={route} q={p.q}>
+        {paired && (
+          <>
+            <input
+              type="hidden"
+              name={skill ? "support" : "skill"}
+              value={paired.id}
+            />
+            <select
+              aria-label="Compatibility"
+              name="check"
+              defaultValue={p.check}
+            >
+              <option>Type match</option>
+              <option>Excluded</option>
+              <option>Unknown</option>
+            </select>
+          </>
+        )}
         {skill && (
           <select
             name="category"
@@ -1712,6 +1817,35 @@ function GemCatalog({
               >
                 <Preview
                   name={entry.name}
+                  intro={prose(entry)}
+                  item={{
+                    id: entry.id,
+                    name: entry.name,
+                    type: entry.type,
+                    kind: entry.kind,
+                  }}
+                  more={
+                    <>
+                      {["Allowed", "Excluded"]
+                        .filter((k) => entry.props[k])
+                        .map((k) => (
+                          <div key={k}>
+                            {k} · {readable(String(entry.props[k]))}
+                          </div>
+                        ))}
+                      <a
+                        href={
+                          skill
+                            ? "/database/support-gems?skill=" +
+                              encodeURIComponent(entry.id)
+                            : "/database/skill-gems?support=" +
+                              encodeURIComponent(entry.id)
+                        }
+                      >
+                        Check {skill ? "supports" : "skills"} by skill type
+                      </a>
+                    </>
+                  }
                   info={
                     <>
                       <small>
@@ -1780,6 +1914,97 @@ function GemCatalog({
           {page < pageCount && <a href={link(page + 1)}>Next →</a>}
         </nav>
       )}
+    </>
+  );
+}
+const special: Record<string, [string, string, (e: Entry) => boolean]> = {
+  "/database/essences": [
+    "Essences",
+    "Compare essence tiers and check guaranteed modifiers by equipment slot.",
+    (e) => /Essence/.test(e.id) && /\bEssence\b/.test(e.name),
+  ],
+  "/database/omens": [
+    "Omens",
+    "Check what triggers each omen and how it changes your next action.",
+    (e) => e.type === "Omen",
+  ],
+  "/database/augments": [
+    "Runes & Augments",
+    "Check socket restrictions and compare effects on different equipment slots.",
+    (e) => e.type === "SoulCore",
+  ],
+};
+function MaterialList({ path, p }: { path: string; p: Filters }) {
+  const [label, detail, test] = special[path],
+    all = db().list("currency").filter(test);
+  const slots = [
+    ...new Set(all.flatMap((e) => Object.keys(extraFor(e)?.effects ?? {}))),
+  ].sort();
+  const rows = all.filter(
+    (e) =>
+      (!p.slot || Object.hasOwn(extraFor(e)?.effects ?? {}, p.slot)) &&
+      (!p.q ||
+        match(
+          p.q,
+          e.name,
+          e.body,
+          ...e.aliases,
+          ...Object.values(extraFor(e)?.effects ?? {}).flat(),
+        )),
+  );
+  const groups = Map.groupBy(rows, (e) =>
+    path.endsWith("essences")
+      ? e.name.replace(/^(Lesser|Greater|Perfect) /, "")
+      : path.endsWith("omens")
+        ? "Omens"
+        : e.name.includes("Rune")
+          ? "Runes"
+          : e.name.includes("Soul Core")
+            ? "Soul Cores"
+            : "Other augments",
+  );
+  return (
+    <>
+      <Banner title={label} compact detail={detail}>
+        <nav className={s.tabs}>
+          <a href="/database/currency">Currency</a>
+          {Object.entries(special).map(([url, [t]]) => (
+            <a
+              key={url}
+              href={url}
+              aria-current={url === path ? "page" : undefined}
+            >
+              {t}
+            </a>
+          ))}
+        </nav>
+      </Banner>
+      <SearchBar action={path} q={p.q}>
+        {slots.length > 0 && (
+          <select defaultValue={p.slot} name="slot" aria-label="Equipment slot">
+            <option value="">All slots</option>
+            {slots.map((k) => (
+              <option value={k} key={k}>
+                {readable(k)}
+              </option>
+            ))}
+          </select>
+        )}
+      </SearchBar>
+      <p>
+        {rows.length} results · Game data {db().version} · Checked{" "}
+        {db().checked.slice(0, 10)}
+      </p>
+      {[...groups].map(([group, list]) => (
+        <section key={group}>
+          <h2>{group}</h2>
+          <ul className={tiles.grid}>
+            {list.map((e) => (
+              <CatalogRow key={e.id} entry={e} />
+            ))}
+          </ul>
+        </section>
+      ))}
     </>
   );
 }
@@ -1908,6 +2133,12 @@ function ItemCatalog({
           >
             Unique Items
           </a>
+          {money &&
+            Object.entries(special).map(([url, [t]]) => (
+              <a key={url} href={url}>
+                {t}
+              </a>
+            ))}
           <a
             aria-current={money ? "page" : undefined}
             href="/database/currency"
@@ -1939,7 +2170,9 @@ function ItemCatalog({
           >
             <option value="">All currency types</option>
             {data.facets.type.toSorted().map((type) => (
-              <option key={type}>{type}</option>
+              <option key={type} value={type}>
+                {readable(type)}
+              </option>
             ))}
           </select>
         )}
@@ -2086,7 +2319,9 @@ export function Library({ path, p }: { path: string; p: Filters }) {
     : undefined;
   return (
     <div className={s.library}>
-      {guide ? (
+      {Object.hasOwn(special, path) ? (
+        <MaterialList path={path} p={p} />
+      ) : guide ? (
         <BuildGuide guide={guide} />
       ) : path === "/builds" ? (
         <BuildFinder p={p} />

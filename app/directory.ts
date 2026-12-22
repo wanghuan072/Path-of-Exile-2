@@ -1,6 +1,9 @@
 import { legal } from "../seo/tdk.js";
 export const additions: Record<string, string> = {
   ...legal,
+  "/database/essences": "Essences",
+  "/database/omens": "Omens",
+  "/database/augments": "Runes & Augments",
   "/database/unique-items": "Unique Items",
   "/database/bosses/campaign": "Campaign Bosses",
   "/database/bosses/endgame": "Endgame Bosses",

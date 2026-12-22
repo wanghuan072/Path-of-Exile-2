@@ -872,13 +872,20 @@
   padding: 10px 16px;
 }
 .faq summary {
-  font: 20px var(--game-font);
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 18px;
+  align-items: center;
+  gap: 10px;
+  cursor: pointer;
+  font: 18px/1.4 var(--game-font);
 }
 .faq summary:after {
   content: "+";
   color: var(--gold);
-  float: right;
+  text-align: center;
 }
+.faq:hover, .faq[open] { border-color: var(--gold); background: #211c1599; }
+.faq[open] summary { color: var(--gold); }
 .faq[open] summary:after {
   content: "−";
 }
@@ -1005,9 +1012,6 @@
   font: 15px var(--game-font);
   margin-top: 6px;
   color: var(--ivory);
-}
-.classes button {
-  width: 100%;
 }
 .split {
   grid-template-columns: minmax(0, 2.2fr) minmax(0, 1fr);
@@ -1467,25 +1471,6 @@
   margin: auto;
   max-width: 90%;
 }
-.eyebrow {
-  font: 600 12px var(--game-font);
-  text-transform: uppercase;
-  letter-spacing: 3px;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  gap: 14px;
-}
-.eyebrow:before,
-.eyebrow:after {
-  content: "";
-  height: 1px;
-  width: 100px;
-  background: linear-gradient(90deg, transparent, #efb869);
-}
-.eyebrow:after {
-  transform: rotate(180deg);
-}
 .heroLinks:not(:focus-within) {
   position: absolute;
   clip-path: inset(100%);
@@ -1572,17 +1557,36 @@
 .intro h2 {
   margin-top: 12px;
 }
+.membership { margin-block: 38px 48px; }
+.membership > p:last-child { font-size: 14px; margin-top: 16px; }
+.membership .two { gap: 18px; }
 .offer {
   margin: 0;
-  background: linear-gradient(135deg, #191e22, #101315);
+  padding: clamp(22px, 2.2vw, 34px);
+  background: radial-gradient(ellipse at top right, #26373c, transparent 75%), #111719;
+  text-align: center;
+  border-color: #596361;
+  box-shadow: inset 0 0 0 4px #0c1012, inset 0 0 0 5px #364144;
 }
 .offer:last-child {
-  background: linear-gradient(135deg, #201610, #361d12);
+  border-color: #d3a361;
+  background: radial-gradient(ellipse at top right, #532718, transparent 75%), #1b1310;
+  box-shadow: inset 0 0 0 4px #160f0b, inset 0 0 0 5px #805532;
 }
 .offer h3 {
-  font: 34px var(--game-font);
-  margin: 16px 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  color: var(--gold);
+  margin: 0 0 12px;
+  letter-spacing: .06em;
+  font-size: 21px;
 }
+.offer strong { color: var(--ivory); font: 600 38px/1.2 var(--game-font); }
+.offer > div { color: #cbc0ad; font-size: 15px; }
+.offer p { margin: 8px 0 22px; }
+.offer a { width: min(100%, 265px); justify-content: center; }
 .inner .banner,
 .inner .banner[data-record] {
   background: none !important;
@@ -1618,15 +1622,25 @@
   background-size: 100% auto;
   background-position: center top;
   background-repeat: no-repeat;
-  display: block;
   min-height: 0;
   padding-top: calc(100% + 14px);
-}
-.inner .classes > div {
+  height: 100%;
   display: flex;
   flex-direction: column;
-  justify-content: space-between;
+  padding-inline: 8px;
 }
+.inner .classes a:is(:hover,:focus-visible) {
+  box-shadow: inset 0 0 0 1px var(--gold);
+  background-color: #261f15;
+}
+.inner .classes a small:nth-child(2) { color: var(--gold); margin-bottom: 6px; }
+.inner .classes a small:last-child {
+  border-top: 1px solid #56432e;
+  padding-top: 9px;
+  margin: auto 0 0;
+  color: #d7c9b8;
+}
+.inner .classes a small:nth-child(3) { margin-bottom: 15px; }
 .inner .classes small {
   display: block;
   font-size: 14px;

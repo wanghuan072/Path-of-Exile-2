@@ -1,4 +1,3 @@
-import { db } from "./db";
 import s from "./library.module.css";
 
 export function TreeHelp() {
@@ -53,51 +52,24 @@ export function TreeHelp() {
 export function ClassHelp() {
   return (
     <section className={s.panel}>
-      <h2>Compare Path of Exile 2 classes</h2>
-      <p>
-        Think about a boss fight where you have room for just one action before
-        you need to move. Would you fire a shot, commit to a heavy swing, cast a
-        spell or direct your minions? That choice tells you more about your
-        first character than a ranking based on fully equipped builds.
-      </p>
-      <h3>Which class suits the way I play?</h3>
-      <ul>
-        {db()
-          .list("classes")
-          .map((c) => (
-            <li key={c.id}>
-              <a href={c.href}>{c.name}</a> · {c.type} ·{" "}
-              {c.asc?.map((a) => a.name).join(" / ")}
-            </li>
-          ))}
-      </ul>
-      <h3>Ranger or Mercenary for ranged combat?</h3>
-      <p>
-        Try the Ranger if you like lining up shots. With{" "}
-        <a href="/builds/ice-shot-deadeye">Ice Shot</a>, the first target
-        determines where the cone of ice shards starts. If you prefer setting up
-        attacks in advance, look at the{" "}
-        <a href="/builds/guides/grenade-tactician">Grenade Tactician</a> and
-        check the equipment used in the opening acts before committing to the
-        build.
-      </p>
-      <h3>Warrior or Sorceress for a first character?</h3>
-      <p>
-        Rolling Slam carries the Warrior forward into a second impact. Leave
-        space for the follow-through and watch where you will land. Arc lets the
-        Sorceress pick a target from a distance and chain lightning through
-        nearby enemies. Try each skill on a lone enemy as well as a pack. A
-        quick clear can hide a weakness against bosses.
-      </p>
-      <h3>What should I compare before choosing an ascendancy?</h3>
-      <p>
-        Start with the skill you use most. Check its tags, then read the exact
-        wording of the passives on each branch. For example, a Witch who
-        commands Skeletal Snipers will want to know whether a bonus applies to
-        minions or only to her own hits. Use the class comparison above to check
-        starting attributes, then trace the first few points on the{" "}
-        <a href="/skill-tree">passive tree</a>.
-      </p>
+      <h2>How to choose a Path of Exile 2 class</h2>
+      <div className={s.classChoices}>
+        <article>
+          <small>01 · Ranged combat</small>
+          <h3>Ranger or Mercenary?</h3>
+          <p>Like lining up shots? With the Ranger’s <a href="/builds/ice-shot-deadeye">Ice Shot</a>, your first target determines where the cone of ice shards starts. If you prefer setting up attacks in advance, try the Mercenary’s <a href="/builds/guides/grenade-tactician">Grenade Tactician</a>.</p>
+        </article>
+        <article>
+          <small>02 · Melee and spells</small>
+          <h3>Warrior or Sorceress?</h3>
+          <p>The <a href="/classes/warrior">Warrior</a> moves forward with Rolling Slam, so leave room for the second impact. Prefer to keep your distance? The <a href="/classes/sorceress">Sorceress</a> can cast Arc and chain lightning through a pack.</p>
+        </article>
+        <article>
+          <small>03 · Ascendancies</small>
+          <h3>Which branch fits my skill?</h3>
+          <p>Check who deals the damage. A <a href="/classes/witch">Witch</a> commanding Skeletal Snipers needs bonuses that apply to her minions. Read each passive on the <a href="/skill-tree">skill tree</a> before spending points.</p>
+        </article>
+      </div>
     </section>
   );
 }

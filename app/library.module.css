@@ -230,6 +230,21 @@
   margin: 4px 0;
   color: #bcc2c1;
 }
+.classChoices {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 255px), 1fr));
+  gap: 16px;
+  margin-top: 20px;
+}
+.classChoices article {
+  border-top: 2px solid var(--brass);
+  padding: 20px;
+  background: linear-gradient(145deg, #282219, #101619 78%);
+}
+.classChoices small { color: var(--brass); letter-spacing: .05em; }
+.classChoices h3 { margin: 12px 0; }
+.classChoices p { line-height: 1.65; }
+.classChoices a { color: var(--brass); text-decoration: underline; text-underline-offset: 3px; }
 .panel summary {
   color: var(--brass);
   cursor: pointer;

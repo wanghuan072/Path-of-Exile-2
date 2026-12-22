@@ -1,3 +1,4 @@
+import { publicHref } from "./catalog-links";
 import { PatchTopics } from "./PatchTopics";
 import { db } from "./db";
 import { library } from "./library-data";
@@ -203,6 +204,29 @@ export function Timeline({
                           <time dateTime={day}>{formatPatchDate(day)}</time>
                         </b>
                         <span>{text}</span>
+                        {db()
+                          .list("skill-gems")
+                          .filter(
+                            (e) =>
+                              e.name.length > 4 &&
+                              text.includes(e.name) &&
+                              text
+                                .split(e.name)
+                                .some(
+                                  (_, i, a) =>
+                                    i < a.length - 1 &&
+                                    !/[a-zA-Z]$/.test(a[i]) &&
+                                    !/^[a-zA-Z]/.test(a[i + 1]),
+                                ),
+                          )
+                          .map((e) => (
+                            <a
+                              key={e.id}
+                              href={publicHref(e.href, e.name) + "#inspect"}
+                            >
+                              View {e.name} ↗{" "}
+                            </a>
+                          ))}
                       </div>
                     ))}
                   </details>

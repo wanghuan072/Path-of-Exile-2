@@ -29,59 +29,267 @@ span.panel {
     inset 0 0 0 3px #080b0d;
   padding: 4px;
   text-align: center;
-  font:
-    15px/1.55 var(--game-font);
+  font: 15px/1.55 var(--game-font);
   overflow-wrap: anywhere;
   color: #e7dfce;
 }
-span.panel > strong {
+.intro {
   display: block;
-  padding: 11px;
+  text-align: left;
+  padding: 14px 17px;
+  color: #ded6c9;
   font:
-    21px/1.25 var(--game-font);
-  color: #ffda96;
-  background: linear-gradient(90deg, #211816, #493023, #211816);
-  border-bottom: 1px solid #805c37;
+    italic 16px/1.65 Georgia,
+    serif;
+  background: linear-gradient(120deg, #191b20, #0c1016);
+  border-left: 2px solid #b28852;
 }
-.panel .content {
-  display: grid;
-  gap: 9px;
-  padding: 15px;
-  white-space: pre-line;
-}
-.panel .content > span {
-  color: #b9c8ff;
-}
-.panel .content > small {
-  font: 14px/1.55 var(--game-font);
-  color: #e9c893;
-}
-span.panel > strong {
-  position: relative;
-  padding-inline: 34px;
-}
-span.panel > strong button {
-  position: absolute;
-  right: 0;
-  top: 0;
-  width: 34px;
-  height: 38px;
-  background: transparent;
-  color: #e2c193;
-  border: 0;
+.modal {
+  color: #eadfc9;
+  background: radial-gradient(ellipse at top, #27201e, #10151a 58%);
+  border: 1px solid #a98048;
   padding: 0;
-  font: 24px var(--game-font);
+  width: min(530px, 94vw);
+  max-height: 90dvh;
+  overscroll-behavior: contain;
+  box-shadow: 0 20px 90px #000b;
+  text-align: center;
+  font: 16px/1.55 var(--game-font);
+}
+.modal::backdrop {
+  background: #030609bd;
+  backdrop-filter: blur(4px);
+}
+.modal header,
+.modal footer {
+  position: sticky;
+  z-index: 2;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  flex-wrap: wrap;
+  background: #141719;
+  padding: 14px;
+  border-top: 1px solid #715536;
+}
+.modal header {
+  top: 0;
+  background: linear-gradient(105deg, #25160f, #553121, #25160f);
+  font-size: 23px;
+  color: #ffce89;
+  border-bottom: 1px solid #86623a;
+  padding-inline: 46px;
+}
+.modal header button {
+  position: absolute;
+  right: 8px;
+}
+.modal footer {
+  bottom: 0;
+}
+.modal button,
+.tools button,
+.tools input {
+  border: 1px solid #866642;
+  background: #191c20;
+  color: #efca8c;
+  font: 14px var(--game-font);
+  padding: 8px 11px;
   cursor: pointer;
 }
-.panel .content a {
-  color: #eaca92;
+.modal button:hover,
+.tools button[aria-pressed="true"],
+.tools button:hover {
+  background: #543021;
 }
-.panel .content img {
-  width: 100%;
-  height: auto;
-  max-height: 170px;
+.modal .content {
+  padding: 16px 22px;
+  display: grid;
+  gap: 10px;
+  white-space: pre-line;
+  overflow-wrap: anywhere;
+}
+.modal .content > span {
+  color: #bdcafa;
+}
+.modal .content small,
+.modal a,
+.tools a {
+  color: #e9c586;
+}
+.image > :not(:has(img)):not(img) {
+  display: none;
+}
+.image img {
+  max-width: 100%;
   object-fit: contain;
+  height: 120px;
+  width: auto;
 }
-.panel .content:has(img) > span:has(img) {
+.modal .content > div:not(.image) {
+  border-top: 1px solid #614a32;
+  padding: 8px;
+}
+.tools {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 5px;
+  padding: 9px;
+  background: #10161bea;
+  color: #e3decf;
+}
+.tools section {
+  width: 100%;
+  max-height: 330px;
+  overflow: auto;
+  padding: 14px;
+  border: 1px solid #5b4733;
+  line-height: 2;
+  overflow-wrap: anywhere;
+}
+.tools section div {
+  border-top: 1px solid #383532;
+  padding: 5px;
+}
+.tools strong {
+  color: #ffda9c;
+}
+.find input {
+  width: 94%;
+  background: #080f14;
+  border: 1px solid #786246;
+  padding: 14px;
+  color: white;
+  margin: 14px auto;
+  font: 16px var(--game-font);
+}
+.find > div {
+  max-height: 48vh;
+  overflow: auto;
+}
+.find > div > a {
+  display: flex !important;
+  width: auto !important;
+  justify-content: space-between;
+  gap: 8px;
+  text-align: left;
+  border-bottom: 1px solid #483a2e;
+  padding: 12px 18px;
+}
+.find > div > a[aria-current="true"],
+.find > div > a:hover {
+  background: #433324;
+}
+.find small {
+  color: #ccc;
+  white-space: nowrap;
+}
+.find > button {
+  margin: 10px;
+}
+.modal[data-gear] {
+  width: min(476px, 94vw);
+  background: radial-gradient(ellipse at 50% 14%, #242127 0%, #0d1117 46%);
+  font-size: 15px;
+  line-height: 1.44;
+}
+.modal[data-gear] header {
+  padding-block: 10px;
+  color: #ffac67;
+  font-size: 21px;
+}
+.modal[data-gear] header small {
+  display: block;
+  font-size: 15px;
+  color: #f5cf9b;
+}
+.modal[data-gear] .image:has(img) {
+  height: clamp(105px, 21vh, 204px);
+  display: grid;
+  place-items: center;
+}
+.modal[data-gear] .image :is(span, img) {
+  width: 100%;
+  height: 100%;
+  max-height: clamp(105px, 21vh, 204px);
+  background: none;
+  border: 0;
+  object-fit: contain;
+  filter: drop-shadow(0 5px 8px #0008);
+}
+.modal footer {
+  background: linear-gradient(#17181b, #0a0d11);
+  border-top: 1px solid #614929;
+  padding: 12px 20px;
+  box-shadow: 0 -8px 20px #090c1155;
+}
+.modal footer button {
+  display: flex;
+  align-items: center;
   justify-content: center;
+  gap: 10px;
+  width: min(100%, 256px);
+  padding: 10px 22px;
+  font-size: 17px;
+  color: #fff0cb;
+  letter-spacing: 0.045em;
+  background: linear-gradient(#89351d, #541609);
+  border: 1px solid #d1a267;
+  box-shadow:
+    inset 0 0 0 2px #371509,
+    0 3px 12px #0006;
+}
+.modal footer button:is(:hover, :focus-visible) {
+  background: linear-gradient(#ad4825, #681c0c);
+  border-color: #ffce83;
+}
+.modal[data-gear] .content {
+  padding: 10px 16px;
+  gap: 6px;
+}
+.sheet {
+  border-top: 1px solid #665038;
+  padding: 9px 0 0;
+}
+.sheet strong {
+  font-size: 14px;
+  letter-spacing: 1px;
+  color: #e7b375;
+}
+.sheet label {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 8px 0;
+  color: #cebea5;
+}
+.sheet input {
+  flex: 1;
+  min-width: 40px;
+  accent-color: #d6a453;
+}
+.sheet b {
+  min-width: 42px;
+  color: #f6cc91;
+}
+.sheet dl {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  text-align: left;
+  gap: 4px 8px;
+  margin: 6px 0;
+}
+.sheet dl div {
+  display: contents;
+}
+.sheet dt {
+  color: #bcb8b1;
+  text-transform: capitalize;
+}
+.sheet dd {
+  color: #f5ead6;
+  margin: 0;
+  text-align: right;
+  font-variant-numeric: tabular-nums;
 }

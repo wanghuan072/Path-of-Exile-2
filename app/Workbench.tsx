@@ -1,3 +1,4 @@
+import { Preview } from "./Preview";
 import { BaseChoice, SlotLinks } from "./ModifierControls";
 import { tdk } from "../seo/tdk";
 import { cache } from "react";
@@ -116,6 +117,12 @@ export function Hub() {
         <b>Bosses</b>
         <a href="/database/bosses/campaign">Campaign bosses</a>
         <a href="/database/bosses/endgame">Endgame bosses</a>
+      </div>
+      <div className={s.links}>
+        <b>Crafting</b>
+        <a href="/database/essences">Essences</a>
+        <a href="/database/omens">Omens</a>
+        <a href="/database/augments">Runes & Augments</a>
       </div>
       <FrequentEntries kind="items" />
       <FrequentEntries kind="skill-gems" />
@@ -378,7 +385,29 @@ function Mods({ p }: { p: Params }) {
               .map((x) => (
                 <tr key={x.id}>
                   <td>
-                    <b>{x.name.split(" · ")[0]}</b>
+                    <Preview intro={`A crafting ${x.type.toLowerCase()} in the ${label(String(x.props.Group))} group.`}
+                      name={x.name.split(" · ")[0]}
+                      item={{
+                        id: x.id,
+                        name: x.name,
+                        kind: x.kind,
+                        type: x.type,
+                      }}
+                      info={
+                        <>
+                          <small>
+                            {x.type} · Item level {level(x)}
+                          </small>
+                          <span>{effect(x)}</span>
+                          <small>{label(String(x.props.Group))}</small>
+                        </>
+                      }
+                      more={
+                        <div>{[...(slots.get(x.id) ?? [])].join(" · ")}</div>
+                      }
+                    >
+                      <b>{x.name.split(" · ")[0]}</b>
+                    </Preview>
                     {base && rules && (
                       <div>
                         {chosen.includes(x) ? (

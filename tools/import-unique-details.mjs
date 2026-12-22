@@ -2,14 +2,16 @@ import assert from "node:assert/strict";
 import { createHash } from "node:crypto";
 import fs from "node:fs/promises";
 
-const revision = process.argv[2] ?? "18719539359dcfdc7a8121d88dbc6c2ca60ad816";
+const revision = process.argv[2] ?? "fe64d19f40608af7595d4a737441c7651aa33e2f";
 assert.match(revision, /^[a-f0-9]{40}$/);
 const repo = "https://github.com/PathOfBuildingCommunity/PathOfBuilding-PoE2";
 const raw =
   "https://raw.githubusercontent.com/PathOfBuildingCommunity/PathOfBuilding-PoE2/" +
   revision +
   "/";
-const output = "data/unique-details.json";
+const output = process.argv.includes("--review")
+  ? "data/unique-review.tmp"
+  : "data/unique-details.json";
 const normalize = (name) =>
   name.normalize("NFKC").replace(/[’‘]/g, "'").trim().toLowerCase();
 
@@ -27,6 +29,12 @@ function readItem(body, source) {
     .split(/\r?\n/)
     .map((line) => line.trim());
   if (!name || !base || base.includes(":") || base.startsWith("{")) return;
+  const versions = lines
+    .filter((l) => l.startsWith("Version: "))
+    .map((l) => l.slice(9));
+  const currentVersion =
+    versions.findIndex((v) => /^current$/i.test(v)) + 1 ||
+    Number(lines.find((l) => l.startsWith("Selected Version: "))?.slice(18));
   const variants = lines
     .filter((line) => line.startsWith("Variant: "))
     .map((line, index) => ({ name: line.slice(9), id: index + 1 }));
@@ -51,11 +59,19 @@ function readItem(body, source) {
     const tags = [...line.matchAll(/\{([^{}]+)\}/g)];
     const text = line.replace(/^(?:\{[^{}]+\})+/, "").trim();
     const implicit = parsedModifier++ < implicitCount;
+    const version = tags.find((t) => t[1].startsWith("version:"));
+    if (
+      version &&
+      !version[1].slice(8).split(",").map(Number).includes(currentVersion)
+    )
+      continue;
     if (!text || /\{[^{}]+\}/.test(text)) continue;
     if (
       tags.some(
         (tag) =>
-          !/^(?:variant|group|range|crafted|fractured)(?::|$)/.test(tag[1]),
+          !/^(?:version|tags|variant|group|range|crafted|fractured)(?::|$)/.test(
+            tag[1],
+          ),
       )
     )
       continue;
@@ -80,7 +96,14 @@ function readItem(body, source) {
     });
   }
   if (!modifiers.length) return;
-  return { name, base, ...(obtained ? { obtained } : {}), modifiers, source };
+  return {
+    name,
+    base,
+    league: byLine("League: "),
+    ...(obtained ? { obtained } : {}),
+    modifiers,
+    source,
+  };
 }
 
 const manifest = await get("manifest.xml");
@@ -126,7 +149,25 @@ for (let batch = 0; batch < files.length; batch += 6) {
     } else results.set(key, row);
   }
 }
-assert.ok(results.size >= 250, "Too few exact-name matches");
+assert.ok(results.size >= 450, "Too few exact-name matches");
+const prior = JSON.parse(await fs.readFile("data/unique-details.json", "utf8"));
+for (const [key, row] of Object.entries(prior.items)) {
+  if (!identities.has(key) || ambiguous.has(key)) continue;
+  if (!results.has(key)) results.set(key, row);
+  else if (
+    row.obtained &&
+    !results.get(key).obtained &&
+    row.base === results.get(key).base
+  ) {
+    Object.assign(results.get(key), {
+      obtained: row.obtained,
+      acquisitionSource: row.source,
+    });
+  }
+}
+const harp = results.get("death's harp");
+assert.ok(harp?.modifiers.some((m) => m.implicit && m.text.includes("+50%")));
+assert.ok(harp?.modifiers.some((m) => m.text.includes("250-330")));
 const items = Object.fromEntries(
   [...results].sort(([a], [b]) => a.localeCompare(b)),
 );

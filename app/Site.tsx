@@ -1,3 +1,4 @@
+import {GlobalSearch} from "./GlobalSearch"
 import { ClassHelp, TreeHelp, DatabaseHelp } from "./PlayerNotes";
 import { BuildAdvice } from "./BuildAdvice";
 import { mergedBuild } from "../seo/build-paths.js";
@@ -29,6 +30,7 @@ import { classQuestions, buildQuestions } from "./chat-starters";
 import { buildGuideIdentity, library, libraryTitle } from "./library-data";
 import { dailyLimit, monthlyPlan } from "./billing/plan";
 import { Support, History } from "./Rules";
+import { EstimateAge } from "./EstimateAge";
 import { recentCurrencyRows, equipmentEstimates } from "./market-data";
 import { EntityArtwork, Scene } from "./EntityArtwork";
 import {
@@ -54,7 +56,6 @@ import {
   Crown,
   Menu,
   ChevronDown,
-  Search,
   Sparkles,
   ChevronRight,
   ArrowUpRight,
@@ -75,6 +76,7 @@ function Brand() {
   );
 }
 const databaseLinks = [
+  ["Essences","/database/essences"],["Omens","/database/omens"],["Runes & Augments","/database/augments"],
   ...categories.flatMap((k) =>
     k === "items"
       ? [
@@ -152,13 +154,7 @@ function AppHeader({ path }: { path: string }) {
           </a>
         </nav>
         <div className={navStyles.actions}>
-          <a
-            className={navStyles.search}
-            href="/database#database-search"
-            aria-label="Search the database"
-          >
-            <Search size={19} aria-hidden="true" />
-          </a>
+          <GlobalSearch className={navStyles.search}/>
           <a
             className={navStyles.assistant}
             href="/#assistant"
@@ -267,7 +263,7 @@ function Rows({ rows, compact = false }: { rows: Entry[]; compact?: boolean }) {
           data-affix={e.type}
         >
           {e.kind === "modifiers" ? (
-            <Preview
+            <Preview intro={`A crafting ${e.type.toLowerCase()} that can appear on compatible equipment.`}
               name={e.name.split(" · ")[0]}
               className={s.modPreview}
               info={
@@ -398,9 +394,6 @@ function Home() {
     <>
       <section className={s.hero}>
         <div className="container">
-          <div className={s.eyebrow}>
-            Independent fan site · <a href="/updates">Patch Notes</a>
-          </div>
           <h1>
             Path of Exile 2 <span>AI Assistant</span>
           </h1>
@@ -434,90 +427,39 @@ function Home() {
         <div className={s.homeBody}>
           <LibraryFront />
           <section className={s.intro}>
-            <small>ABOUT THE SITE</small>
-            <h2>About this Path of Exile 2 fan site</h2>
+            <small>About pathofexile2.tools</small>
+            <h2>Path of Exile 2 guides and AI help</h2>
             <p>
-              Follow a build from your first weapon to early maps, check a
-              boss’s drops or ask how a support gem changes your skill.
+              Pick a class, follow a build through the campaign and plot your
+              route on the passive tree. Look up boss drops, check item
+              modifiers and see which support gems work with your skills.
             </p>
             <p>
-              Path of Exile 2 takes you across Wraeclast, where a single support
-              gem can change how your main skill works. Try a passive route for
-              each weapon set, then check which gear you can swap without losing
-              the attributes your gems need.
+              Stuck on a decision? Open the AI Assistant on a class or build
+              page. Ask which skill to level first, then share your gear stats
+              and ask what to replace before the next boss.
             </p>
             <a href="/legal/about-us">About us ↗</a>
           </section>
-          <section className={s.intro}>
-            <h2>Which ring should I wear for the next boss?</h2>
-            <p>
-              You find a ring with more damage, put it on, and suddenly the
-              lightning attacks that you could survive a minute ago send you
-              back to the checkpoint. Before buying another ring, put the old
-              one back on. Open your character panel and watch what happens to
-              your lightning resistance and maximum life when you switch rings.
-              Those two readings give you a starting point for the comparison.
-            </p>
-            <h3>Compare the two rolls</h3>
-            <p>
-              Open <a href="#assistant">AI Assistant</a> and choose{" "}
-              <strong>Compare gear</strong>. Use the first box for your equipped
-              ring and the second for the one you found. Enter the same stat
-              names on both sides, one per line. For example, if the equipped
-              ring reads “+24% to Lightning Resistance”, enter{" "}
-              <code>Lightning Resistance = 24</code>. Use the number rolled on
-              your own item. If a ring gives resistance to all elements, include
-              its contribution when you work out the total lightning resistance
-              on that ring.
-            </p>
-            <h3>Read the result alongside your character panel</h3>
-            <p>
-              Suppose the first ring gives 24 lightning resistance and the
-              second gives 14. Switching costs ten percentage points on the item
-              comparison. Now check the resistance displayed on your character
-              with each ring equipped. If it stays at the cap with both, you
-              have room to consider the extra damage. If it falls below the cap,
-              keep the first ring for this fight or look for the missing
-              resistance on another slot.
-            </p>
-            <p>
-              For a follow-up, tell the assistant which boss you are fighting
-              and give both sets of character-panel readings. A question like
-              “Can I cover that gap on my boots without losing movement speed?”
-              gives you a specific upgrade to check in the{" "}
-              <a href="/database/modifiers">item modifier finder</a>.
-            </p>
-          </section>
-          <h2>AI Assistant Membership</h2>
-          <p>Guides, the passive tree and the database are free. Monthly covers extra AI conversations only. We’re independent of Grinding Gear Games and sell no in-game items or currency.</p>
-          <div className={s.two}>
-            {["Free", "AI Assistant Monthly"].map((name, i) => (
-              <section className={s.offer} key={name}>
-                <small>{name}</small>
-                <h3>{i ? monthlyPlan.label : "$0"}</h3>
-                <p>
-                  {i
-                    ? "Unlimited AI questions"
-                    : `${dailyLimit} AI questions per day after sign-in`}
-                </p>
-                <p>
-                  Gear comparisons and build advice
-                  <br />
-                  Full access to guides and game data
-                </p>
-                <a
-                  className={i ? s.primary : s.btn}
-                  href={i ? "/pricing" : "/account"}
-                >
-                  {i ? "View monthly plan" : "Sign in for free"}
-                </a>
+          <section className={s.membership}>
+            <h2>AI Assistant membership</h2>
+            <p>Browse guides, search the database and plan your passive tree for free. Sign in to ask about your build or compare gear.</p>
+            <div className={s.two}>
+              <section className={s.offer}>
+                <h3><ShieldHalf aria-hidden="true" /> Free</h3>
+                <div><strong>$0</strong> / month</div>
+                <p>{dailyLimit} AI questions per day</p>
+                <a className={s.btn} href="/account">Sign in for free</a>
               </section>
-            ))}
-          </div>
-          <p>
-            Monthly billing renews automatically until canceled. Applicable
-            taxes may apply. <a href="/refunds">Cancellation and refunds</a>
-          </p>
+              <section className={s.offer}>
+                <h3><Sparkles aria-hidden="true" /> Monthly</h3>
+                <div><strong>${monthlyPlan.amount.toFixed(2)}</strong> {monthlyPlan.currency} / month</div>
+                <p>Unlimited AI questions</p>
+                <a className={s.primary} href="/pricing">View pricing</a>
+              </section>
+            </div>
+            <p>Monthly billing renews automatically until canceled. Applicable taxes may apply. <a href="/refunds">Cancellation and refunds</a></p>
+          </section>
           <div className={s.two}>
             <section>
               <h2>Frequently Asked Questions</h2>
@@ -567,7 +509,6 @@ function Home() {
                 ))}
             </section>
           </div>
-          <a href="/pricing">Compare plans ↗</a>
         </div>
       </div>
     </>
@@ -729,9 +670,9 @@ function Index({ kind, p }: { kind: string; p: Record<string, string> }) {
                 ],
               }}
             />
-            <a className={s.explore} href={cls ? "#compare" : "#results"}>
+            <a className={s.explore} href="#results">
               {cls
-                ? "Compare Classes"
+                ? "Browse classes"
                 : build
                   ? "Build Index"
                   : "Browse entries"}{" "}
@@ -865,11 +806,26 @@ function Index({ kind, p }: { kind: string; p: Record<string, string> }) {
           </h2>
           {!rows.length ? (
             <a href={route(kind)}>No matches. Clear filters ↗</a>
-          ) : items || cls ? (
+          ) : cls ? (
+            <div className={s.classes}>
+              {rows.map((e) => {
+                const portrait = classPortraitKey(e);
+                return (
+                  <div key={e.id}>
+                    <a href={e.href} style={portrait ? bg(portrait) : undefined}>
+                      <strong>{e.name}</strong>
+                      <small>{e.type}</small>
+                      <small>{e.asc?.map((a) => a.name).join(" · ")}</small>
+                      <small>Str {e.props.Strength} · Dex {e.props.Dexterity} · Int {e.props.Intelligence}</small>
+                    </a>
+                  </div>
+                );
+              })}
+            </div>
+          ) : items ? (
             <Compare
               rows={rows.map(big)}
               settings={settings}
-              classes={cls}
               grid={p.view === "grid"}
             />
           ) : database ? (
@@ -961,7 +917,7 @@ async function EquipmentMarket({ entry }: { entry: Entry }) {
                 </td>
                 <td>
                   {row.fetchedAt}
-                  {row.stale && <small> · Older than 2 hours</small>}
+                  <EstimateAge staleAfter={row.staleAfter} />
                 </td>
               </tr>
             ))}
@@ -1535,7 +1491,7 @@ export function Site({
               <TextPage path={url} />
             ) : url === "/database/modifiers" ? (
               <Workbench path={url} p={p} />
-            ) : url === "/database/unique-items" ||
+            ) : ["/database/essences","/database/omens","/database/augments"].includes(url)||url === "/database/unique-items" ||
               url.startsWith("/database/bosses/") ? (
               <Library path={url} p={p} />
             ) : entry?.kind === "guides" ? (

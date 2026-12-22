@@ -140,7 +140,7 @@ export function equipmentEstimates(name: string, league?: string) {
         currency: snapshot.currency,
         source: snapshot.url,
         fetchedAt: snapshot.fetchedAt,
-        stale: Date.now() - Date.parse(snapshot.fetchedAt) > 7_200_000,
+        staleAfter: Date.parse(snapshot.fetchedAt) + 7_200_000,
       }));
   });
 }

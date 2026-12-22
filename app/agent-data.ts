@@ -83,7 +83,7 @@ export function readEquipmentEstimates(
           ? "Corrupted"
           : "Uncorrupted",
       row.listingCount === undefined ? "" : "Listings: " + row.listingCount,
-      `Source fetched at ${row.fetchedAt} UTC${row.stale ? " (older than 2 hours)" : ""}.`,
+      `Source fetched at ${row.fetchedAt} UTC${Date.now() > row.staleAfter ? " (older than 2 hours)" : ""}.`,
       matches.length > 1
         ? `There are ${matches.length} matching listings-based variants; each estimate applies to its own listing group.`
         : "",

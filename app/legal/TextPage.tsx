@@ -14,7 +14,7 @@ export function TextPage({ path }: { path: string }) {
           <h1>Acceptable Use Policy</h1>
           <p>
             These rules apply to everyone using this independent Path of Exile 2
-            fan site, including visitors, free accounts and monthly subscribers.
+            website, including visitors, free accounts and monthly subscribers.
           </p>
           <nav aria-label="Usage rules">
             <a href="#personal">Personal use</a>
@@ -78,7 +78,7 @@ export function TextPage({ path }: { path: string }) {
           <h1>AI Disclaimer</h1>
           <p>
             The assistant generates answers and follow-up questions for Path of
-            Exile 2 players. It runs on an independent fan site. Grinding Gear
+            Exile 2 players. Grinding Gear
             Games does not review or endorse its replies.
           </p>
           <nav aria-label="AI guidance">
@@ -139,7 +139,7 @@ export function TextPage({ path }: { path: string }) {
         <>
           <h1>About pathofexile2.tools</h1>
           <p>
-            Path of Exile 2 is the name of this independent fan site at
+            Path of Exile 2 is the name of this independent website at
             pathofexile2.tools. An individual in China runs the site for the
             moments when you have a question mid-run and want to get back to
             Wraeclast quickly.
@@ -189,7 +189,7 @@ export function TextPage({ path }: { path: string }) {
           <p>
             This mailbox reaches the individual operator of pathofexile2.tools
             in China. We handle questions about this independent Path of Exile 2
-            fan site.
+            website.
           </p>
           <p>
             Email {contact} for help with pathofexile2.tools. Tell us what you
@@ -237,7 +237,7 @@ export function TextPage({ path }: { path: string }) {
           <h1>Copyright Notice</h1>
           <p>
             This notice explains how original writing, site design and game
-            materials are used on pathofexile2.tools, an independent fan site.
+            materials are used on pathofexile2.tools, an independent website.
           </p>
           <h2>Game artwork and names</h2>
           <p>

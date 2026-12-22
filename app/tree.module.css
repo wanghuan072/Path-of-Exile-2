@@ -63,7 +63,7 @@
 .controls {
   position: absolute;
   z-index: 2;
-  bottom: 18px;
+  bottom: 92px;
   right: 16px;
   display: flex;
   gap: 4px;
@@ -237,8 +237,7 @@
   padding-right: 8px;
 }
 .identity h1 {
-  font:
-    600 clamp(15px, 1.55vw, 22px)/1.1 var(--game-font);
+  font: 600 clamp(15px, 1.55vw, 22px)/1.1 var(--game-font);
   margin: 0;
   color: #f2cd94;
 }
@@ -523,8 +522,7 @@
 .classPickerHeading h2 {
   margin: 0;
   color: #e9c48b;
-  font:
-    600 13px/1.3 var(--game-font);
+  font: 600 13px/1.3 var(--game-font);
 }
 .classPickerHeading h2::after {
   display: none;
@@ -614,8 +612,7 @@
   border: 1px solid #a37b48;
   box-shadow: 0 4px 12px #000b;
   color: #fbd69c;
-  font:
-    600 13px var(--game-font);
+  font: 600 13px var(--game-font);
 }
 .classPortrait:is(:hover, :focus-visible) .portraitName {
   opacity: 1;
@@ -632,5 +629,52 @@
 @media (hover: none) {
   .classPortrait:hover:not(:focus-visible) .portraitName {
     opacity: 0;
+  }
+}
+.workspace .planBar {
+  background: linear-gradient(112deg, #15191e, #080d13);
+  border-color: #514739;
+  gap: 6px;
+}
+.lanes {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+}
+.lanes button {
+  border: 1px solid #4e5156;
+  background: #10151a;
+  color: #d2c7b4;
+  min-height: 31px;
+}
+.lanes button[aria-pressed="true"] {
+  background: linear-gradient(#423325, #271e16);
+  border-color: #daa65b;
+  color: #ffdd92;
+}
+.planCounts progress {
+  width: 85px;
+  height: 6px;
+  accent-color: #e0b670;
+}
+.workspace .planCounts strong {
+  color: #efc685;
+}
+.workspace .canvas {
+  background: radial-gradient(ellipse at center, #101821, #070a10 78%);
+}
+@media (min-width: 960px) {
+  .toolbar .classPortrait {
+    width: 54px;
+  }
+  .classList {
+    padding: 0;
+  }
+  .workspace .planCounts {
+    flex-basis: auto;
+    margin-left: auto;
+  }
+  .workspace .planBar {
+    padding: 7px 12px;
   }
 }

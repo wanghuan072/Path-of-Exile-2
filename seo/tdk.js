@@ -64,6 +64,21 @@ const entries = {
     "Path of Exile 2 Database - Gear, Skill Gems and Boss Drops",
     "Search the Path of Exile 2 database for gear, skills, supports and currency. Check a boss location, find its drops or see which affixes a base can roll.",
   ],
+  "/database/essences": [
+    "PoE 2 Essences",
+    "PoE 2 Essences - Crafting Tiers and Guaranteed Mods",
+    "Compare PoE 2 essences by tier and equipment slot. Check which modifier an essence adds to a weapon, ring or armour piece before using it on your gear.",
+  ],
+  "/database/omens": [
+    "PoE 2 Omens",
+    "PoE 2 Omens - Triggers, Currency and Crafting",
+    "Find PoE 2 omens by name or effect. Check how to activate an omen, what consumes it and which currency or combat action triggers its effect in game.",
+  ],
+  "/database/augments": [
+    "PoE 2 Runes & Augments",
+    "PoE 2 Runes & Augments - Socket Effects by Slot",
+    "Browse PoE 2 runes & augments, including soul cores. Compare socket effects by equipment slot and check which bonuses apply to your weapon or armour.",
+  ],
   "/database/items": [
     "PoE 2 Items",
     "PoE 2 Items - Weapon Bases, Armour and Equipment Slots",
@@ -111,7 +126,7 @@ const entries = {
   ],
   "/pricing": [
     "AI Assistant Pricing",
-    "AI Assistant Pricing - Path of Exile 2 Fan Site",
+    "Path of Exile 2 AI Assistant Pricing and Plans",
     "Compare AI assistant pricing for Path of Exile 2. Get 10 free questions per day or choose unlimited personal questions for $6.99 USD per month before tax.",
   ],
   "/refunds": [
@@ -126,17 +141,17 @@ const entries = {
   ],
   "/legal/privacy-policy": [
     "Privacy Policy",
-    "Privacy Policy - Path of Exile 2 Fan Site and AI Chat",
+    "Privacy Policy - Path of Exile 2 Tools and AI Chat",
     "Read the privacy policy for pathofexile2.tools. Learn how account details, AI questions, uploaded images and billing records are handled and request changes.",
   ],
   "/legal/terms-of-service": [
     "Terms of Service",
-    "Terms of Service - Path of Exile 2 Fan Site Membership",
+    "Terms of Service - Path of Exile 2 AI Membership",
     "Read the terms of service for pathofexile2.tools. Review account access, acceptable use, AI guidance, monthly renewal, payment and cancellation rules.",
   ],
   "/legal/acceptable-use-policy": [
     "Acceptable Use Policy",
-    "Acceptable Use Policy - Path of Exile 2 Fan Site",
+    "Acceptable Use Policy - Path of Exile 2 Tools",
     "Read the acceptable use policy for pathofexile2.tools. Learn how to protect your account, share builds safely, report abuse and appeal an account restriction.",
   ],
   "/legal/ai-disclaimer": [
@@ -146,17 +161,17 @@ const entries = {
   ],
   "/legal/copyright": [
     "Copyright Notice",
-    "Copyright Notice - Path of Exile 2 Fan Site Materials",
+    "Copyright Notice - Path of Exile 2 Guides and Tools",
     "Read the copyright notice for pathofexile2.tools. Find out who owns game artwork and original guides, how to link to pages and where to report a concern.",
   ],
   "/legal/about-us": [
     "About pathofexile2.tools",
-    "About pathofexile2.tools - Path of Exile 2 Fan Site",
-    "Learn about pathofexile2.tools, an independent Path of Exile 2 fan site for planning builds, finding boss rewards and checking gear as you progress.",
+    "About pathofexile2.tools - Path of Exile 2 Guides",
+    "Learn about pathofexile2.tools, a Path of Exile 2 guide and AI assistant for planning builds, finding boss rewards and checking gear as you progress.",
   ],
   "/legal/contact-us": [
     "Contact Us",
-    "Contact Us - Path of Exile 2 Fan Site and Billing Help",
+    "Contact Us - Path of Exile 2 Tools and Billing Help",
     "Contact us for help with your pathofexile2.tools account, subscription or a website issue. See what to include when reporting errors in a Path of Exile 2 guide.",
   ],
 };
@@ -228,7 +243,7 @@ export function metadataFor(path, page = 1, index = true) {
           url: image,
           width: 1200,
           height: 630,
-          alt: "Path of Exile 2 fan guides and tools",
+          alt: "Path of Exile 2 guides and tools",
         },
       ],
     },

@@ -10,6 +10,7 @@ import {
 import { encounterLoot } from "./encounter-loot";
 
 type UniqueDetails = {
+  league?:string;
   base: string;
   obtained?: string;
   modifiers: { text: string; implicit?: boolean; qualifier?: string }[];

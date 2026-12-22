@@ -45,6 +45,7 @@ for (const f of [
   "BuildAdvice",
   "ModifierControls",
   "PatchTopics",
+  "GearStats",
 ])
   templates.set(
     f,
@@ -83,6 +84,15 @@ const updates =
   optional("data/patch-notes.local.json") ?? json("data/game-patches.json");
 function inputs(p) {
   const k = p.split("/").at(-1);
+  if (["essences", "omens", "augments"].includes(k))
+    return [
+      part(lib, "function MaterialList(", "function ItemCatalog("),
+      Object.entries(json("data/catalog-extra.json").extra).filter(([id]) =>
+        ({ essences: /Essence/, omens: /Omen/, augments: /SoulCores/ })[k].test(
+          id,
+        ),
+      ),
+    ];
   if (p === "/")
     return [
       part(site, "function Home(", "function Index("),
@@ -223,7 +233,11 @@ function inputs(p) {
             optional(dir + "knowledge-import.local.json") ??
             json("data/game-entries.json")
           ).records?.filter((x) => x.id.startsWith("bulk:repoe:item:"))
-        : json("data/unique-details.json"),
+        : [
+            json("data/unique-details.json"),
+            json("data/base-facts.json"),
+            content("GearStats"),
+          ],
     ];
   if (k === "pricing")
     return part(billing, 'kind === "pricing"', 'kind === "terms"');
@@ -265,25 +279,25 @@ for (const [p, meta] of Object.entries(routes)) {
   titles.add(title);
   descriptions.add(description);
   const dependencies = [meta, inputs(p)];
-  if (["/", "/pricing", "/legal/terms-of-service", "/legal/about-us"].includes(p))
+  if (
+    ["/", "/pricing", "/legal/terms-of-service", "/legal/about-us"].includes(p)
+  )
     dependencies.push(dailyLimit);
   if (["/", "/pricing", "/legal/terms-of-service", "/refunds"].includes(p))
     dependencies.push(monthlyPlan);
   const hash = createHash("sha256")
     .update(
-      JSON.stringify(
-        dependencies,
-        (k, v) =>
-          [
-            "generated",
-            "fetchedAt",
-            "checked",
-            "retrievedAt",
-            "updatedAt",
-            "snapshot",
-          ].includes(k)
-            ? undefined
-            : v,
+      JSON.stringify(dependencies, (k, v) =>
+        [
+          "generated",
+          "fetchedAt",
+          "checked",
+          "retrievedAt",
+          "updatedAt",
+          "snapshot",
+        ].includes(k)
+          ? undefined
+          : v,
       ),
     )
     .digest("hex");
