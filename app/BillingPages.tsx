@@ -300,6 +300,13 @@ export async function BillingPage({ kind }: { kind: string }) {
             in the browser unless you send their contents with a request.
           </p>
           <p>
+            For billing and troubleshooting, we keep a separate account-linked
+            record of each AI request, including the time, model, token usage,
+            estimated cost, duration and status codes. These records exclude
+            questions and answers. We remove entries older than 30 days during
+            routine cleanup.
+          </p>
+          <p>
             To measure answer quality, we record response times, token counts,
             search outcomes, source domains, citation counts and safety check
             outcomes. A random reply ID lets you mark a reply as helpful or

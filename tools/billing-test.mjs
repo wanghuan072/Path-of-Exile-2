@@ -331,3 +331,83 @@ await recordChatOutcome("hy4",undefined,Date.now()+1,Date.now()+1);
 assert.equal(await coolingDown("hy4"),false);
 assert.equal(await sale(),true);
 console.log("PASS: concurrent budget admission, monthly limit, warning, one-call guard, settlement and checkout recovery");
+
+{
+  const { trackRequestUsage, countModelCall, recordModelRequest } =
+    await import("../app/ai-usage.ts");
+  const { requestLedger, usageCost, saveRequestUsage } =
+    await import("../app/billing/store.ts");
+  await Promise.all(
+    ["qa", "qb"].map((id) =>
+      trackRequestUsage(id, "vision", "hy4-flash", async () => {
+        if (id === "qb") return new Response(null, { status: 429 });
+        countModelCall("https://tokenhub.tencentmaas.com/v1/chat/completions");
+        recordModelRequest(200, Date.now());
+        await recordModelTokens(
+          {
+            prompt_tokens: 20760,
+            completion_tokens: 338,
+            total_tokens: 21098,
+            prompt_tokens_details: { cached_tokens: 8640 },
+          },
+          "hy4-flash",
+        );
+        return Response.json({ ok: true });
+      }),
+    ),
+  );
+  const {
+    rows: [row],
+    stats,
+  } = await requestLedger({
+    user: "qa",
+    model: "hy4-flash",
+    result: "success",
+  });
+  assert.equal(stats.requests, 1);
+  assert.equal(row.total_tokens, 21098);
+  assert.equal(row.cost_units, 690880);
+  assert.equal(row.cached_tokens, 8640);
+  const blocked = (await requestLedger({ result: "blocked" })).rows[0];
+  assert.equal(blocked.user_id, "qb");
+  assert.equal(blocked.cost_units, 0);
+  assert.equal(blocked.calls, 0);
+  assert.equal(
+    usageCost({
+      ...row,
+      mainland: true,
+      model: "hy4",
+      created_ms: Date.parse("2026-12-31T16:00Z"),
+    }),
+    2 *
+      usageCost({
+        ...row,
+        mainland: true,
+        model: "hy4",
+        created_ms: Date.parse("2026-12-31T15:59Z"),
+      }),
+  );
+  assert.equal(
+    usageCost({ ...row, mainland: true, model: "unknown" }),
+    undefined,
+  );
+  const fixture = { ...row, mainland: true, user_id: "pages" };
+  for (let i = 0; i < 31; i++)
+    await saveRequestUsage({ ...fixture, id: "r" + i });
+  await saveRequestUsage({ ...fixture, id: "r0" });
+  await saveRequestUsage({
+    ...fixture,
+    id: "old",
+    created_ms: Date.now() - 31 * 86400000,
+  });
+  const second = await requestLedger({
+    user: "pages",
+    page: 2,
+    day: new Date(row.created_ms + 28800000).toISOString().slice(0, 10),
+  });
+  assert.equal(second.rows.length, 1);
+  assert.equal(second.stats.requests, 31);
+  console.log(
+    "PASS: request accounts, cached pricing, status, retention, UTC+8 filters and pagination",
+  );
+}

@@ -678,3 +678,173 @@ export async function coolingDown(model:string){
   const state=await chatHealth(model);
   return pauseSeconds(state)>0;
 }
+
+export type RequestUsage = {
+  mainland?: boolean;
+  id: string;
+  user_id: string;
+  kind: TrialKind;
+  model: string;
+  created_ms: number;
+  calls: number;
+  site_status: number;
+  provider_status: number;
+  elapsed_ms: number;
+  result: "success" | "failed" | "blocked";
+  reason: string;
+  input_tokens?: number;
+  output_tokens?: number;
+  total_tokens?: number;
+  cached_tokens?: number;
+};
+
+const usageWindow = 30 * 86400000;
+let ledgerReady: Promise<void> | undefined;
+function ensureLedger() {
+  return (ledgerReady ??= (async () => {
+    await query(`CREATE TABLE IF NOT EXISTS ai_request_usage (
+      id TEXT PRIMARY KEY, user_id TEXT NOT NULL, kind TEXT NOT NULL, model TEXT NOT NULL,
+      created_ms BIGINT NOT NULL, calls INTEGER NOT NULL, site_status INTEGER NOT NULL,
+      provider_status INTEGER NOT NULL, elapsed_ms INTEGER NOT NULL, result TEXT NOT NULL,
+      reason TEXT NOT NULL, input_tokens BIGINT, output_tokens BIGINT, total_tokens BIGINT,
+      cached_tokens BIGINT, cost_units BIGINT
+    )`);
+    await query(
+      "CREATE INDEX IF NOT EXISTS ai_request_time ON ai_request_usage(created_ms DESC,id DESC)",
+    );
+    await query(
+      "CREATE INDEX IF NOT EXISTS ai_request_account ON ai_request_usage(user_id,created_ms DESC)",
+    );
+  })().catch((e) => {
+    ledgerReady = undefined;
+    throw e;
+  }));
+}
+
+// Tencent TokenHub mainland rates. One unit = RMB 10^-8. Freeze at request time.
+// https://cloud.tencent.com/document/product/1823/130055
+export function usageCost(r: RequestUsage) {
+  if (!r.calls) return 0;
+  if (!r.mainland) return undefined;
+  const { input_tokens: i, output_tokens: o, cached_tokens: c = 0 } = r;
+  if (i === undefined || o === undefined || c > i || r.total_tokens !== i + o)
+    return undefined;
+  const rates =
+    r.model === "hy4-flash"
+      ? [50, 200, 2]
+      : r.model === "hy4"
+        ? r.created_ms < Date.parse("2027-01-01T00:00:00+08:00")
+          ? [300, 900, 15]
+          : [600, 1800, 30]
+        : undefined;
+  if (rates) return (i - c) * rates[0] + o * rates[1] + c * rates[2];
+}
+
+export async function saveRequestUsage(r: RequestUsage) {
+  await ensureLedger();
+  await query(
+    `INSERT INTO ai_request_usage
+    (id,user_id,kind,model,created_ms,calls,site_status,provider_status,elapsed_ms,result,reason,
+     input_tokens,output_tokens,total_tokens,cached_tokens,cost_units)
+    VALUES (?,?,?,?,?,?,?,?,?,?,?,NULLIF(?, -1),NULLIF(?, -1),NULLIF(?, -1),NULLIF(?, -1),NULLIF(CAST(? AS BIGINT), -1))
+    ON CONFLICT(id) DO NOTHING`,
+    [
+      r.id,
+      r.user_id,
+      r.kind,
+      r.model,
+      r.created_ms,
+      r.calls,
+      r.site_status,
+      r.provider_status,
+      r.elapsed_ms,
+      r.result,
+      r.reason,
+      r.input_tokens ?? -1,
+      r.output_tokens ?? -1,
+      r.total_tokens ?? -1,
+      r.cached_tokens ?? -1,
+      usageCost(r) ?? -1,
+    ],
+  );
+  await query("DELETE FROM ai_request_usage WHERE created_ms < ?", [
+    Date.now() - usageWindow,
+  ]);
+}
+
+type UsageRow = Omit<
+  RequestUsage,
+  "input_tokens" | "output_tokens" | "total_tokens" | "cached_tokens"
+> &
+  Record<
+    | "input_tokens"
+    | "output_tokens"
+    | "total_tokens"
+    | "cached_tokens"
+    | "cost_units",
+    number | string | null
+  >;
+export async function requestLedger(
+  filters: {
+    user?: string;
+    model?: string;
+    result?: string;
+    day?: string;
+    page?: number;
+  } = {},
+) {
+  await ensureLedger();
+  const cutoff = Date.now() - usageWindow;
+  const where = ["created_ms >= ?"];
+  const values: Parameter[] = [cutoff];
+  for (const [field, value] of [
+    ["user_id", filters.user],
+    ["model", filters.model],
+    ["result", filters.result],
+  ] as const) {
+    if (value) {
+      where.push(field + " = ?");
+      values.push(value);
+    }
+  }
+  if (filters.day && /^\d{4}-\d\d-\d\d$/.test(filters.day)) {
+    const start = Date.parse(filters.day + "T00:00:00+08:00");
+    if (Number.isFinite(start)) {
+      where.push("created_ms >= ? AND created_ms < ?");
+      values.push(start, start + 86400000);
+    }
+  }
+  const from = " FROM ai_request_usage WHERE " + where.join(" AND ");
+  const [stats] = await query<Record<string, string | number | null>>(
+    "SELECT COUNT(*) AS requests" + from,
+    values,
+  );
+  const pages = Math.max(1, Math.ceil(Number(stats.requests) / 30));
+  const page = Math.min(pages, Math.max(1, Math.floor(filters.page || 1)));
+  const rows = await query<UsageRow>(
+    "SELECT *" + from + " ORDER BY created_ms DESC,id DESC LIMIT ? OFFSET ?",
+    [...values, 30, (page - 1) * 30],
+  );
+  const models = await query<{ model: string }>(
+    "SELECT DISTINCT model FROM ai_request_usage WHERE created_ms >= ? ORDER BY model",
+    [cutoff],
+  );
+  return { rows, stats, models, page, pages };
+}
+
+// Independent view of the anonymous quality archive. Never join to account data.
+export async function anonymousTurns(requestedPage=1){
+  await Promise.all([ensureQuality(),ensureMetrics(),ensureDetail()]);
+  const since=Math.floor(Date.now()/dayMs)-29;
+  const [summary]=await query<{n:number|string}>("SELECT COUNT(*) AS n FROM ai_quality WHERE day>=?",[since]);
+  const count=Number(summary.n);
+  const pages=Math.max(1,Math.ceil(count/50));
+  const page=Math.min(pages,Math.max(1,Math.floor(requestedPage||1)));
+  const rows=await query<{day:number;completed:number;elapsed:number;tokens:number|string;model_calls:number|null;fallback:string|null;cited:number;returned:number}>(
+    `SELECT q.day,q.completed,q.elapsed,q.search_tokens+q.answer_tokens AS tokens,
+    m.model_calls,w.fallback,q.cited,q.returned FROM ai_quality q
+    LEFT JOIN ai_turn_metrics m ON m.id=q.id LEFT JOIN ai_web_quality w ON w.id=q.id
+    WHERE q.day>=? ORDER BY q.day DESC,q.id DESC LIMIT ? OFFSET ?`,
+    [since,50,(page-1)*50]);
+  return {rows,count,page,pages};
+}

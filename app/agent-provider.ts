@@ -123,7 +123,7 @@ export async function model(
     await cancelHold();
     signal.throwIfAborted();
   }
-  countModelCall();
+  countModelCall(settings.endpoint);
   const started = Date.now();
   const r = await fetch(settings.endpoint, {
     method: "POST",

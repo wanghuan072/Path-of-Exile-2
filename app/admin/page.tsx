@@ -8,6 +8,7 @@ import { adminBillingStats, tokenBudget, chatHealth, modelTokens, qualityStats }
 import { billingConfig } from "../billing/waffo";
 import { AdminLogin, AdminSignOut } from "./AdminLogin";
 import s from "./admin.module.css";
+import { AdminNav } from "./AdminNav";
 
 export const instant = false;
 export const metadata = {
@@ -220,6 +221,9 @@ export default async function AdminPage() {
         </a>
         <AdminSignOut />
       </header>
+      <div className={s.workspace}>
+      <AdminNav page="overview" />
+      <div className={s.content}>
       <section className={s.hero}>
         <div>
           <h1>管理后台</h1>
@@ -234,12 +238,6 @@ export default async function AdminPage() {
               : "未配置支付"}
         </small>
       </section>
-      <nav className={s.tabs} aria-label="后台分区">
-        <a href="#users">注册用户</a>
-        <a href="#members">订阅会员</a>
-        <a href="#usage">AI 用量</a>
-        <a href="#quality">回答质量</a>
-      </nav>
       <div className={s.metrics}>
         <a href="#users">
           <Users size={19} />
@@ -251,9 +249,9 @@ export default async function AdminPage() {
           <span>有效订阅会员</span>
           <strong>{number.format(stats.memberCount)}</strong>
         </a>
-        <a href="#usage">
+        <a href="/admin/ai-usage">
           <Activity size={19} />
-          <span>近 30 天 AI 词元用量</span>
+          <span>近 30 天 Token · 查看调用记录 →</span>
           <strong>{number.format(total)}</strong>
         </a>
       </div>
@@ -268,6 +266,7 @@ export default async function AdminPage() {
                   <th scope="col">显示名称</th>
                   <th scope="col">邮箱</th>
                   <th scope="col">注册日期</th>
+                  <th scope="col">AI 用量</th>
                 </tr>
               </thead>
               <tbody>
@@ -276,6 +275,7 @@ export default async function AdminPage() {
                     <td>{user.name}</td>
                     <td>{user.email}</td>
                     <td>{date.format(new Date(user.createdAt))}</td>
+                    <td><a href={"/admin/ai-usage?user=" + encodeURIComponent(user.id)}>提问明细</a></td>
                   </tr>
                 ))}
               </tbody>
@@ -326,8 +326,11 @@ export default async function AdminPage() {
           <QualityPanel data={quality}/>}
       </section>
       <section id="usage" className={s.panel}>
-        <h2>AI 服务与词元用量</h2>
+        <h2>AI 服务状态</h2>
+        <div className={s.tabs}><a href="/admin/ai-usage">查看逐条调用记录 →</a></div>
         <ServiceHealth />
+        <details>
+          <summary>历史用量汇总（按天）</summary>
         <p>
           按 UTC 日期和模型汇总最近 30 天的用量。统计以模型实际返回的用量为准。
         </p>
@@ -377,7 +380,10 @@ export default async function AdminPage() {
         ) : (
           <p className={s.empty}>模型首次返回用量后，此处会显示记录。</p>
         )}
+        </details>
       </section>
+      </div>
+      </div>
     </main>
   );
 }

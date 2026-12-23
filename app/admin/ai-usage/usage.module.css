@@ -1,0 +1,136 @@
+.wrap.wrap {
+  width: min(1700px, calc(100% - 32px));
+  font-variant-numeric: tabular-nums;
+}
+.wrap a {
+  color: #e9cb92;
+}
+.back,
+.pages,
+.filters {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.grid small,
+.note {
+  display: block;
+  font-size: 13px;
+  color: #a4b5b8;
+}
+.filters {
+  align-items: end;
+  flex-wrap: wrap;
+  gap: 14px;
+  font-size: 14px;
+  color: #bfceca;
+}
+.filters label {
+  display: grid;
+  gap: 6px;
+  min-width: 0;
+}
+.filters input,
+.filters select,
+.filters button {
+  background: #0b1214;
+  color: #f2ecdf;
+  min-height: 40px;
+  border: 1px solid #415150;
+  border-radius: 5px;
+  padding: 6px 12px;
+  font: inherit;
+  color-scheme: dark;
+  max-width: 100%;
+  min-width: 0;
+}
+.filters button {
+  background: #e6c88f;
+  color: #241907;
+  cursor: pointer;
+  padding-inline: 24px;
+  font-weight: 600;
+}
+.filters a {
+  line-height: 40px;
+}
+.grid table {
+  white-space: nowrap;
+  font-size: 14px;
+}
+.grid thead {
+  background: #1c2627;
+}
+.grid tbody tr:hover {
+  background: #222d2d;
+}
+.grid :is(td, th):nth-child(n + 4) {
+  text-align: right;
+}
+.grid td:nth-child(2) {
+  min-width: 145px;
+  max-width: 220px;
+  white-space: normal;
+}
+.grid td:nth-child(8) {
+  font-weight: bold;
+}
+.grid td:nth-child(4) {
+  color: #efd098;
+}
+.success,
+.failed,
+.blocked {
+  border-radius: 4px;
+  padding: 3px 9px;
+  display: inline-block;
+  font-size: 13px;
+}
+.success {
+  color: #83e3b4;
+  background: #143a31;
+}
+.failed {
+  color: #ffaba0;
+  background: #442520;
+}
+.blocked {
+  color: #f4cf86;
+  background: #40341c;
+}
+.pages {
+  justify-content: center;
+  margin-top: 20px;
+  gap: 22px;
+  font-size: 14px;
+}
+.note {
+  line-height: 1.9;
+  margin: 18px 0;
+}
+.empty {
+  text-align: center;
+  padding: 36px 0;
+}
+@media (max-width: 620px) {
+  .filters {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .filters a {
+    text-align: center;
+  }
+  .pages {
+    gap: 8px;
+    flex-wrap: wrap;
+  }
+  .wrap.wrap {
+    width: calc(100% - 20px);
+  }
+}
+
+.views a[aria-current="page"] {
+  border-color: #d3a555;
+  color: #ffe8b9;
+  background: #423522;
+}

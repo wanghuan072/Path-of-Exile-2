@@ -18,7 +18,7 @@ import {
 import { checkOutput, checkPrompt, SafetyError } from "./prompt-safety";
 import { citationStats, publicHistory, searchRoute } from "./game-search";
 import { getAIConfig } from "./ai-config";
-import { beginQuality, timedScan } from "./ai-usage";
+import { beginQuality, finishRequestUsage, timedScan } from "./ai-usage";
 import {
   findTreePath,
   readCurrencyHistory,
@@ -1167,6 +1167,7 @@ export function chat(
           running--;
           if (quality) {
             quality.elapsed ||= Date.now() - startedAt;
+            await finishRequestUsage(200);
             await saveQuality(quality).catch(() =>
               console.error("Could not save AI quality metrics."),
             );

@@ -1,7 +1,13 @@
-import { withUsageAccount } from "../ai-usage";
+import { trackRequestUsage, usageBlock } from "../ai-usage";
 import { authAvailability } from "../auth/server";
 import { getAIConfig } from "../ai-config";
-import { chatHealth, pauseSeconds, tokenBudget, reserveTrial, type TrialKind } from "./store";
+import {
+  chatHealth,
+  pauseSeconds,
+  tokenBudget,
+  reserveTrial,
+  type TrialKind,
+} from "./store";
 import { hasReviewAccess, billingUser, subscriptionFor } from "./waffo";
 
 export async function withAgentAccess(
@@ -21,42 +27,64 @@ export async function withAgentAccess(
       { error: "Sign in to use the AI assistant.", code: "LOGIN_REQUIRED" },
       { status: 401, headers: { "Cache-Control": "private, no-store" } },
     );
-  const config=getAIConfig(process.env,req.headers);
-  const model=kind==="vision"?config.visionModel:config.chatModel;
-  if (kind !== "related" && model) {
-    const health = await chatHealth(model);
-    const paused = pauseSeconds(health);
-    if (paused || (await tokenBudget()).blocked) {
-      console.warn("ai_access_paused", JSON.stringify({
-        trace, kind, retryAfter: paused || undefined, issue: paused ? health?.reason : undefined, reason: paused ? "provider_cooldown" : "budget", modelCalls: 0,
-      }));
-      const error = paused
-        ? "The assistant is temporarily offline. " + (health?.reason==="quota" ? "Provider quota exhausted. Service needs additional capacity. " : "Try again in " + Math.ceil(paused/60) + " min. ") + "No question was charged."
-        : "The assistant has reached its usage limit. No question was charged.";
-      return Response.json({error}, {status:503,headers:{"Cache-Control":"private, no-store",
-        ...(paused ? {"Retry-After":String(paused)} : {})}});
+  const config = getAIConfig(process.env, req.headers);
+  const model = kind === "vision" ? config.visionModel : config.chatModel;
+  return trackRequestUsage(user.id, kind, model, async () => {
+    if (kind !== "related" && model) {
+      const health = await chatHealth(model);
+      const paused = pauseSeconds(health);
+      if (paused || (await tokenBudget()).blocked) {
+        usageBlock(paused ? "provider_cooldown" : "budget");
+        console.warn(
+          "ai_access_paused",
+          JSON.stringify({
+            trace,
+            kind,
+            retryAfter: paused || undefined,
+            issue: paused ? health?.reason : undefined,
+            reason: paused ? "provider_cooldown" : "budget",
+            modelCalls: 0,
+          }),
+        );
+        const error = paused
+          ? "The assistant is temporarily offline. " +
+            (health?.reason === "quota"
+              ? "Provider quota exhausted. Service needs additional capacity. "
+              : "Try again in " + Math.ceil(paused / 60) + " min. ") +
+            "No question was charged."
+          : "The assistant has reached its usage limit. No question was charged.";
+        return Response.json(
+          { error },
+          {
+            status: 503,
+            headers: {
+              "Cache-Control": "private, no-store",
+              ...(paused ? { "Retry-After": String(paused) } : {}),
+            },
+          },
+        );
+      }
     }
-  }
-  const execute = (release?: () => Promise<void>) =>
-    withUsageAccount(user.id, kind, () => run(release));
-  if ((await hasReviewAccess(user)) || (await subscriptionFor(user.id))) return execute();
+    if ((await hasReviewAccess(user)) || (await subscriptionFor(user.id)))
+      return run();
 
-  const reservation = await reserveTrial("account:" + user.id, kind);
-  if (!reservation.accepted)
-    return Response.json(
-      {
-        error: "Daily free allowance used.",
-        code: "TRIAL_LIMIT",
-        resetsAt: reservation.resetsAt,
-      },
-      { status: 429, headers: { "Cache-Control": "private, no-store" } },
-    );
-  try {
-    const response = await execute(reservation.release);
-    if (!response.ok) await reservation.release();
-    return response;
-  } catch (error) {
-    await reservation.release();
-    throw error;
-  }
+    const reservation = await reserveTrial("account:" + user.id, kind);
+    if (!reservation.accepted)
+      return Response.json(
+        {
+          error: "Daily free allowance used.",
+          code: "TRIAL_LIMIT",
+          resetsAt: reservation.resetsAt,
+        },
+        { status: 429, headers: { "Cache-Control": "private, no-store" } },
+      );
+    try {
+      const response = await run(reservation.release);
+      if (!response.ok) await reservation.release();
+      return response;
+    } catch (error) {
+      await reservation.release();
+      throw error;
+    }
+  });
 }

@@ -57,7 +57,7 @@ export function proxy(req: NextRequest) {
     return NextResponse.redirect(new URL(publicHref(path), req.url), 307);
   if (
     !path ||
-    /^\/(?:account|admin|pricing|refunds|builds|guides|updates|classes|skill-tree|campaign|database(?:\/(?:items|skill-gems|support-gems|modifiers|bosses|currency))?)$/.test(
+    /^\/(?:account|admin(?:\/ai-usage)?|pricing|refunds|builds|guides|updates|classes|skill-tree|campaign|database(?:\/(?:items|skill-gems|support-gems|modifiers|bosses|currency))?)$/.test(
       path,
     ) ||
     /^\/(?:campaign\/(?:act-[1-6]|rewards)|builds\/guides\/[a-z0-9-]+|database\/(?:bosses\/loot|currency\/materials)\/[a-z0-9-]+)$/.test(
