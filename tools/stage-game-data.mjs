@@ -44,6 +44,7 @@ if (successful.includes("repoe")) {
     "catalog.json",
     "player-index.json",
     "player-diff.json",
+    "rule-changes.json",
     "routes.json",
     "seal",
     "assets.json",

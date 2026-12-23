@@ -1,3 +1,4 @@
+import { weapon as weaponStats } from "./checks.mjs";
 import { rank, metrics, slots, recipesFor, analyse } from "./engine.mjs";
 
 export function prepareTools(catalog, index) {
@@ -161,8 +162,21 @@ export function toolEvidence(data, text, kind) {
         "passives",
       );
   }
+  // Compare pasted weapons separately; never combine two items' affixes.
+  const headers = [...text.matchAll(/^[ \t]*Rarity:/gim)];
+  if (headers.length > 1) {
+    if (headers.length !== 2) return [];
+    const pair = headers.map((h, i) => weaponStats(text.slice(h.index, headers[i+1]?.index)));
+    if (pair.some(w => !w)) return [];
+    return fact("/tools/item-analyzer", "Weapon DPS comparison",
+      pair.map((w,i) => "Weapon " + (i+1) + " displayed DPS " + w.total.toFixed(2) +
+        " (physical " + w.physical.toFixed(2) + ", elemental " + w.elemental.toFixed(2) +
+        ", chaos " + w.chaos.toFixed(2) + ").").join(" ") +
+        " Before character and skill effects.");
+  }
   if (/Rarity: /i.test(text)) {
     const item = analyse(text, bases, pools, mods);
+    const displayed = weaponStats(text);
     if (item?.base)
       return fact(
         "/tools/item-analyzer",
@@ -181,7 +195,7 @@ export function toolEvidence(data, text, kind) {
               item.free.suffix +
               "."
             : "") +
-          (item.dps ? " Weapon DPS " + item.dps.toFixed(1) : "") +
+          (displayed ? " Weapon DPS " + displayed.total.toFixed(1) : "") +
           " Ordinary candidate tiers after group and level filters: " +
           (item.candidates.length || "none confirmed") +
           (item.candidates.length

@@ -1,5 +1,6 @@
 import {compileMaterials,writeMaterials} from "./player-materials.mjs";
 import fs from "node:fs";
+import {auditRelease} from "./release-audit.mjs";
 import path from "node:path";
 import assert from "node:assert/strict";
 import { execFileSync } from "node:child_process";
@@ -57,7 +58,11 @@ export function refreshExtensions(id, activate) {
     run("material-images");
     writeMaterials(scratch,id);
     verifyExtensions(scratch, id);
+    const report = auditRelease(scratch,id);
+    const auditFile = "data/releases/" + id + "/rule-changes.json";
+    fs.writeFileSync(at(auditFile), JSON.stringify(report));
     const names = [
+      auditFile,
       "data/game-entries.json",
       "data/tool-rules.json",
       "data/unique-details.json",

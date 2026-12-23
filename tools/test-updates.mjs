@@ -1,4 +1,5 @@
 import assert from "node:assert/strict";
+import {auditRelease,compareRows} from "./release-audit.mjs";
 import { existsSync, readFileSync } from "node:fs";
 import { gunzipSync } from "node:zlib";
 import { validShortHotfix } from "./patch-validation.mjs";
@@ -8,6 +9,12 @@ import {
   latestCurrencyCursor,
 } from "../app/market-data.ts";
 const read = (path) => JSON.parse(readFileSync("data/" + path, "utf8"));
+const stable=auditRelease(".",read("active.json").id);
+assert.equal(Object.keys(stable.changes).length,7);
+for(const changes of Object.values(stable.changes)) assert.deepEqual(changes,{added:[],removed:[],changed:[]});
+const diff=compareRows([{id:"old"},{id:"a",level:70,tags:["body"]}],[{id:"a",level:79,tags:["shield"]},{id:"new"}]);
+assert.deepEqual(diff,{added:["new"],removed:["old"],changed:[{id:"a",fields:{level:[70,79],tags:[["body"],["shield"]]}}]});
+assert.throws(()=>compareRows([],[{id:"x"},{id:"x"}]),/duplicate/);
 // Listing pages read the snapshot during prerender, before a request exists.
 const priceFile = existsSync("data/market/equipment-estimates.local.json")
   ? "market/equipment-estimates.local.json"

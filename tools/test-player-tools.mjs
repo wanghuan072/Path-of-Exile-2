@@ -269,6 +269,25 @@ registerHooks({
   },
 });
 const { db } = await import("../app/db.ts");
+if (pinned) {
+  const {craftAdvice}=await import("../app/player-tools/craft-advice.ts");
+  const rare='Rarity: Rare\nVile Robe\n--------\nItem Level: 79\n--------\n{ Suffix Modifier "of the Pupil" }\n+6 to Intelligence';
+  const magic=rare.replace("Rare","Magic");
+  const advice=(q,t=rare)=>craftAdvice(q+"\n"+t,data,id);
+  assert.deepEqual(advice("How do I add a life prefix?").options[0].cost,["Exalted Orb"]);
+  assert.deepEqual(advice("How do I add a life prefix?",magic).options[0].cost,["Orb of Augmentation"]);
+  assert.deepEqual(advice("How do I add a fire resistance suffix?",magic).options[0].cost,["Regal Orb"]);
+  assert.ok(advice("Life prefix?",magic).options.some(o=>o.cost?.includes("Essence of the Body")));
+  assert.ok(advice("Life prefix?").options.some(o=>o.cost?.includes("Omen of Sinistral Exaltation")));
+  assert.ok(advice("Fire resistance rune?").options.some(o=>o.cost?.includes("Desert Rune")));
+  assert.ok(advice("Fracturing Orb?").options.some(o=>o.unavailable==="Fracturing Orb"));
+  assert.equal(advice("Chaos Orb?").options[0].cost[0],"Chaos Orb");
+  assert.match(advice("Life prefix?",rare+"\nCorrupted").stop,/outside/);
+  assert.ok(advice("Life prefix?",rare+"\nItem Level: 50").stop);
+  assert.ok(advice("Life prefix?",rare.replace("of the Pupil","Unknown")).stop);
+  assert.ok(advice("Life prefix?",rare.replace("79","0")).stop);
+  assert.match(advice("Life prefix?").odds,/unknown/i);
+}
 {
   const sim = await import("../app/player-tools/simulation.ts");
   const mod = (id, side) => ({ id, side, group: id, level: 10, name: id });
@@ -370,7 +389,31 @@ const { db } = await import("../app/db.ts");
   assert.deepEqual(result.leagues[0].pairs[0].slice(0, 4), [0, 1, 18, 36]);
   assert.equal(weekly(input, { end: end + 3600 }, coins), undefined);
 }
+const {modifierEvidence} = await import("../app/build-rules.ts");
 const search = (q) => db().search(q)[0];
+{
+  const {byId} = db();
+  const bases = [...byId.values()].filter(b => b.kind === "items" && b.props.Rarity === "Base");
+  let checked = 0;
+  for (const base of bases) {
+    const mods = modifierEvidence(base, "ilvl 50 suffix", byId);
+    for (const m of mods) {
+      assert.ok(base.links.includes(m.id));
+      assert.equal(m.type, "suffix");
+      assert.ok(m.props["Required level (export)"] <= 50);
+      checked++;
+    }
+  }
+  assert.ok(checked > 0);
+  console.log("Verified modifier selection across", bases.length, "bases and", checked, "sampled suffixes");
+  if (pinned) {
+    const robe = bases.find(b => b.name === "Vile Robe");
+    const gates = q => modifierEvidence(robe, q, byId).map(m => m.props["Required level (export)"]);
+    assert.deepEqual(gates("flat ES ilvl 78").slice(0,2), [79,70]);
+    assert.deepEqual(gates("life prefix ilvl 50").slice(0,3), [80,46,54]);
+    assert.deepEqual(gates("fire resistance suffix ilvl 50").slice(0,3), [82,48,60]);
+  }
+}
 assert.equal(db().playerTools?.commit, index.commit);
 assert(
   search("How do I anoint node " + first.id + "?").body.includes(
@@ -415,6 +458,9 @@ assert(
 
 const roll =
   "Physical Damage: 10-20 (augmented)\nElemental Damage: 2-4, 1-9\nCold Damage: 2-4\nChaos Damage: 3-5\nAttacks per Second: 2.00 (augmented)";
+const pairText = "Rarity: Rare\n"+roll+"\nRarity: Rare\n"+roll.replace("2.00", "1.00");
+assert.match(search(pairText).body, /Weapon 1 displayed DPS 54\.00.*Weapon 2 displayed DPS 27\.00/);
+assert.ok(!db().search(pairText+"\nRarity: Rare").some(e=>e.id.startsWith("player-tool:")));
 assert.deepEqual(weapon(roll), {
   physical: 30,
   elemental: 16,

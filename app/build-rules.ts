@@ -234,6 +234,43 @@ export function supportTypeCheck(
   };
 }
 
+// Rank within a base's own pool. Never infer a roll chance from the subset.
+export function modifierEvidence(base: Entry, question: string, byId: Map<string, Entry>) {
+  const raw = question.match(/(?:\bi(?:tem[\s-]*)?lvl|\bitem[\s-]*level|物等|物品等级)\s*[:：]?\s*(\d+)|(\d+)\s*(?:物等|物品等级|ilvl\b)/i);
+  const level = Number(raw?.[1] ?? raw?.[2]);
+  const hasLevel = level >= 1 && level <= 100;
+  const prefix = /\bprefix(?:es)?\b|前缀/i.test(question);
+  const suffix = /\bsuffix(?:es)?\b|后缀/i.test(question);
+  const kind = prefix === suffix ? "" : prefix ? "prefix" : "suffix";
+  const pool = matchingModifiers(base.id + "||" + kind, byId);
+  const stats = [
+    [/\bes\b|energy shield|能量护盾/i, /energy shield/i],
+    [/\blife\b|生命/i, /\blife\b/i], [/\bmana\b|魔力/i, /\bmana\b/i],
+    [/armou?r|护甲/i, /armour/i], [/evasion|闪避/i, /evasion/i],
+    [/resist|抗性/i, /resist/i], [/movement speed|移速/i, /movement speed/i],
+    [/attack speed|攻击速度/i, /attack speed/i], [/physical damage|物理伤害/i, /physical damage/i],
+    [/critical|暴击/i, /critical/i], [/accuracy|命中/i, /accuracy/i],
+    [/fire|火焰/i, /fire/i], [/cold|冰霜/i, /cold/i], [/lightning|闪电/i, /lightning/i],
+    [/chaos|混沌/i, /chaos/i],
+  ].filter(([pattern]) => pattern.test(question));
+  const required = (e: Entry) => Number(e.props["Required level (export)"]);
+  const candidates = pool.flatMap(entry => {
+    if (!entry.props["Required level (export)"] || !Number.isInteger(required(entry))) return [];
+    const line = entry.body.split("\n")[0];
+    const hits = stats.filter(([,pattern]) => pattern.test(line)).length;
+    if (stats.length && !hits) return [];
+    const specific = /\bflat\b|固定|点数/i.test(question) ? !line.includes("%") :
+      /%|increased|百分比/i.test(question) ? line.includes("%") : false;
+    return [{entry, score: hits * 4 + Number(specific)}];
+  }).sort((a,b) => b.score - a.score || required(b.entry) - required(a.entry));
+  const ranked = candidates.filter(c => c.score === candidates[0].score).map(c => c.entry);
+  const eligible = ranked.filter(e => !hasLevel || required(e) <= level);
+  if (!stats.length) return eligible.slice(0,6);
+  const above = ranked.filter(e => hasLevel && required(e) > level);
+  return [...new Set([ranked[0], eligible[0], above.at(-1), ...eligible, ...above])]
+    .filter((e): e is Entry => !!e).slice(0,6);
+}
+
 export function matchingModifiers(query: string, byId: Map<string, Entry>) {
   const [baseId, level, kind, stat, extra] = query
     .split("|")

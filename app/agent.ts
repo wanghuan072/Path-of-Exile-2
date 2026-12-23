@@ -1,3 +1,4 @@
+import { craftAdvice } from "./player-tools/craft-advice";
 import {
   approve,
   model,
@@ -7,7 +8,7 @@ import {
 } from "./agent-provider";
 import { db, type Entry } from "./db";
 import { libraryContext } from "./library-data";
-import { matchingModifiers, supportTypeCheck } from "./build-rules";
+import { modifierEvidence, supportTypeCheck } from "./build-rules";
 import {
   blocksProvider,
   recordChatOutcome,
@@ -495,7 +496,7 @@ export function chat(
         a.findClasses(message.content).length > 0,
     );
   const currentMatches = a.search(q.content, { patch }).filter((entry) => {
-    if (route !== "lite" || namesEntry(q.content, entry)) return true;
+    if (entry.id.startsWith("player-tool:") || route !== "lite" || namesEntry(q.content, entry)) return true;
     // A shared noun alone is not evidence for a location or cosmetic.
     if (/hideout|encounter access/i.test(entry.name + " " + entry.type) ||
         entry.kind === "areas") return false;
@@ -620,12 +621,13 @@ export function chat(
   collect([
     ...new Map(
       [
+        ...currentMatches.filter(e => e.id.startsWith("player-tool:")),
         ...exact,
         ...context,
         ...supportSkills,
         ...relevantClasses,
         ...currentMatches.filter(
-          (e) => e.id.startsWith("player-tool:") || e.kind === "patches",
+          (e) => e.kind === "patches",
         ),
         ...related,
         ...a.linked(
@@ -651,6 +653,7 @@ export function chat(
       ...new Map(
         [
           ...rates,
+          ...entries.filter(e => e.id.startsWith("player-tool:")),
           ...exact.filter((e) => evidence.has(e.id)),
           ...first,
           ...supplementary,
@@ -758,31 +761,24 @@ export function chat(
           send("status", "Checking local evidence…");
           if (rows) send("comparison", rows);
           await approve(settings.safety, signal);
+          const gates = new Map<string, string>();
           if (!rows) {
             const path = q.content.match(/\b\d+\s*>\s*\d+\b/);
             if (path) collect(findTreePath(path[0], a.nodes, a.commit));
             for (const item of exact
               .filter((e) => e.kind === "items")
               .slice(0, 2)) {
-              if (/modifier|affix|prefix|suffix|词缀/i.test(q.content)) {
-                const level =
-                  q.content.match(/(?:ilvl|item level)\s*(\d+)/i)?.[1] ?? "";
-                collect(
-                  matchingModifiers(
-                    [
-                      item.id,
-                      level,
-                      q.content.match(/prefix|suffix/i)?.[0]?.toLowerCase() ??
-                        "",
-                    ].join("|"),
-                    a.byId,
-                  ),
-                );
+              if (/^\s*Rarity:/im.test(q.content)) break;
+              if (/modifier|affix|prefix|suffix|\bilvl\b|item[\s-]*level|\btier\b|\bt\d+\b|词缀|前缀|后缀|物等|物品等级/i.test(q.content)) {
+                for (const mod of collect(modifierEvidence(item, q.content, a.byId))) {
+                  gates.set(mod.id, [gates.get(mod.id), item.name].filter(Boolean).join(", "));
+                  followUpEvidence.add(mod.id);
+                }
               }
             }
             if (
               x.league !== null &&
-              /price|trade|worth|exchange|rate|market|history|价格|交易|汇率/i.test(
+              /price|trade|worth|exchange|rate|market|history|\bcosts?\b|价格|交易|汇率|成本/i.test(
                 q.content,
               )
             ) {
@@ -850,8 +846,15 @@ export function chat(
               }
             }
           }
+          const crafting = !patch && !rows && a.playerTools ? craftAdvice(q.content, a.playerTools, a.id) : undefined;
           const localData = {
-            entries: rankedEvidence().slice(0, 6).map(modelEvidence),
+            crafting,
+            entries: rankedEvidence().filter(e=>!crafting?.stop || !e.id.startsWith("player-tool:")).slice(0, 6).map(modelEvidence),
+            modifierLevelRequirements: gates.size ? [...gates].map(([id, base]) => {
+              const mod = evidence.get(id)!;
+              return { base, kind: mod.type, stat: mod.body.split("\n")[0],
+                minimumItemLevel: mod.props["Required level (export)"], group: mod.props.Group };
+            }) : undefined,
             possibleSkillsIfAbbreviated: possibleSkills.length
               ? possibleSkills
               : undefined,
@@ -931,6 +934,7 @@ export function chat(
             forumFound: result.forumFound,
             forumCited: result.forumCited,
             claimChecks: result.claimChecks,
+            numericReview: result.numericReview,
             independentFound:result.independentFound, independentCited:result.independentCited,
             feedbackFound: result.feedbackFound,
             feedbackCited: result.feedbackCited,

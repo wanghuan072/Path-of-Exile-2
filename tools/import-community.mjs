@@ -1,3 +1,4 @@
+import { researchLabels } from "../app/play-guides.ts";
 import fs from "node:fs";
 import { setTimeout as pause } from "node:timers/promises";
 import {
@@ -61,6 +62,11 @@ function catalogue() {
   for (const [key, name] of aliases)
     if (name && !terms.has(key)) terms.set(key, name);
   if (!terms.size) throw Error("No catalogue terms");
+  for (const name of researchLabels) {
+    const key = forumWords(name);
+    if (!terms.has(key) && !/^(armour|spirit|levelling|leveling|support gems|crafting|skill tree|shock)$/.test(key))
+      terms.set(key, name);
+  }
   return (title) => {
     const words = forumWords(title).split(" "),
       hits = new Set();

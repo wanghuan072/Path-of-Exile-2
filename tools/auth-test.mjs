@@ -12,6 +12,7 @@ registerHooks({
       "./store",
       "../postgres",
       "../ai-usage",
+      "../ai-config",
       "./billing/store",
       "./waffo",
       "./plan",

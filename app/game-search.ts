@@ -62,6 +62,7 @@ export const citationInstructions =
 // Only fixed reason codes leave this boundary. Never log matched text.
 function privacyReason(question: string) {
   const text = question.normalize("NFKC").trim();
+  if (/^\s*(?:item class|rarity|attacks per second|物品类别|稀有度)\s*:/im.test(text)) return "sensitive_question";
   if (!text || text.length > 600) return "question_length";
   if (
     /[@\\{}]|\p{Cf}|\b(?:password|passcode|e-mail|email|token|secret|username|account|discord|phone|address|character name|my name|api[ _-]?key|authorization|bearer|cookie|login|contact|ign|steam id|user id)\b|邮箱|密码|账号|帐号|电话|微信|角色名|密钥|住址|手机号/iu.test(text) ||
@@ -175,6 +176,8 @@ export function sourceDiagnostics(results: unknown) {
 }
 // Additional publishers already used by the site. Only public guide routes qualify.
 const guidePaths = new Map<string, RegExp>([
+  ["pathofexile2wiki.wiki", /^\/(?:guide|classes|items|builds)\/[a-z0-9-]{3,90}\/?$/i],
+  ["poe2crafting.com", /^\/(?:guides|modifiers)\/[a-z0-9-]{3,90}\/?$/i],
   ["exiledb.com", /^\/gems\/[a-z0-9-]+\/?$/i],
   ["poe2skills.com", /^\/skill\/[a-z0-9-]+\/?$/i],
   ["vaal.tools", /^\/(?:(?:skills|mechanics)\/[a-z0-9_-]+|patch-notes\/\d+(?:\.\d+){1,3}[a-z]?)\/?$/i],
@@ -255,11 +258,14 @@ export function inspectReference(value: unknown) {
       (key) => !/^(?:utm_(?:source|medium|campaign|content|term)|gclid|fbclid)$/i.test(key),
     );
     if (!scoped || (host === domain && scoped === path) || hasUnsafeQuery ||
-        !/^\/(?:(?:wiki|guides?|items|skills|mechanics|currency|uniques|crafting|temple|gems|modifiers|patches|bosses|classes|passives|quests|maps)\/)?[a-z0-9][a-z0-9_'-]{2,99}\/?$/i.test(scoped) ||
+        !/^\/(?:(?:wiki|guides?|items|skills|mechanics|currency|uniques|crafting|temple|gems|modifiers|patches|bosses|classes|passives|quests|maps|ascendancies|areas|glossary|expedition|conquerors|achievements|monsters|monster-modifiers|npcs|recipes|atlas|trials|shrines|strongboxes|timeless-jewels|quest-rewards|permanent-bonuses|waystones|character-progression)\/)?[a-z0-9][a-z0-9_'-]{2,99}\/?$/i.test(scoped) ||
         /(?:^|[\/_-])(?:login|redirect|signup|register|store|profile|api|search|admin|download|buy|sell|checkout|boosting|shop|ads|user)(?:[\/_-]|$)/i.test(scoped))
       return "guide_path";
   }
   const route = guidePaths.get(domain);
+  if (["pathofexile2wiki.wiki", "poe2crafting.com"].includes(domain) &&
+      (/(?:^|[\/_-])(?:login|redirect|store|profile|api|search|admin|download|buy|sell|checkout|boosting|shop|ads|user)(?:[\/_-]|$)/i.test(path) ||
+       [...url.searchParams.keys()].some(k => !/^(utm_(source|medium|campaign|content|term)|gclid|fbclid)$/i.test(k)))) return "guide_path";
   if (route && (host !== domain || !route.test(path))) return "guide_path";
   if (domain === "reddit.com" &&
       !/^\/r\/(?:pathofexile2(?:builds)?|poe2builds)\/comments\/[a-z0-9]+(?:\/|$)/i.test(path))

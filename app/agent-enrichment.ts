@@ -1,5 +1,5 @@
 import { lookupWiki, wikiBatch, liveSkill, wikiSearchTerms } from "./wiki-search";
-import { liveGuides } from "./play-guides";
+import { fieldGuides, liveGuides } from "./play-guides";
 import {
   archivedReports,
   feedbackReports,
@@ -238,7 +238,7 @@ export type GamePage = {
   name: string;
   url: string;
   body: string;
-  origin: "wiki" | "skill" | "guide";
+  origin: "wiki" | "skill" | "guide" | "field";
 };
 // Resolve only server catalogue labels. Focus stays local to passage selection.
 // The provider cannot make the application fetch an arbitrary URL.
@@ -250,7 +250,7 @@ export async function independentPages(
   stats: ForumStats,
 ) {
   const subjects = [
-    ...new Set([...skills, ...names].map(wikiSearchTerms).filter(Boolean)),
+    ...new Set([...skills.slice(0, 4), ...names, ...skills.slice(4)].map(wikiSearchTerms).filter(Boolean)),
   ].slice(0, 6);
   if (!subjects.length || signal.aborted) return [];
   const gems = [...new Set(skills)]
@@ -273,6 +273,7 @@ export async function independentPages(
           wiki: "poe2wiki.net",
           skill: "poe2db.tw",
           guide: "poe2startertools.com",
+          field: "pathofexile2wiki.wiki",
         }[origin];
         if (!ref || ref.host !== host) continue;
         const body = row.body.trim().slice(0, 1100);
@@ -317,6 +318,8 @@ export async function independentPages(
         return [...direct, ...related];
       }),
     process.env.AI_PLAY_GUIDES !== "0" &&
+      read("field", () => fieldGuides(names.filter(name => subjects.includes(name)), question, deadline)),
+    process.env.AI_PLAY_GUIDES !== "0" &&
       gems.length > 0 &&
       read("guide", () => liveGuides(gems, deadline)),
     ...(process.env.AI_LIVE_SKILLS === "0"
@@ -326,7 +329,7 @@ export async function independentPages(
         )),
   ]);
   signal.throwIfAborted();
-  const priority = { skill: 0, wiki: 1, guide: 2 };
+  const priority = { skill: 0, wiki: 1, guide: 2, field: 3 };
   pages.sort(
     (a, b) =>
       priority[a.origin] - priority[b.origin] ||

@@ -267,6 +267,7 @@ export function linkAnswer(
         {
           wiki: "poe2wiki.net",
           guide: "poe2startertools.com",
+          field: "pathofexile2wiki.wiki",
           skill: "poe2db.tw",
         }[p.origin]
     )
@@ -395,7 +396,7 @@ export function linkAnswer(
   const labels = [
     ...new Set(
       articles
-        .filter((a) => a.origin !== "guide")
+        .filter((a) => a.origin !== "guide" && a.origin !== "field")
         .map((a) => a.name.toLowerCase()),
     ),
   ].sort((a, b) => b.length - a.length);

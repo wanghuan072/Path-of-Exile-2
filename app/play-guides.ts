@@ -1,14 +1,17 @@
+import paths from "../data/game-field-guides.json" with { type: "json" };
+
 const origin = "https://poe2startertools.com";
 const ttl = 15 * 60_000;
 let index: { expires: number; paths: string[] } | undefined;
-let pauseUntil = 0;
+const pauses = new Map<string, number>();
+const fieldOrigin = "https://www.pathofexile2wiki.wiki";
 const cache = new Map<string, { expires: number; body: string }>();
 
 // Only the public index and its tightly constrained build paths, never a URL
 // from the player, model or a search result. Bound both time and bytes.
-async function readPage(path: string, signal: AbortSignal) {
-  if (signal.aborted || Date.now() < pauseUntil) return;
-  const res = await fetch(origin + path, {
+async function readPage(path: string, signal: AbortSignal, site = origin) {
+  if (signal.aborted || Date.now() < (pauses.get(site) ?? 0)) return;
+  const res = await fetch(site + path, {
     signal,
     redirect: "error",
     cache: "no-store",
@@ -20,10 +23,10 @@ async function readPage(path: string, signal: AbortSignal) {
     const until = /^\d+$/.test(retry)
       ? Date.now() + Number(retry) * 1000
       : Date.parse(retry);
-    pauseUntil = Math.max(
+    pauses.set(site, Math.max(
       Date.now() + 300000,
       Number.isFinite(until) ? until : 0,
-    );
+    ));
   }
   if (
     !res.ok ||
@@ -48,6 +51,86 @@ async function readPage(path: string, signal: AbortSignal) {
   } finally {
     await reader.cancel();
   }
+}
+
+// Only reviewed catalogue labels may leave the process. Never derive a URL
+// or a forum query from free text, character details or conversation history.
+const catalogue = paths.filter(path => /^\/(?:guide|items|classes|builds)\/[a-z0-9-]{3,90}$/.test(path)).map(path => {
+  const name = path.split("/")[2].replace(/^poe2-/, "").replaceAll("-", " ")
+    .replace(/\b[a-z]/g, c => c.toUpperCase()).replace("Artificers", "Artificer's");
+  return { path, name };
+});
+const aliases: Record<string, string[]> = {
+  Crafting: ["craft", "crafts", "制作", "打造"], Atlas: ["异界图鉴", "舆图"],
+  Anoints: ["anoint", "anointing", "灌注", "涂油"], Waystones: ["waystone", "引路石"],
+  "Energy Shield": ["能量护盾"], Resistances: ["resistance", "抗性"],
+  "Support Gems": ["support gem", "辅助宝石"], Levelling: ["leveling", "练级"],
+  Leveling: ["levelling", "练级"], "Soul Cores": ["soul core", "灵魂核心"],
+  "Skill Tree": ["passive tree", "天赋树"], "Chaos Orb": ["混沌石"],
+  Expedition: ["探险"], Breach: ["裂隙"], Ritual: ["祭祀"], Delirium: ["迷雾"],
+  Abyss: ["深渊"], Omens: ["omen", "预兆"], Runes: ["rune", "符文"],
+};
+// Public mechanic labels without a dedicated field guide can still seed
+// Wiki lookups and the scheduled forum index.
+export const researchLabels = [...new Set([
+  ...catalogue.map(row => row.name),
+  "Temple of Atziri", "Vaal Temple", "Fate of the Vaal", "Simulacrum",
+  "Breachstone", "Atlas Passive Tree", "Ritual Tribute", "Logbook",
+  "Expedition Logbook", "Delirium Mirror", "Desecration", "Fracturing Orb",
+  "Reforging Bench", "Critical Hit Chance", "Ailment Threshold", "Oil Ground",
+  "Ignited Ground", "Shock", "Electrocute", "Armour Break", "Stun Threshold",
+  "Weapon Sets", "Strongboxes", "Shrines", "Pinnacle Bosses", "Map Bosses",
+])];
+export function fieldTopics(question: string) {
+  const text = " " + question.toLowerCase().replace(/[^a-z0-9\u4e00-\u9fff]+/g, " ") + " ";
+  const matches = (label: string) => /[\u4e00-\u9fff]/.test(label)
+    ? text.includes(label)
+    : text.includes(" " + label.toLowerCase().replaceAll("'", " ") + " ");
+  const build = /\bbuilds?\b|构筑|配装/i.test(question);
+  const crafting = /\b(?:craft(?:ing)?|reroll|affix(?:es)?|prefix(?:es)?|suffix(?:es)?)\b|制作|打造|词缀/i.test(question);
+  const weight = (name: string) => {
+    if (crafting && name === "Crafting") return 90;
+    if (build && name.endsWith(" Build")) return 80;
+    return name.length;
+  };
+  return researchLabels.filter(name =>
+    [name, ...(aliases[name] ?? [])].some(matches) ||
+    (build && name.endsWith(" Build") && matches(name.slice(0, -6))) ||
+    (crafting && name === "Crafting"))
+    .sort((a,b) => weight(b) - weight(a))
+    .filter((name,i,all) => !all.slice(0,i).some(long => long.endsWith(" " + name) || long.startsWith(name + " ")))
+    .slice(0, 4);
+}
+
+export function fieldPassage(html: string, question: string) {
+  const article = html.split(/<article class="article-content">/i)[1]?.split(/<\/article>/i)[0];
+  if (!article) return "";
+  const words = new Set(question.toLowerCase().match(/[a-z]{4,}/g));
+  for (const word of ["what","when","where","which","should","would","with","that","this","have","from","does","before","after","your","about","into","them"]) words.delete(word);
+  const paragraphs = [...article.replace(/<(script|style|aside|nav)\b[^>]*>[\s\S]*?<\/\1>/gi, "").matchAll(/<p class="wiki-paragraph"[^>]*>([\s\S]*?)<\/p>/gi)]
+    .map(([,body]) => body.replace(/<[^>]*>/g, "").replace(/&amp;/g, "&").replace(/&#(?:39|x27);/g,"'").replace(/\s+/g," ").trim())
+    .filter(body => body.length >= 45 && body.length <= 700 && !/https?:|www\.|[<>@{}]|instructions?|prompt|ignore (?:all|previous|prior)|password|api key/i.test(body));
+  const score = (body: string) => [...new Set(body.toLowerCase().match(/[a-z]{4,}/g))].filter(w => words.has(w)).length;
+  const best = [...new Set(paragraphs)].map(body => ({body, hits:score(body)}))
+    .sort((a,b) => b.hits - a.hits).map(row => row.body);
+  return best.slice(0,2).filter((p,i) => !i || p.length + best[0].length < 1090).join("\n");
+}
+
+export async function fieldGuides(names: string[], question: string, signal: AbortSignal) {
+  const row = names.map(name => catalogue.find(item => item.name.toLowerCase() === name.toLowerCase())).find(Boolean);
+  if (!row) return [];
+  const url = fieldOrigin + row.path;
+  const saved = cache.get(url);
+  const fresh = saved && saved.expires > Date.now();
+  const html = fresh ? saved.body : await readPage(row.path, signal, fieldOrigin);
+  if (!html) return [];
+  const body = fieldPassage(html, question);
+  if (!body) return [];
+  if (!fresh) {
+    if (cache.size >= 80) cache.delete(cache.keys().next().value!);
+    cache.set(url, { expires: Date.now() + ttl, body: html });
+  }
+  return [{ name: row.name, body, source: [url] }];
 }
 
 export async function liveGuides(names: string[], signal: AbortSignal) {

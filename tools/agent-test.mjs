@@ -8,7 +8,7 @@ registerHooks({
     return next(
       c.parentURL?.includes("/app/") &&
         [
-          "./compare",
+          "./compare", "./numeric-review", "./player-tools/craft-advice",
           "./chat-context",
           "./db",
           "./field-guides",
@@ -205,6 +205,23 @@ assert.match(
 );
 {
   const { independentPages } = await import("../app/agent-enrichment.ts");
+  const settings = {...process.env};
+  process.env.AI_PLAY_GUIDES = "1";
+  process.env.AI_WIKI_ENABLED = "0";
+  const urls = [];
+  globalThis.fetch = async (url, opts) => {
+    urls.push(url);
+    assert.equal(opts.redirect,"error");
+    return new Response('<article class="article-content"><p class="wiki-paragraph">Check your Atlas passives before spending points on the next map.</p></article>',{headers:{"content-type":"text/html"}});
+  };
+  const docs = await independentPages(["Atlas"], [], "Atlas PRIVATE_MARKER", new AbortController().signal, {});
+  assert.deepEqual(urls, ["https://www.pathofexile2wiki.wiki/guide/poe2-atlas"]);
+  assert.equal(docs[0]?.origin,"field");
+  assert.equal(docs[0]?.url,urls[0]);
+  for (const key of ["AI_PLAY_GUIDES","AI_WIKI_ENABLED"]) {
+    if (settings[key] === undefined) delete process.env[key];
+    else process.env[key] = settings[key];
+  }
   const calls = [];
   globalThis.fetch = async url => {
     calls.push(url.href);
@@ -1276,6 +1293,29 @@ const blockedCombined=await definitionRun();
 assert.match(blockedCombined,/"type":"error"/);
 assert.doesNotMatch(blockedCombined,/"type":"answer"|"type":"research"|"type":"follow"|cold arrow/);
 outputRule=()=>undefined;
+if(snapshot==="repoe-1-0-0-5-3-73854d1d") {
+  let sends=0;
+  globalThis.fetch=async(_url,opts)=>{
+    const request=JSON.parse(opts.body);
+    sends++;
+    assert.ok(request.messages.some(m=>m.content.includes("minimumItemLevel")));
+    return Response.json({usage:{total_tokens:50},choices:[{finish_reason:"stop",message:{
+      content:"T1 flat ES requires ilvl 78 [2]. Make sure the robe has an open prefix."
+    }}]});
+  };
+  const numericRun=()=>withUsageAccount("mock-player","chat",()=>chat({snapshot,messages:[
+    {role:"user",content:"Can ilvl 78 Vile Robe roll T1 flat ES?"}
+  ]},req).text());
+  const transcript=await numericRun();
+  const shown=transcript.trim().split("\n").map(s=>JSON.parse(s)).find(m=>m.type==="answer")?.data;
+  assert.match(shown,/requires item level 79/);
+  assert.doesNotMatch(shown,/requires ilvl 78|\[2\]/);
+  assert.equal(sends,1);
+  outputRule=text=>text.includes("requires item level 79")?"block":undefined;
+  assert.doesNotMatch(await numericRun(),/"type":"answer"|"type":"research"/);
+  assert.equal(sends,2);
+  outputRule=()=>undefined;
+}
 let explicitTopics=[];
 globalThis.fetch=async(url,options)=>{
   const body=JSON.parse(options.body);
