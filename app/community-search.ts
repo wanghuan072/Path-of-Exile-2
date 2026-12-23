@@ -142,8 +142,13 @@ function words(text: string) {
 }
 export function forumRelevance(title: string, terms: string[]) {
   const normalized = words(title);
-  return terms.filter((t) => t.length >= 3 && normalized.includes(words(t)))
-    .length;
+  return terms.filter((t) => {
+    if (t.length < 3) return false;
+    const term = words(t);
+    if (normalized.includes(term)) return true;
+    return term.trim().length >= 5 && !/s $/.test(term) &&
+      normalized.includes(term.trimEnd() + "s ");
+  }).length;
 }
 export async function forumReports(
   names: string[],
@@ -293,11 +298,13 @@ export function threadObservation(name: string, html: string, terms: string[]) {
       const hits = forumRelevance(line, terms);
       if (!hits) continue;
       const next = lines[i + 1] ?? "";
+      // Join an action to its result only within the same author's post.
+      const result = /^(?:I (?:got|lost|gained|received|kept|sold)|it (?:gave|cost|consumed|replaced|destroyed|dropped|removed)|my (?:damage|armour|life) (?:rose|fell|went))\b/i;
       const text =
         next.length < 150 &&
-        /^(?:it|this|that|the skill)\b/i.test(next) &&
-        outcome.test(next) &&
-        !next.includes("?")
+        !/[?]|\b(?:maybe|might|probably|perhaps|could|would|if)\b/i.test(next) &&
+        ((/^(?:it|this|that|the skill)\b/i.test(next) && outcome.test(next)) ||
+          (/\bI (?:used|tried|crafted|changed|swapped|equipped|spent|chose|upgraded)\b/i.test(line) && result.test(next)))
           ? line + " " + next
           : line;
       if (text.length < 40) continue;
@@ -307,7 +314,7 @@ export function threadObservation(name: string, html: string, terms: string[]) {
           text,
         );
       const rank =
-        hits + Number(tested) + Number(tested && outcome.test(text)) * 4;
+        hits + Number(tested) + Number(tested && outcome.test(text)) * 4 + Number(text !== line && result.test(next)) * 3;
       if (rank > score) {
         best = text;
         score = rank;

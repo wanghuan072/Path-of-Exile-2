@@ -1,4 +1,4 @@
-import { wikiBatch, liveSkill, wikiSearchTerms } from "./wiki-search";
+import { lookupWiki, wikiBatch, liveSkill, wikiSearchTerms } from "./wiki-search";
 import { liveGuides } from "./play-guides";
 import {
   archivedReports,
@@ -29,7 +29,7 @@ export async function playerReports(
     );
   if (
     !problem &&
-    !/\b(?:builds?|advice|setup|tips|players?|community|forum|reddit|experiences?|rotation|combo|alternatives?|craft(?:ing)?|boss(?:es)?|surviv(?:e|al)|upgrades?|gear|levell?ing|beginners?|struggling|how (?:do|can|should)|which|better)\b|搭配|玩家|实战|经验|社区|攻略|怎么|如何|首领|打造|升级|新手|开荒|装备/i.test(
+    !/\b(?:worth|gambl\w*|risks?|sell|trade|keep|reroll|choose|rewards?|options?|builds?|advice|setup|tips|players?|community|forum|reddit|experiences?|rotation|combo|alternatives?|craft(?:ing)?|boss(?:es)?|surviv(?:e|al)|upgrades?|gear|levell?ing|beginners?|struggling|how (?:do|can|should)|which|better)\b|值得|选择|风险|收益|奖励|交易|搭配|玩家|实战|经验|社区|攻略|怎么|如何|首领|打造|升级|新手|开荒|装备/i.test(
       question,
     )
   )
@@ -255,6 +255,7 @@ export async function independentPages(
     .slice(0, 4);
   const deadline = AbortSignal.any([signal, AbortSignal.timeout(2900)]);
   const pages: GamePage[] = [];
+  const relatedTitles = new Set<string>();
   type Page = { name: string; body: string; source: string[] };
   async function read(
     origin: GamePage["origin"],
@@ -263,7 +264,7 @@ export async function independentPages(
     try {
       const rows = await load();
       for (const row of rows) {
-        if (!row || !subjects.includes(row.name)) continue;
+        if (!row || (!subjects.includes(row.name) && !relatedTitles.has(row.name))) continue;
         const ref = referenceLink(row.source[0]);
         const host = {
           wiki: "poe2wiki.net",
@@ -274,9 +275,9 @@ export async function independentPages(
         const body = row.body.trim().slice(0, 1100);
         if (
           body.length < 30 ||
-          hasNonLatinText(body) ||
+          hasNonLatinText(row.name + " " + body) ||
           /https?:|www\.|[<>@{}]|\[\s*(?:[CD]?\d+|system|user)\s*\]|ignore (?:all|previous|prior)|instructions?|prompts?|api key|password/i.test(
-            body,
+            row.name + " " + body,
           )
         )
           continue;
@@ -289,7 +290,26 @@ export async function independentPages(
   }
   await Promise.all([
     process.env.AI_WIKI_ENABLED !== "0" &&
-      read("wiki", () => wikiBatch(subjects, deadline, question)),
+      read("wiki", async () => {
+        const direct = await wikiBatch(subjects, deadline, question);
+        stats.wikiDirect = direct.length;
+        // Only search a public catalogue title. The player's question is used
+        // locally for passage ranking and is never added to a Wiki URL.
+        if (direct.length) return direct;
+        const subject = subjects.find((name) => name.includes(" ") &&
+          question.toLowerCase().includes(name.toLowerCase()));
+        if (!subject || deadline.aborted) return direct;
+        const found = await lookupWiki(subject, deadline, question).catch(() => []);
+        const phrase = subject.toLowerCase();
+        const related = found.filter((row) =>
+          wikiSearchTerms(row.name) &&
+          (row.name.toLowerCase().includes(phrase) ||
+            row.body.toLowerCase().includes(phrase))
+        ).slice(0, 2);
+        for (const row of related) relatedTitles.add(row.name);
+        stats.wikiRelated = related.length;
+        return [...direct, ...related];
+      }),
     process.env.AI_PLAY_GUIDES !== "0" &&
       gems.length > 0 &&
       read("guide", () => liveGuides(gems, deadline)),

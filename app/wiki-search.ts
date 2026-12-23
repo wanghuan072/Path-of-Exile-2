@@ -49,6 +49,10 @@ const generalWords = new Set(
 );
 const topicalWords: [RegExp, string][] = [
   [
+    /\b(?:worth|gambl\w*|risk|choose|sell|keep|upgrade|instead|reroll|craft\w*)\b|值得|收益|风险|选择|打造/i,
+    "acquisition alternative instead reward requirements cost consume destroy chance outcomes restrictions trade",
+  ],
+  [
     /掉落|奖励|怎么获得|获取|刷哪里|\bdrops?\b|\b(?:obtain|acquire|get|rewards?)\b/i,
     "acquisition drop drops reward location",
   ],
@@ -104,19 +108,31 @@ export function selectWikiPassages(body: string, focus: string) {
       score: hits(entry.title) * 4 + hits(entry.text),
     }))
     .sort((a, b) => b.score - a.score || a.index - b.index);
-  return passages
+  // Put a passage from each useful section inside the model's excerpt budget.
+  const ranked = passages
     .slice(0, 3)
     .map(({ entry }) => {
       const paragraphs = entry.text
         .trim()
         .split(/\n{2,}/)
         .sort((left, right) => hits(right) - hits(left));
-      return (
-        entry.title + "\n" + paragraphs.slice(0, 3).join("\n").slice(0, 850)
-      );
-    })
-    .join("\n\n")
-    .slice(0, 2700);
+      const text = paragraphs.slice(0, 3).join("\n").slice(0, 850);
+      return { title: entry.title, text };
+    });
+  if (ranked.length < 2) return ranked.map(p => p.title + "\n" + p.text).join("");
+  const budget = Math.floor(1050 / ranked.length);
+  return ranked.map(({title, text}) => {
+    const sentences = text.split(/(?<=[.!?])\s+/);
+    const chosen: number[] = [];
+    let space = budget - title.length - 1;
+    for (const {i, score} of sentences.map((line,i) => ({i, score:hits(line)})).sort((a,b) => b.score - a.score)) {
+      if (!score && chosen.length) continue;
+      if (sentences[i].length > space) continue;
+      chosen.push(i);
+      space -= sentences[i].length + 1;
+    }
+    return title + "\n" + (chosen.length ? chosen.sort((a,b)=>a-b).map(i=>sentences[i]).join(" ") : text.slice(0,space));
+  }).join("\n\n");
 }
 
 export function wikiSearchTerms(query: string) {
@@ -286,7 +302,8 @@ export async function wikiBatch(
     {
       titles: titles.join("|"),
       prop: "info|extracts",
-      exchars: "3000",
+      exsectionformat: "wiki",
+      exchars: "6000",
       explaintext: "1",
       exlimit: String(titles.length),
     },
@@ -319,7 +336,7 @@ export async function wikiBatch(
       {
         name: page.title,
         body: (focus && page.extract.includes("==")
-          ? selectWikiPassages(page.extract.slice(0, 3000), focus)
+          ? selectWikiPassages(page.extract.slice(0, 6000), focus)
           : page.extract.trim()
         ).slice(0, 1200),
         source: [wiki + "/w/index.php?" + revision],

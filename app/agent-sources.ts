@@ -153,6 +153,22 @@ function articleKey(href: string) {
   return url.href;
 }
 
+// Split dense prose only after citation numbering. Preserve Markdown lists,
+// headings, decimals and the connection between each sentence and its links.
+function readableParagraphs(answer: string) {
+  return answer.split("\n").map(line => {
+    if (line.length < 360 || /^\s*(?:[-*•#>|`]|\d+[.)]\s)/.test(line)) return line;
+    const blocks: string[] = [];
+    for (const sentence of line.split(/(?<=[.!?])\s+(?=[A-Z])/)) {
+      const last = blocks.at(-1);
+      if (last && (last.length < 175 || last.length + sentence.length < 320))
+        blocks[blocks.length - 1] += " " + sentence;
+      else blocks.push(sentence);
+    }
+    return blocks.join("\n\n");
+  }).join("\n");
+}
+
 export function linkAnswer(
   text: string,
   rows: unknown[],
@@ -425,8 +441,17 @@ export function linkAnswer(
         /\b(cold|fire|lightning|physical|chaos|elemental) damage\b/gi,
       ),
     ].map((m) => m[1].toLowerCase());
+    // A rule describing an effect cannot by itself justify an economic
+    // recommendation, an alternative reward or a destructive outcome.
+    const conditions = [
+      /\b(?:sell(?:ing)?|resale|profitable|profit|market value|opportunity (?:value|cost)|prices?|cheaper|worth more|trade value)\b/i,
+      /\b(?:destroy(?:s|ed)?|consum(?:e|es|ed)|irreversible|permanently lost)\b/i,
+      /\b(?:instead of|alternative reward|can choose|can take|choose between)\b/i,
+    ];
+    const required = conditions.filter(pattern => pattern.test(claim));
     const matched = candidate.excerpts.some((excerpt) =>
       excerpt.split(/(?<=[.!?])\s+|\n/).some((snippet) => {
+        if (required.some(pattern => !pattern.test(snippet))) return false;
         const evidence = (source.title + " " + snippet).toLowerCase();
         if (
           topic &&
@@ -478,7 +503,7 @@ export function linkAnswer(
     return marker;
   });
   const view = citationView(reviewed, ordered);
-  const answer = view.body.trim();
+  const answer = readableParagraphs(view.body.trim());
   if (!answer) throw Error("Empty answer after removing unsupported links.");
   const sources = view.entries.map((e) => e.source);
   for (const [i, source] of sources.slice(0, view.cited).entries())

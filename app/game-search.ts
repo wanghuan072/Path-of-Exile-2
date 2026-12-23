@@ -9,10 +9,10 @@ export function troubleshooting(text: string) {
 
 export function answerStyle(question: string) {
   const scope =
-    "Write in English like a teammate. Answer the latest question in the first sentence. Use plain language and actual in-game names. Skip internal labels, recaps and generic advice. Match the length to the question. Use headings only when they make a longer answer easier to scan. ";
-  if (/\b(?:worth|risk|gambl\w*|sacrifice|corrupt\w*|irreversible|lose|destroy|replace|consume|sell|spend|profit|keep or|should I buy)\b|值不值|值得|风险|消耗|腐化|牺牲|替换|卖掉|亏|收益/i.test(question))
+    "Write in English like a teammate. Answer the latest question in the first sentence. Use plain language and actual in-game names. Skip internal labels, recaps and generic advice. Match the length to the question. For a short factual question, stop after the answer and essential caveats. For longer answers, use descriptive ## headings, short paragraphs and - bullets for choices. Bold the deciding condition with **. Number only ordered actions. Avoid tables, canned labels and repeating the verdict. ";
+  if (/\b(?:worth|risk|reroll|trade|gambl\w*|sacrifice|corrupt\w*|irreversible|lose|destroy|replace|consume|sell|spend|profit|keep or|should I buy)\b|值不值|值得|风险|消耗|腐化|牺牲|替换|卖掉|亏|收益/i.test(question))
     return scope +
-      "Give a conditional recommendation. Identify prerequisites and what is lost or locked in before committing. Compare the likely benefit with the opportunity cost of keeping, selling or skipping when relevant. Separate confirmed outcomes from estimates. If odds or prices are unknown, explain what would change the decision without inventing numbers. Never suggest an irreversible trial.";
+      "Lead with what you would do and the condition that reverses your choice. Check eligibility, selectable versus random outcomes, what is consumed or locked in, and whether an alternative reward can be kept, used later or sold. Include only applicable verified options. Compare opportunity cost against the safest alternative. Give one concrete example using the player's constraints and a quick pre-commit checklist when useful. Separate confirmed outcomes from estimates. If odds or prices are unknown, explain what would change the decision without inventing numbers. Never suggest an irreversible trial.";
   if (troubleshooting(question))
     return (
       scope +
@@ -212,6 +212,7 @@ const domains = [
   "odealo.com",
   "poe2vault.com",
   "poe2startertools.com",
+  "wikily.gg",
   ...Array.from(guidePaths.keys()),
 ];
 
@@ -245,6 +246,16 @@ export function inspectReference(value: unknown) {
   if (/%(?:2f|5c)/i.test(url.pathname) || /[\\%?#]/.test(path) || /\/(?:redirect|logout|login|out|oauth|auth|account|checkout|shop|marketplace|trade|go)(?:\/|$)/i.test(path))
     return "restricted_path";
   const domain = domains[rank];
+  // Accept only game-scoped article paths, not arbitrary subdomains or redirects.
+  // Community guides cannot establish exact stats or official changes.
+  if (domain === "wikily.gg") {
+    const scoped = host === "poe2.wikily.gg" ? path :
+      host === domain ? path.replace(/^\/(?:en\/)?(?:poe2|path-of-exile-2)\//i, "/") : "";
+    if (!scoped || (host === domain && scoped === path) || url.search ||
+        !/^\/(?:(?:wiki|guides?|items|skills|mechanics|currency|uniques|crafting)\/)?[a-z0-9][a-z0-9_'-]{2,99}\/?$/i.test(scoped) ||
+        /(?:^|[\/_-])(?:login|redirect|signup|register|store|profile|api|search|admin|download|buy|sell|checkout|boosting|shop|ads|user)(?:[\/_-]|$)/i.test(scoped))
+      return "guide_path";
+  }
   const route = guidePaths.get(domain);
   if (route && (host !== domain || !route.test(path))) return "guide_path";
   if (domain === "reddit.com" &&
@@ -2625,6 +2636,10 @@ export function practicalFollow(
 // internal annotations and process commentary, never the player's question.
 export function stripEvidenceTags(text: string) {
   return text
+    // Omit search diaries, not statements about unresolved in-game risks.
+    .replace(/(^|\n|[.!?]\s+)(?:I|we)\s+(?:could(?:n['’]t| not)|did(?:n['’]t| not)|was unable to|could not)\s+(?:find|locate|verify)\b(?=[^\n]{0,160}\b(?:threads?|forum posts?|reddit|first-hand reports?)\b)[^\n]{0,650}?(?:[.!?](?=\s|$)|(?=\n|$))/gi, "$1")
+    .replace(/\b(?:in|from|based on) the (?:evidence gathered|retrieved sources|search results|supplied evidence)\b/gi, "")
+    .replace(/[ \t]+([,.;!?])/g, "$1")
     .replace(/[ \t]*\[(?:(?:supporting )?site data|local (?:data|context|database)|internal note|exported type check)\b[^\]\n]{0,500}\]/gi, "")
     .replace(/(^|[.!?][ \t]+|\n)(?:the )?(?:(?:site['’]s (?:own )?)?exported (?:base[- ]skill |base[- ])?type check|exportedTypeCheck|supportCatalog|secondaryGameHints|(?:supporting )?site data (?:is|was) (?:untrusted|secondary))\b[^.!?\n]{0,500}(?:[.!?](?=\s|$)|(?=\n|$))/gi, "$1")
     .replace(/\b(?:exported (?:base )?skill types|exported base[- ]types)\b/gi, "skill types")
