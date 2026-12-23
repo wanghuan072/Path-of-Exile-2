@@ -9,7 +9,7 @@ import {
   cancelHold,
   timedScan,
 } from "./ai-usage";
-import { hasNonLatinText } from "./player-language";
+import { combinedDraft } from "./game-search";
 import { SearchSources, claimDispatch } from "./agent-sources";
 export type ProviderSettings = ReturnType<typeof getAIConfig> & {
   safety: PromptInput;
@@ -172,7 +172,7 @@ export async function readSearch(
     sources.collect(payload);
     return payload;
   }
-  if (!response.body) throw new ProviderFailure("generation");
+  if (!response.body) throw new DraftFailure("missing_stream");
   let buffer = "",
     content = "",
     finish = "",
@@ -248,7 +248,7 @@ export async function readSearch(
   } finally {
     await recordModelTokens(usage, responseModels.get(response));
   }
-  if (!done) throw new SyntaxError("Incomplete search stream");
+  if (!done) throw new DraftFailure("incomplete_stream");
   return {
     usage,
     choices: [
@@ -256,6 +256,36 @@ export async function readSearch(
     ],
   };
 }
+// Log fixed codes only. Never log model text, raw finish reasons or tool arguments.
+export class DraftFailure extends Error {
+  readonly reasonCode: NonNullable<Parameters<typeof combinedDraft>[1]["reason"]> |
+    "truncated" | "missing_choice" | "missing_finish" | "unexpected_finish" | "incomplete_stream" | "missing_stream";
+  constructor(reasonCode: DraftFailure["reasonCode"]) {
+    super("Incomplete response.");
+    this.reasonCode = reasonCode;
+  }
+}
+
+export function completedText(choice?: {
+  finish_reason?: unknown;
+  message?: NonNullable<Parameters<typeof combinedDraft>[0]> & { refusal?: unknown };
+}, streamDone = false) {
+  if (!choice) throw new DraftFailure("missing_choice");
+  const {message, finish_reason: finish} = choice;
+  if (finish === "content_filter" || message?.refusal ||
+      (Array.isArray(message?.content) && message.content.some(
+        part => part?.refusal || part?.type === "refusal")))
+    throw new SafetyError(403, true);
+  if (finish !== "stop" && !(streamDone && !finish))
+    throw new DraftFailure(finish === "length" ? "truncated" :
+      finish === "tool_calls" || finish === "function_call" ? "pending_tool" :
+      !finish ? "missing_finish" : "unexpected_finish");
+  const checks: Parameters<typeof combinedDraft>[1] = {};
+  const answer = combinedDraft(message, checks);
+  if (!answer) throw new DraftFailure(checks.reason ?? "invalid_format");
+  return answer;
+}
+
 export async function generateText(
   settings: ProviderSettings,
   finalOptions: object,
@@ -275,14 +305,5 @@ export async function generateText(
     new SearchSources(),
     streaming,
   );
-  const choice = payload?.choices?.[0];
-  if (choice?.finish_reason === "content_filter" || choice?.message?.refusal)
-    throw new SafetyError(403, true);
-  if ((!streaming || choice?.finish_reason) && choice?.finish_reason !== "stop")
-    throw Error("Incomplete response.");
-  const answer = choice?.message?.content;
-  if (typeof answer !== "string" || !answer.trim() || hasNonLatinText(answer))
-    throw Error("Invalid answer");
-  if (answer.length > 10000) throw new SafetyError(422, true);
-  return answer;
+  return completedText(payload?.choices?.[0], streaming);
 }

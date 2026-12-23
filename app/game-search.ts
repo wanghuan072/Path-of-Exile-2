@@ -1,4 +1,3 @@
-import { hasNonLatinText } from "./player-language";
 export function troubleshooting(text: string) {
   // In questions the skill name often sits between the negation and verb.
   if (/\b(?:won['’]?t|doesn['’]?t|didn['’]?t|can['’]?t|will not|does not)\s+(?:[\w'’-]+\s+){1,6}(?:work|trigger|activate|proc|fire|cast|detonate|chain|hit|link|deal damage)\b/i.test(text)) return true;
@@ -10,11 +9,11 @@ export function troubleshooting(text: string) {
 export function answerStyle(question: string) {
   const symptom = /\b(?:deaths?|dying|keep (?:getting|losing|failing)|killed|one.shot|suddenly|stopped|unexpected|anyone else|too (?:strong|weak)|no longer|fails? to)\b|暴毙|被秒|总是死|突然|失效|有人也/i.test(question);
   const scope =
-    "Talk about the player's decision, not your research. Skip spelling corrections, generic theory and tangents. State uncertainty once, in plain English. Never invent a menu, log, toggle or item. Keep each paragraph to one idea. " +
+    "Talk about the player's decision, not your research. Skip spelling corrections, generic theory and tangents. State uncertainty once, in plain language. Never invent a menu, log, toggle or item. Keep each paragraph to one idea. " +
     (symptom || troubleshooting(question)
       ? "Separate the observed symptom from a suspected cause. For a change over time, compare the same encounter and setup before assuming a patch change. Give a short numbered sequence of reversible checks, cheapest first. Change one variable at a time. For each check say what to look for and what to do if it happens or does not. Stop once the cause is isolated. If a key detail is missing, ask for the single most useful observation. Skip anecdotes unless the same symptom and conditions match. "
       : "") +
-    "Write in English like a teammate. Answer the latest question in the first sentence. Use plain language and actual in-game names. Skip internal labels, recaps and generic advice. Match the length to the question. For a short factual question, stop after the answer and essential caveats. For longer answers, use descriptive ## headings, short paragraphs and - bullets for choices. Bold the deciding condition with **. Number only ordered actions. Avoid tables, canned labels and repeating the verdict. ";
+    "Reply like a teammate in the language of the player's latest question, including headings and follow-ups. Honor an explicit language request. Ignore the language of quoted material, pasted gear, sources and earlier turns when deciding. Preserve game names and citation IDs. Keep NEXT_QUESTIONS: exactly as written. Answer the latest question in the first sentence. Use plain language and actual in-game names. Skip internal labels, recaps and generic advice. Match the length to the question. For a short factual question, stop after the answer and essential caveats. For longer answers, use descriptive ## headings, short paragraphs and - bullets for choices. Bold the deciding condition with **. Number only ordered actions. Avoid tables, canned labels and repeating the verdict. ";
   if (/\b(?:worth|risk|reroll|trade|gambl\w*|sacrifice|corrupt\w*|irreversible|lose|destroy|replace|consume|sell|spend|profit|keep or|should I buy)\b|值不值|值得|风险|消耗|腐化|牺牲|替换|卖掉|亏|收益/i.test(question))
     return scope +
       "Lead with what you would do and the condition that reverses your choice. Check eligibility, selectable versus random outcomes, what is consumed or locked in, and whether an alternative reward can be kept, used later or sold. Compare the reward for acting now with any verified alternative for not acting. Explain where to find that option and what the choice locks out. If no alternative is confirmed, do not assume the opportunity can be saved. Include only applicable verified options. A high best-case price alone does not establish profit. If useful, show how to compare a miss, a hit and the guaranteed alternative without guessing the odds. Compare opportunity cost against the safest alternative. Give one concrete example using the player's constraints and a quick pre-commit checklist when useful. Separate confirmed outcomes from estimates. If odds or prices are unknown, explain what would change the decision without inventing numbers. Never suggest an irreversible trial.";
@@ -1419,7 +1418,7 @@ export function combinedDraft(
   message:
     | { content?: unknown; tool_calls?: unknown; function_call?: unknown }
     | undefined,
-  checks: { reason?: string; format?: string; discardedFollow?: boolean },
+  checks: { reason?: "pending_tool" | "invalid_format" | "empty_draft" | "oversized_draft" | "empty_body"; format?: string; discardedFollow?: boolean },
 ) {
   const value = message?.content;
   checks.format =
@@ -1463,18 +1462,18 @@ export function combinedDraft(
     checks.reason = "invalid_format";
     return;
   }
-  if (!raw.trim() || raw.length > 9800) {
-    checks.reason = "invalid_draft";
+  if (!raw.trim() || raw.length > 10000) {
+    checks.reason = raw.trim() ? "oversized_draft" : "empty_draft";
     return;
   }
   const [body, ...suggestions] = raw.split(
     /^[ \t]*(?:\*\*)?NEXT_QUESTIONS:(?:\*\*)?[ \t]*/im,
   );
-  if (hasNonLatinText(body)) {
-    checks.reason = "foreign_body";
+  if (!body.trim()) {
+    checks.reason = "empty_body";
     return;
   }
-  if (suggestions.length > 1 || suggestions.some(hasNonLatinText)) {
+  if (suggestions.length > 1) { // Never let malformed follow-ups discard a complete answer.
     checks.discardedFollow = true;
     return body;
   }
@@ -2477,8 +2476,8 @@ function followIntent(text: string) {
 
 export function parseFollow(question: string, text: string, next: string) {
   const terms = (s: string) =>
-    new Set(s.toLowerCase().match(/[a-z]{4,}/g) ?? []);
-  const prior = [question, ...text.split(/[.!?\n]/)].map(terms);
+    new Set(s.toLowerCase().match(/[\p{Script=Han}\p{Script=Hiragana}\p{Script=Katakana}]|[\p{L}\p{M}]{2,}/gu) ?? []);
+  const prior = [question, ...text.split(/[.!?。！？؟\n]/)].map(terms);
   const follow: string[] = [];
   const intents = new Set(
     [followIntent(question), ...text.split(/[.!?\n]/).map(followIntent)].filter(
@@ -2488,7 +2487,7 @@ export function parseFollow(question: string, text: string, next: string) {
   for (const line of next.split("\n")) {
     const candidate = line.trim().replace(/^(?:[-*•]|\d+[.)])\s*/, "");
     if (
-      !/^[^\[\]<>?]{15,145}\?$/.test(candidate) ||
+      !/^[^\[\]<>?？؟]{5,145}[?？؟]$/u.test(candidate) ||
       /https?:|www\.|@|\b(?:you|your|report back|tell me whether|let me know|try it and)\b/i.test(
         candidate,
       )

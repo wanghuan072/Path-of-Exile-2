@@ -187,8 +187,7 @@ async function handlePost(req: Request, k: string, trace?: string) {
     if (k === "compare") return compare(input);
     if (k === "chat")
       return await withAgentAccess(req, k, (release) =>
-        chat(input, req, release, trace),
-      );
+        chat(input, req, release, trace), trace);
     if (k === "related")
       return await withAgentAccess(req, k, () => relatedQuestions(input, req));
     return reply({}, 404);

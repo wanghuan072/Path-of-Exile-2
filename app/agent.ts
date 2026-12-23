@@ -5,6 +5,7 @@ import {
   modelJSON,
   BudgetBlocked,
   ProviderFailure,
+  DraftFailure,
 } from "./agent-provider";
 import { db, type Entry } from "./db";
 import { libraryContext } from "./library-data";
@@ -760,7 +761,9 @@ export function chat(
         try {
           send("status", "Checking local evidence…");
           if (rows) send("comparison", rows);
+          if (quality) quality.stage = "input";
           await approve(settings.safety, signal);
+          if (quality) quality.stage = "context";
           const gates = new Map<string, string>();
           if (!rows) {
             const path = q.content.match(/\b\d+\s*>\s*\d+\b/);
@@ -881,13 +884,16 @@ export function chat(
               : [...exact, ...possibleSkills, ...context].map((e) => e.name),
             requestedVersion ? [] : [...exact,...context].filter(e=>e.kind==="skill-gems"||e.kind==="support-gems").map(e=>e.name).concat(possibleSkills.map(e=>e.name)),
           );
+          if (quality) quality.stage = "output";
           send("status", "Checking response…");
           const { answer, research } = result;
-          const suggestions = result.follow.filter(
-            (text) => !hasNonLatinText(text),
-          );
+          // Only supplement with the English catalogue for English turns.
+          const englishTurn = !hasNonLatinText(q.content + answer) &&
+            /\b(?:what|which|how|why|where|when|can|should|do|does|is|are|the|your|you|this|that|with|for|my|please|explain|compare|show|try|use)\b/i.test(q.content + " " + answer);
+          const suggestions = result.follow.filter(text =>
+            !englishTurn || !hasNonLatinText(text));
           const inlineFollow =
-            suggestions.length >= 2
+            suggestions.length >= 2 || !englishTurn
               ? suggestions
               : [
                   ...new Set([
@@ -927,6 +933,7 @@ export function chat(
               ),
             );
           }
+          if (quality) quality.stage = "delivery";
           for (const s of sources()) send("source", s);
           const turnStats = {
             searchState: result.searchState ?? "not_requested",
@@ -993,12 +1000,27 @@ export function chat(
               console.error("Could not restore a failed chat allowance.");
             }
           }
-          if (quality)
+          if (quality) {
+            const reason = req.signal.aborted ? "client_closed" :
+              signal.aborted ? "timeout" :
+              err instanceof BudgetBlocked ? "budget" :
+              err instanceof SafetyError ? (quality.scanFailed ? "safety_scan" : "provider_refusal") :
+              err instanceof DraftFailure ? err.reasonCode :
+              err instanceof ProviderFailure ? err.issue :
+              err instanceof SyntaxError ? "invalid_response" :
+              quality.stage === "references" ? "answer_or_citation_check" :
+              quality.stage === "model" && err instanceof TypeError ? "network" : "internal";
+            quality.fallback = reason;
+            quality.attemptedCombine ??= false;
             console.info(
               "game_answer_incomplete",
               JSON.stringify({
                 trace,
-                modelCalls: quality.calls,
+                stage: err instanceof DraftFailure ? "draft" : quality.stage,
+                reason,
+                searchRoute: route,
+                status: err instanceof ProviderFailure || err instanceof SafetyError ? err.status : undefined,
+                modelCalls: quality.calls ?? 0,
                 elapsedMs: Date.now() - startedAt,
                 scanMs: quality.scanMs,
                 scanFailed: quality.scanFailed,
@@ -1006,6 +1028,7 @@ export function chat(
                 allowanceRestored: restored,
               }),
             );
+          }
           if (!req.signal.aborted) {
             if (err instanceof BudgetBlocked) {
               send(
@@ -1121,8 +1144,9 @@ export function chat(
                   data:
                     (signal.aborted
                       ? "Request timed out."
-                      : err instanceof Error &&
-                          err.message.startsWith("Provider")
+                      : err instanceof DraftFailure && err.reasonCode === "truncated"
+                        ? "The answer was cut off. Try a narrower question."
+                      : err instanceof ProviderFailure
                         ? err.message
                         : "Generation failed. Please retry.") + refund,
                 }) + "\n",

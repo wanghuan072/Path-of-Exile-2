@@ -230,8 +230,7 @@ function RelatedQuestions({
   const questions = saved?.filter(
     (text) =>
       text !== "What should I check next?" &&
-      text !== "Check my other gear" &&
-      !hasNonLatinText(text),
+      text !== "Check my other gear" && Boolean(text.trim()),
   );
   const loaded = saved?.length === 0 || Boolean(questions?.length);
   const label = "Related questions";
@@ -267,7 +266,7 @@ function RelatedQuestions({
           !Array.isArray(result.questions) ||
           !result.questions.every(
             (item: unknown) =>
-              typeof item === "string" && !hasNonLatinText(item),
+              typeof item === "string" && Boolean(item.trim()),
           )
         )
           throw Error("Invalid related questions.");
@@ -988,8 +987,7 @@ function ChatWorkspace({
       previous?.role === "assistant" &&
       (previous.failure ||
         previous.degraded ||
-        !previous.content.trim() ||
-        hasNonLatinText(previous.content)) &&
+        !previous.content.trim()) &&
       question?.role === "user" &&
       question.content === text;
     const next: Msg[] = [
@@ -1368,8 +1366,6 @@ function ChatWorkspace({
           )}
           {(preview ? example : messages).map((m, i) => {
             const writing=activeReveal===m;
-            const needsEnglish =
-              m.role === "assistant" && hasNonLatinText(m.content);
             return m.role === "user" ? (
               <p key={i} className={s.bubble}>
                 {m.content}
@@ -1383,16 +1379,9 @@ function ChatWorkspace({
                   )}
                   {process.env.NODE_ENV==="development" && m.attempt && (m.pending || m.failure || m.degraded) &&
                     <small>Request {m.attempt}</small>}
-                  {needsEnglish ? (
-                    <p>
-                      This earlier reply was saved in another language. Retry
-                      the latest question for an English answer.
-                    </p>
-                  ) : (
-                    m.content && <ReplyText text={stripEvidenceTags(writing?m.content.slice(0,reveal?.end):m.content)} expected={m.research?.totalCited} sources={m.research?.sources} writing={writing} />
-                  )}
+                  {m.content && <ReplyText text={stripEvidenceTags(writing?m.content.slice(0,reveal?.end):m.content)} expected={m.research?.totalCited} sources={m.research?.sources} writing={writing} />}
                   {writing && <button className={s.showReply} onClick={()=>setReveal(undefined)}>Show full answer</button>}
-                  {!writing && m.content && !m.degraded && !needsEnglish && m.research && (
+                  {!writing && m.content && !m.degraded && m.research && (
                     <small>
                       {m.research.outcome === "combined" ? (m.research.included>0 ? `${m.research.included} ${m.research.included === 1 ? "source" : "sources"} available` :
                          m.research.returned ? "No eligible source links" : m.research.providerSearches ? "Web search returned no links" : "Web search not confirmed") :
@@ -1455,7 +1444,6 @@ function ChatWorkspace({
                     i === messages.length - 1 &&
                     (m.failure ||
                       m.degraded ||
-                      needsEnglish ||
                       !m.content.trim()) &&
                     messages[i - 1]?.role === "user" && (
                       <button
@@ -1467,7 +1455,7 @@ function ChatWorkspace({
                       </button>
                     )}
                   {m.rows && <Table rows={m.rows} preview={preview} />}
-                  {!writing && !preview && m.content && !needsEnglish && (
+                  {!writing && !preview && m.content && (
                     <>
                       {!busy && !file && !m.degraded && m.research && i === messages.length - 1 &&
                         messages[i - 1]?.role === "user" && !messages[i - 1].items && (
@@ -1512,7 +1500,6 @@ function ChatWorkspace({
                     !busy &&
                     !m.failure &&
                     !m.degraded &&
-                    !needsEnglish &&
                     m.content.trim() &&
                     i === messages.length - 1 &&
                     messages[i - 1]?.role === "user" && (

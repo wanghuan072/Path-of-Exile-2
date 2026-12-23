@@ -63,7 +63,8 @@ await recordChatOutcome("hy4", "rate", now + 400000);
 await recordChatOutcome("hy4", "generation", now + 401000);
 assert(await sale());
 await recordChatOutcome("hy4", "timeout", now + 402000);
-assert.equal(await sale(), false);
+assert(await sale());
+assert.equal((await chatHealth("hy4")).failures,3);
 await recordChatOutcome("hy4", undefined, now + 404000);
 assert(await sale());
 assert.equal(
@@ -311,6 +312,18 @@ await withUsageAccount("offline","chat",async()=>{
   await recordModelTokens({prompt_tokens:23,completion_tokens:7,total_tokens:30},"hy4");
 });
 assert.equal((await tokenBudget()).today,baseline.today+115);
+for (const issue of ["generation","generation","generation","generation","rate","timeout"]) {
+  await recordChatOutcome("hy4",issue);
+  assert.equal(await coolingDown("hy4"),false);
+}
+for (const issue of ["quota","package","auth","arrears","billing"]) {
+  await recordChatOutcome("hy4",issue);
+  assert.equal(await coolingDown("hy4"),true);
+  await recordChatOutcome("hy4","generation");
+  assert.equal((await chatHealth("hy4")).reason,issue);
+  assert.equal(await coolingDown("hy4"),true);
+  await recordChatOutcome("hy4",undefined,Date.now()+1,Date.now()+1);
+}
 await recordChatOutcome("hy4","quota",Date.now());
 assert.equal(await coolingDown("hy4"),true);
 assert.equal(await sale(),false);

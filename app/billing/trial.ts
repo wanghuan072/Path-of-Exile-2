@@ -8,6 +8,7 @@ export async function withAgentAccess(
   req: Request,
   kind: TrialKind,
   run: (release?: () => Promise<void>) => Response | Promise<Response>,
+  trace?: string,
 ) {
   if (!authAvailability().credentials)
     return Response.json(
@@ -22,9 +23,16 @@ export async function withAgentAccess(
     );
   const config=getAIConfig(process.env,req.headers);
   const model=kind==="vision"?config.visionModel:config.chatModel;
-  if(kind!=="related" && model && (await coolingDown(model) || (await tokenBudget()).blocked))
-    return Response.json({error:"The assistant is temporarily offline. Please try again later."},
-      {status:503,headers:{"Cache-Control":"private, no-store"}});
+  if (kind !== "related" && model) {
+    const paused = await coolingDown(model);
+    if (paused || (await tokenBudget()).blocked) {
+      console.warn("ai_access_paused", JSON.stringify({
+        trace, kind, reason: paused ? "provider_cooldown" : "budget", modelCalls: 0,
+      }));
+      return Response.json({error:"The assistant is temporarily offline. Please try again later."},
+        {status:503,headers:{"Cache-Control":"private, no-store"}});
+    }
+  }
   const execute = (release?: () => Promise<void>) =>
     withUsageAccount(user.id, kind, () => run(release));
   if ((await hasReviewAccess(user)) || (await subscriptionFor(user.id))) return execute();

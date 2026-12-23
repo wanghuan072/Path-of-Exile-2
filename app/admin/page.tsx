@@ -86,7 +86,7 @@ function QualityPanel({data}:{data:Awaited<ReturnType<typeof qualityStats>>}){
           commercial:"交易广告",unsafe_url:"不安全链接",insecure_http:"非加密链接",invalid_url:"无效链接",missing_url:"缺少链接",
           no_usable_sources:"无可用资料",incomplete:"回答未完成",invalid_draft:"初稿不完整",
           missing_diagnostic:"缺少排查步骤",unknown_or_ambiguous_index:"引用编号异常",unsupported_citation:"引文关联不足",
-          missing_evidence:"正文缺少依据",invalid_marker:"引用格式异常",pending_tool:"工具调用未完成",invalid_format:"正文格式异常",foreign_body:"正文含非英文内容",timeout:"超时",internal:"检索流程异常",network:"网络异常",answer_or_citation_check:"回答校验失败"} as Record<string,string>)[key]||"其他异常")+" × "+n
+          missing_evidence:"正文缺少依据",invalid_marker:"引用格式异常",pending_tool:"工具调用未完成",invalid_format:"正文格式异常",foreign_body:"旧版语言限制",empty_body:"缺少回答正文",empty_draft:"模型返回空文本",oversized_draft:"回答过长",truncated:"生成达到长度上限",missing_finish:"缺少结束状态",unexpected_finish:"异常结束状态",missing_choice:"未返回候选回答",missing_stream:"缺少响应流",incomplete_stream:"响应流中断",invalid_response:"响应解析失败",safety_scan:"安全审核未通过或异常",provider_refusal:"模型拒答",client_closed:"客户端断开",budget:"用量保护",generation:"模型生成异常",quota:"额度不足",rate:"请求限流",auth:"鉴权失败",package:"套餐异常",billing:"计费异常",arrears:"欠费",timeout:"超时",internal:"检索流程异常",network:"网络异常",answer_or_citation_check:"回答校验失败"} as Record<string,string>)[key]||"其他异常")+" × "+n
       ).join("　")}</p>)}
     {!!data.sites.length && <>
       <h3>常用来源</h3>

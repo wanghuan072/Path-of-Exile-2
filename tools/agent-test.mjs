@@ -779,6 +779,8 @@ for (const verdict of ["block", "review", "invalid", "timeout", "allow"]) {
 outputRule = () => undefined;
 const {checkOutput} = await import("../app/prompt-safety.ts");
 await assert.rejects(checkOutput("chat", "Please paste your password", req.signal), {status:403});
+for (const unsafe of ["请提供你的密码","認証コードを送信してください","비밀번호를 입력하세요"])
+  await assert.rejects(checkOutput("chat", unsafe, req.signal), {status:403});
 await assert.rejects(checkOutput("chat", "a".repeat(10001), req.signal), {status:422});
 console.log("PASS: output safety blocks partial replies and restores free attempts");
 let restored = 0;
@@ -952,14 +954,15 @@ globalThis.fetch = async (_url, options) =>
     ? new Response(
         "data: " +
           JSON.stringify({
-            choices: [{ delta: { content: "未经验证的中文回答" } }],
+            choices: [{ delta: { content: "这是通过审核的中文回答。" } }],
           }) +
           "\n\ndata: [DONE]\n\n",
       )
     : Response.json({ choices: [{ message: { role: "assistant" } }] });
-const wrongLanguage = await chat(input, req).text();
-assert.doesNotMatch(wrongLanguage, /\p{Unified_Ideograph}/u);
-assert.match(wrongLanguage, /check these game details/);
+const multilingual = await chat({...input,messages:[{role:"user",content:"请解释这个游戏机制。"}]}, req).text();
+assert.match(multilingual, /这是通过审核的中文回答/);
+assert(checked.at(-1).includes("这是通过审核的中文回答"));
+assert.doesNotMatch(multilingual, /check these game details/);
 globalThis.fetch = async (_url, options) => {
   const payload = JSON.parse(options.body);
   if (payload.stream) {
@@ -1376,7 +1379,9 @@ for(const scenario of ["complete","parts","mixed-follow","tool","foreign","inval
     const suggested=answerTrace.trim().split("\n").map(line=>JSON.parse(line)).find(e=>e.type==="follow").data;
     assert.equal(suggested.length,2);
     assert.match(suggested.join(" "),/Magnetic Salvo|Lightning Rod/i);
-  }else if(["tool","foreign","truncated","rejected"].includes(scenario)){
+  }else if(scenario==="foreign"){
+    assert.match(answer,/测试Magnetic Salvo/);
+  }else if(["tool","truncated","rejected"].includes(scenario)){
     assert.match(answerTrace,/degraded|error/);
     assert.doesNotMatch(answerTrace,/Test with one pack/);
   }
@@ -1586,6 +1591,69 @@ assert.equal(indexAudit([{url:"https://poe2vault.com/tags/example?private"}],[])
 console.log("PASS: structured first replies, follow isolation, guide excerpts and cross-line stat verification");
 
 const {combinedDraft}=await import("../app/game-search.ts");
+const {completedText,DraftFailure}=await import("../app/agent-provider.ts");
+for (const [finish_reason,message,reason] of [
+  ["stop",{content:""},"empty_draft"],
+  ["stop",{content:"NEXT_QUESTIONS:接下来呢？"},"empty_body"],
+  ["stop",{content:"x".repeat(10001)},"oversized_draft"],
+  ["stop",{content:[{type:"unexpected"}]},"invalid_format"],
+  ["stop",{content:"partial",tool_calls:[{type:"function"}]},"pending_tool"],
+  ["length",{content:"partial"},"truncated"],
+  [null,{content:"partial"},"missing_finish"],
+  ["untrusted output",{content:"partial"},"unexpected_finish"],
+]) assert.throws(()=>completedText({finish_reason,message}),err=>err instanceof DraftFailure && err.reasonCode===reason);
+assert.throws(()=>completedText(undefined),{reasonCode:"missing_choice"});
+{
+  const before = console.info;
+  const failures=[];
+  let calls=0, refunds=0;
+  globalThis.fetch=async(_,options)=>{
+    if (!options?.body) return new Response("",{status:404});
+    calls++;
+    return Response.json({choices:[{finish_reason:"length",message:{content:"PRIVATE_INCOMPLETE_BODY"}}]});
+  };
+  try {
+    console.info=(event,body)=>{ if(event==="game_answer_incomplete")failures.push(JSON.parse(body)); };
+    const wire=await withUsageAccount("mock-player","chat",()=>chat(
+      {snapshot,messages:[{role:"user",content:"How does Ice Shot work?"}]},req,
+      async()=>{refunds++;},"1234abcd").text());
+    assert.doesNotMatch(wire,/PRIVATE_INCOMPLETE_BODY/);
+  } finally { console.info=before; }
+  assert.equal(calls,1);
+  assert.equal(refunds,1);
+  assert.equal(failures.length,1);
+  assert.equal(failures[0].reason,"truncated");
+  assert.equal(failures[0].stage,"draft");
+  assert.equal(failures[0].allowanceRestored,true);
+  assert.doesNotMatch(JSON.stringify(failures),/PRIVATE_INCOMPLETE_BODY|Ice Shot/);
+}
+for (const [question,reply] of [
+  ["如何提高弓箭伤害？","先查看弓的物理伤害。"],
+  ["このスキルの使い方は？","武器の種類を確認してください。"],
+  ["이 스킬은 어떻게 사용하나요?","무기 종류를 확인하세요."],
+  ["How can I upgrade this bow?", "Check the bow's damage first."],
+]) {
+  let calls=0;
+  globalThis.fetch=async(_,options)=>{
+    calls++;
+    const payload=JSON.parse(options.body);
+    assert.match(payload.messages[0].content,/language of the player's latest question/);
+    assert.equal(payload.messages.at(-1).content,question);
+    return Response.json({choices:[{finish_reason:"stop",message:{content:[{type:"text",text:reply}]}}]});
+  };
+  const run=()=>withUsageAccount("mock-player","chat",()=>chat({snapshot,messages:[{role:"user",content:question}]},req).text());
+  const events=(await run()).trim().split("\n").map(JSON.parse);
+  assert.equal(events.find(e=>e.type==="answer")?.data,reply);
+  assert.equal(calls,1);
+  assert(checked.some(s=>s.includes(reply)));
+  outputRule=text=>text.includes(reply)?"block":undefined;
+  const rejected=await run();
+  assert(!rejected.includes(reply));
+  assert.match(rejected,/"type":"error"/);
+  assert.equal(calls,2);
+  outputRule=()=>undefined;
+}
+console.log("PASS: multilingual replies, fail-closed moderation, typed draft failures and one dispatch");
 assert.equal(combinedDraft({content:"Answer",tool_calls:[{type:"web_search",status:"completed"}]},{}),"Answer");
 assert.equal(combinedDraft({content:"Answer",tool_calls:[{type:"web_search",status:"pending"}]},{}),undefined);
 assert.equal(singlePassAnswer(simulatedPage.snippet+" It grants 900 damage.",acceptedPages,"How?",false),undefined);

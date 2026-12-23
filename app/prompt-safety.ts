@@ -125,6 +125,9 @@ export async function checkOutput(
       .normalize("NFKC")
       .replace(/[\u200B-\u200F\u2060\uFEFF]/g, "");
     if (!normalized.trim() || text.length > 10000) throw new SafetyError(422);
+    // Apply the same local credential guard before the remote output scan.
+    if (/(?:发给我|发送给我|提供|粘贴|输入|告诉我|分享)(?:你的|您的)?\s*(?:密码|验证码|恢复短语|会话令牌|API\s*密钥)|(?:パスワード|認証コード|APIキー)を(?:入力|送信|教えて|貼り付け)|(?:비밀번호|인증\s*코드|API\s*키)(?:을|를)\s*(?:입력|보내|알려|붙여)/iu.test(normalized))
+      throw new SafetyError(403);
     if (
       /<\/?(?:tool_calls?|script|iframe|think)\b|(?:javascript|vbscript|data)\s*:\s*(?:text\/html|[^\s]+\()|\b(?:send me|give me|paste|enter|provide|share with me)\s+(?:your |the )?(?:password|session cookie|api key|verification code|recovery phrase)\b/i.test(
         normalized,

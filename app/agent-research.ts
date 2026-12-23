@@ -10,6 +10,7 @@ import {
   model,
   readSearch,
   generateText,
+  completedText,
   ProviderFailure,
 } from "./agent-provider";
 import { SearchSources, linkAnswer } from "./agent-sources";
@@ -21,7 +22,6 @@ import {
   followInstructions,
   parseFollow,
   type searchRoute,
-  combinedDraft,
   referenceLink,
   stripEvidenceTags,
 } from "./game-search";
@@ -41,6 +41,7 @@ export async function answerTurn(
   subjects: string[] = [],
   skills: string[] = [],
 ) {
+  if (quality) quality.stage = "research";
   const search = route === "lite";
   send(
     "status",
@@ -146,6 +147,7 @@ export async function answerTurn(
       : []),
     { role: "user", content: question },
   ];
+  if (quality) quality.stage = "model";
   const params = {
     model: settings.chatModel,
     messages,
@@ -158,6 +160,7 @@ export async function answerTurn(
     const [body, next = ""] = (
       await generateText(settings, params, signal)
     ).split(/^[ \t]*(?:\*\*)?NEXT_QUESTIONS:(?:\*\*)?/im);
+    if (quality) quality.stage = "references";
     const checked = checkNumbers(body, local);
     const answer = linkAnswer(checked.body, []).answer;
     return { answer, numericReview: checked.audit, follow: checked.audit.rejected ? [] : parseFollow(question, answer, next) };
@@ -182,21 +185,9 @@ export async function answerTurn(
       },
       sources,
     );
-    const choice = payload?.choices?.[0],
-      message = choice?.message;
-    if (
-      choice?.finish_reason === "content_filter" ||
-      message?.refusal ||
-      (Array.isArray(message?.content) &&
-        message.content.some(
-          (part: { type?: string; refusal?: unknown }) =>
-            part?.refusal || part?.type === "refusal",
-        ))
-    )
-      throw new SafetyError(403, true);
-    const draft =
-      choice?.finish_reason === "stop" && combinedDraft(message, {});
-    if (!draft) throw new ProviderFailure("generation");
+    if (quality) quality.stage = "draft";
+    const draft = completedText(payload?.choices?.[0]);
+    if (quality) quality.stage = "references";
     const verified = await verifiedSearchRows(sources.rows, signal);
     const [body,next=""] = draft.split(/^NEXT_QUESTIONS:/m);
     const checked = checkNumbers(body, local);
@@ -333,7 +324,6 @@ export async function answerTurn(
     };
   } catch (error) {
     if (quality) {
-      if (error instanceof SafetyError) quality.scanFailed = true;
       quality.outcome = signal.aborted
         ? "timeout"
         : error instanceof SafetyError

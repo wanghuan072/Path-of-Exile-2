@@ -141,12 +141,11 @@ export async function recordChatOutcome(
         last_failure = CASE WHEN excluded.failures=1 THEN excluded.last_failure ELSE ai_service_health.last_failure END,
         last_reason = CASE WHEN excluded.failures=1 THEN excluded.reason ELSE ai_service_health.last_reason END,
         reason = CASE WHEN excluded.failures=0 THEN ''
-          WHEN excluded.blocked=1 OR ai_service_health.blocked=0 THEN excluded.reason ELSE ai_service_health.reason END,
+          WHEN excluded.blocked=1 OR ai_service_health.blocked=0 OR ai_service_health.reason NOT IN ('auth','billing','quota','arrears','package') THEN excluded.reason ELSE ai_service_health.reason END,
         failures = CASE WHEN excluded.failures=0 THEN 0
           WHEN ai_service_health.last_failure < ? THEN 1 ELSE ai_service_health.failures+1 END,
         blocked = CASE WHEN excluded.failures=0 THEN 0
-          WHEN excluded.blocked=1 OR ai_service_health.blocked=1
-            OR (ai_service_health.last_failure >= ? AND ai_service_health.failures>=2) THEN 1 ELSE 0 END,
+          WHEN excluded.blocked=1 OR (ai_service_health.blocked=1 AND ai_service_health.reason IN ('auth','billing','quota','arrears','package')) THEN 1 ELSE 0 END,
         failure_count = ai_service_health.failure_count + excluded.failure_count
       WHERE excluded.failures=1 OR ai_service_health.last_failure <= ?
       RETURNING blocked, failures`,
@@ -159,7 +158,6 @@ export async function recordChatOutcome(
         Number(hard),
         Number(!!issue),
         issue ?? "",
-        now - streakMs,
         now - streakMs,
         startedAt,
       ],
@@ -188,6 +186,8 @@ export async function chatHealth(model: string) {
     failure_count: number | string;
     last_reason: ServiceIssue | "";
   }>("SELECT * FROM ai_service_health WHERE model=?", [model]);
+  // Legacy generation streaks must not disable chat or checkout after upgrade.
+  if (row?.blocked && !blocksProvider(row.reason)) row.blocked = 0;
   return row;
 }
 
@@ -457,6 +457,7 @@ function ensureQuality(){
     .catch(error=>{qualityReady=undefined;throw error;});
 }
 export type Quality = {
+  stage?: "input" | "context" | "research" | "model" | "draft" | "references" | "output" | "delivery";
   validation?:"not_run"|"failed"|"partial"|"repaired"|"passed";
   calls?:number; attemptedCombine?:boolean; fallback?:string; rejected?:Record<string,number>;
   coverage?:{sources:number;sentences:number;supported:number};
@@ -670,6 +671,5 @@ export async function releaseTokens(id:string){
 export async function coolingDown(model:string){
   const state=await chatHealth(model);
   if(!state?.blocked)return false;
-  const delay=blocksProvider(state.reason)?1800000:60000;
-  return Date.now()-Number(state.last_failure)<delay;
+  return blocksProvider(state.reason) && Date.now()-Number(state.last_failure)<1800000;
 }
