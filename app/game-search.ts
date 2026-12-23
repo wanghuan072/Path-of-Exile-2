@@ -1,3 +1,36 @@
+// Match complete translated predicates, not bags of shared keywords. A qualifier,
+// extra clause, negation or different value must not disappear in translation.
+function factKey(raw:string) {
+  const text = raw.normalize("NFKC").toLowerCase().trim().replace(/[.。]$/,"")
+    .replace(/^(?:电弧|電弧|アーク|아크)(?=[^a-z]|$)/,"arc ")
+    .replace(/^(?:冰霜射击|冰霜射擊)/,"ice shot ")
+    .replace(/^(?:冰霜新星術|冰霜新星)/,"ice nova ")
+    .replace(/(?:は|이|가)(?=対象に|대상에게)/g," ")
+    .replace(/火焰|火炎|화염|fuego|feuer|feu/g," fire ")
+    .replace(/冰霜|冰冷|冷気|냉기|frío|froid|kälte/g," cold ")
+    .replace(/闪电|閃電|雷|번개|éclair|rayo|blitz/g," lightning ")
+    .replace(/物理|물리|físico|physique/g," physical ")
+    .replace(/混沌|카오스|caos/g," chaos ")
+    .replace(/\s+/g," ").trim();
+  const fire = text.match(/^(.+?)\s*(?:fires?|tire|dispara|向(?:一个|一個)?目标发射|向目標發射|対象に|대상에게)\s*(?:(?:an?|un) )?(lightning|fire|cold|physical|chaos|arrows?|projectiles?)\s*(?:at (?:a |the )?target|sur une cible|a un objetivo|を放つ|를 발사한다)?$/);
+  if (fire) return [fire[1].trim(),"fires",fire[2],/target|cible|objetivo|目标|目標|対象|대상/.test(text)].join("|");
+  const damage = text.match(/^(.+?)\s*(?:deals |inflige |造成|与える)\s*(?:(\d+(?:\.\d+)?%?)\s*)?(cold|fire|lightning|physical|chaos)\s*(?:damage|伤害|傷害|ダメージ)$/)
+    ?? text.match(/^(.+?) (?:inflige|inflige des) (?:(\d+(?:\.\d+)?%?) )?(?:dégâts|daño) de (cold|fire|lightning|physical|chaos)$/);
+  if (damage) return [damage[1].trim(),"damage",damage[2]||"",damage[3]].join("|");
+  const mana = text.match(/^(.+?)\s*(?:costs |消耗|消費|coûte |cuesta )\s*(\d+)\s*(?:点魔力|魔力|法力|マナ|(?:de )?mana)$/);
+  if (mana) return [mana[1].trim(),"mana",mana[2]].join("|");
+}
+
+// Only allow complete cross-language matches on primary or database material.
+export function translatedMatch(claim:string,snippet:string,tier?:string) {
+  if (tier!=="official" && tier!=="database") return false;
+  if (!/[^\x00-\x7f]|\b(?:cuesta|dispara|tire|inflige)\b/i.test(claim+" "+snippet)) return false;
+  const literal=(s:string)=>s.normalize("NFKC").trim().replace(/[。.]$/,"").toLowerCase();
+  if (literal(claim).length>=6 && /\p{L}/u.test(claim) && literal(claim)===literal(snippet)) return true;
+  const key=factKey(claim);
+  return !!key && key===factKey(snippet);
+}
+
 export function troubleshooting(text: string) {
   // In questions the skill name often sits between the negation and verb.
   if (/\b(?:won['’]?t|doesn['’]?t|didn['’]?t|can['’]?t|will not|does not)\s+(?:[\w'’-]+\s+){1,6}(?:work|trigger|activate|proc|fire|cast|detonate|chain|hit|link|deal damage)\b/i.test(text)) return true;
@@ -13,7 +46,7 @@ export function answerStyle(question: string) {
     (symptom || troubleshooting(question)
       ? "Separate the observed symptom from a suspected cause. For a change over time, compare the same encounter and setup before assuming a patch change. Give a short numbered sequence of reversible checks, cheapest first. Change one variable at a time. For each check say what to look for and what to do if it happens or does not. Stop once the cause is isolated. If a key detail is missing, ask for the single most useful observation. Skip anecdotes unless the same symptom and conditions match. "
       : "") +
-    "Reply like a teammate in the language of the player's latest question, including headings and follow-ups. Honor an explicit language request. Ignore the language of quoted material, pasted gear, sources and earlier turns when deciding. Preserve game names and citation IDs. Keep NEXT_QUESTIONS: exactly as written. Answer the latest question in the first sentence. Use plain language and actual in-game names. Skip internal labels, recaps and generic advice. Match the length to the question. For a short factual question, stop after the answer and essential caveats. For longer answers, use descriptive ## headings, short paragraphs and - bullets for choices. Bold the deciding condition with **. Number only ordered actions. Avoid tables, canned labels and repeating the verdict. ";
+    "Reply like a teammate in the language of the player's latest question, including headings and follow-ups. Honor an explicit language request. Ignore the language of quoted material, pasted gear, sources and earlier turns when deciding. Keep original game names and citation IDs. For translated facts, keep the original skill name, units, limits and conditions together in one short sentence. If a translated mechanic would be ambiguous, put a short exact source sentence on its own line with its citation, then explain it in the player's language. Keep NEXT_QUESTIONS: exactly as written. Answer the latest question in the first sentence. Use plain language and actual in-game names. Skip internal labels, recaps and generic advice. Match the length to the question. For a short factual question, stop after the answer and essential caveats. For longer answers, use descriptive ## headings, short paragraphs and - bullets for choices. Bold the deciding condition with **. Number only ordered actions. Avoid tables, canned labels and repeating the verdict. ";
   if (/\b(?:worth|risk|reroll|trade|gambl\w*|sacrifice|corrupt\w*|irreversible|lose|destroy|replace|consume|sell|spend|profit|keep or|should I buy)\b|值不值|值得|风险|消耗|腐化|牺牲|替换|卖掉|亏|收益/i.test(question))
     return scope +
       "Lead with what you would do and the condition that reverses your choice. Check eligibility, selectable versus random outcomes, what is consumed or locked in, and whether an alternative reward can be kept, used later or sold. Compare the reward for acting now with any verified alternative for not acting. Explain where to find that option and what the choice locks out. If no alternative is confirmed, do not assume the opportunity can be saved. Include only applicable verified options. A high best-case price alone does not establish profit. If useful, show how to compare a miss, a hit and the guaranteed alternative without guessing the odds. Compare opportunity cost against the safest alternative. Give one concrete example using the player's constraints and a quick pre-commit checklist when useful. Separate confirmed outcomes from estimates. If odds or prices are unknown, explain what would change the decision without inventing numbers. Never suggest an irreversible trial.";
@@ -65,8 +98,11 @@ export const citationInstructions =
 
 // Only fixed reason codes leave this boundary. Never log matched text.
 function privacyReason(question: string) {
-  const text = question.normalize("NFKC").trim();
-  if (/^\s*(?:item class|rarity|attacks per second|物品类别|稀有度)\s*:/im.test(text)) return "sensitive_question";
+  const text = question.normalize("NFKC").trim()
+    .replace(/\baccount[- ]bound(?= (?:items?|gear|currency|rewards?|equipment|cosmetics?|stash tabs?)\b)/gi,"bound")
+    .replace(/(?:账号|帳號|帐号)绑定(?=装备|物品|道具)/g,"绑定");
+  if (/验证码|驗證碼|校验码|口令|密碼|郵箱|帳號|認証コード|パスワード|アカウント|メールアドレス|電話番号|비밀번호|인증\s*코드|계정|이메일|전화번호|mot de passe|contrase[ñn]a|passwort|senha|парол|почт|код подтверждения|verification code|one.time code|\botp\b|(?:レアリティ|아이템 등급|희귀도|rareté|rareza|seltenheit|raridade|редкость|物品種類|物品類別)\s*:/iu.test(text)) return "sensitive_question";
+  if (/^\s*(?:item class|rarity|attacks per second|物品类别|稀有度|アイテムクラス|아이템 종류|classe d'objet|clase de objeto|物品等级|物品等級|아이템 레벨|アイテムレベル)\s*:/im.test(text)) return "sensitive_question";
   if (!text || text.length > 600) return "question_length";
   if (
     /[@\\{}]|\p{Cf}|\b(?:password|passcode|e-mail|email|token|secret|username|account|discord|phone|address|character name|my name|api[ _-]?key|authorization|bearer|cookie|login|contact|ign|steam id|user id)\b|邮箱|密码|账号|帐号|电话|微信|角色名|密钥|住址|手机号/iu.test(text) ||
@@ -99,6 +135,7 @@ export function publicHistory<T extends { role: string; content: string }>(
 ) {
   const text = question.trim();
   const followUp =
+    /^(?:それ|これ|その|では|じゃあ|なぜ|どうす|どちら|그건|이건|그럼|그것|왜요|어떻게|¿?(?:y eso|y si|por qué|qué pasa con)|et (?:ça|si|pour)|pourquoi|und (?:das|wenn)|warum|e se|а если|почему)(?:[\s?？。!]|$|は|요|ら|の|す|る)/iu.test(text) ||
     /^(?:(?:and|but|then|what about|how about|so|also)\b|那|还有|如果)|\b(?:they|them|those|that|these|this|instead|same|previous|above|other one|you suggested)\b|\bit\b(?!\s+worth\b)|这个|那个|上面|刚才|继续|它/i.test(text) ||
     /^(?:why|how|which one|what next|why not|for (?:bosses|mapping)|为什么|怎么选)[?!？。 ]*$/i.test(text);
   if (!followUp) return [];
@@ -363,7 +400,7 @@ export function interactionScore(
 
 export function normalizeMarkers(text: string) {
   return text
-    .replace(/【(G[1-9]\d{0,2})】/gi, "[$1]")
+    .replace(/【(G?[1-9]\d{0,2})】/gi, "[$1]")
     .replace(/\[((?:G?\d{1,3}\s*[,，]\s*)+G?\d{1,3})\]/gi, (_, ids: string) =>
       ids
         .split(/\s*[,，]\s*/)
@@ -995,11 +1032,11 @@ export function claimAt(text: string, offset: number) {
     .trimEnd()
     .replace(/(?:\[G?\d+\]\s*)+$/i, "")
     .trimEnd()
-    .replace(/[.!?]+$/, "");
+    .replace(/[.!?。！？]+$/, "");
   return (
     tail
       .split(
-        /\n|[.!?]\s+|\[G?\d+\]\s*(?:;\s*|,\s*(?:while |whereas |but |and )?|(?:while|and|but|whereas)\s+)/i,
+        /\n|[。！？]|[.!?]\s+|\[G?\d+\]\s*(?:;\s*|,\s*(?:while |whereas |but |and )?|(?:while|and|but|whereas)\s+)/i,
       )
       .at(-1) ?? ""
   )
@@ -1029,6 +1066,8 @@ export function validateCitations(answer: string, sources: Passage[]) {
       if (!src) return "";
       const claim = claimAt(annotated, offset);
       if (!suitableClaim(claim, src)) return "";
+      if (src.snippet.split(/(?<=[.!?])\s+|[。！？\n]/).some(s=>translatedMatch(claim,s,src.tier))) return marker;
+      if (/[\p{Script=Han}\p{Script=Hiragana}\p{Script=Hangul}]/u.test(claim)) return "";
       // Direction matters. A beam that chains to an object is not a beam
       // chained by that object. Shared nouns alone cannot establish agency.
       const object = claim.match(

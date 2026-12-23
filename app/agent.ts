@@ -32,7 +32,7 @@ import {
 } from "./knowledge";
 import { findCurrencyRate } from "./exchange-data";
 import { compareItems } from "./compare";
-import { hasNonLatinText } from "./player-language";
+import { itemClipboard, statLines, hasNonLatinText } from "./player-language";
 import { compactText, conversationPatch, latestUpdate } from "./chat-context";
 import { z } from "zod";
 import sharp from "sharp";
@@ -290,16 +290,20 @@ export async function vision(req: Request) {
       AbortSignal.any([req.signal, AbortSignal.timeout(45000)]),
     );
     const text = (await modelJSON(r)).choices[0].message.content;
-    if (typeof text !== "string" || !text.trim() || hasNonLatinText(text))
+    if (typeof text !== "string" || !text.trim())
       return reply(
         {
           error:
-            "Could not read the stats in English. Enter the values manually.",
+            "Could not read the stats. Enter the values manually.",
         },
         422,
       );
     await checkOutput("vision", text, req.signal);
-    return reply({ text });
+    const known = statLines(text).split("\n").filter(line => !hasNonLatinText(line) && /^[A-Za-z][A-Za-z '%().+-]{0,65} = [+-]?(?:\d+(?:\.\d+)?|\?)%?$/.test(line));
+    if (!known.length) return reply({error:"No readable stats. Check the image or enter values manually."},422);
+    const normalized = known.join("\n");
+    if (normalized !== text) await checkOutput("vision", normalized, req.signal);
+    return reply({text:normalized, partial:known.length < text.trim().split(/\r?\n/).length || undefined});
   } catch (error) {
     if (error instanceof SafetyError)
       return reply({ error: error.message }, error.status);
@@ -425,9 +429,8 @@ export function chat(
   const evidence = new Map<string, Entry>();
   const patchMatches = (entry: Entry) =>
     !patch || requestedPatch(entry.patch) === patch;
-  const levelQuery = /\b(?:gem |skill )?(?:level|lvl?)\s*(\d+)\b/i.exec(
-    q.content,
-  );
+  const levelQuery = /(?:\b(?:gem |skill )?(?:level|lvl?|niveau|nivel|stufe)|等级|等級|レベル|레벨)\s*[:：]?\s*(\d+)(?!\d)/i.exec(q.content)
+    ?? /(\d+)\s*(?:级|級|レベル|레벨)/.exec(q.content);
   function relevantLevels(entry: Entry) {
     if (!entry.levels?.length) return;
     const selected = levelQuery
@@ -441,7 +444,7 @@ export function chat(
     )
       return selected;
     if (
-      /\blevel|scal|cost|damage|stat|mana|require|等级|伤害|消耗|属性/i.test(
+      /\blevel|scal|cost|damage|stat|mana|require|等级|伤害|消耗|属性|魔力|法力|マナ|마나|coût|costo|kosten/i.test(
         q.content,
       ) ||
       levelQuery
@@ -450,6 +453,7 @@ export function chat(
   }
   const modelEvidence = (e: Entry) => ({
     name: e.name,
+    aliases: (e.aliases??[]).filter(alias=>hasNonLatinText(alias) && alias.length>=2 && alias.length<=50).slice(0,6),
     kind: e.kind,
     type: e.type,
     body: e.body.replace(/[^.!?]*\b(?:export identifier|unmapped export|exported metadata)\b[^.!?]*[.!?]?/gi, "").trim(),
@@ -765,13 +769,14 @@ export function chat(
           await approve(settings.safety, signal);
           if (quality) quality.stage = "context";
           const gates = new Map<string, string>();
+          const clipboard = itemClipboard(q.content);
           if (!rows) {
             const path = q.content.match(/\b\d+\s*>\s*\d+\b/);
             if (path) collect(findTreePath(path[0], a.nodes, a.commit));
             for (const item of exact
               .filter((e) => e.kind === "items")
               .slice(0, 2)) {
-              if (/^\s*Rarity:/im.test(q.content)) break;
+              if (/^\s*Rarity:/im.test(clipboard)) break;
               if (/modifier|affix|prefix|suffix|\bilvl\b|item[\s-]*level|\btier\b|\bt\d+\b|词缀|前缀|后缀|物等|物品等级/i.test(q.content)) {
                 for (const mod of collect(modifierEvidence(item, q.content, a.byId))) {
                   gates.set(mod.id, [gates.get(mod.id), item.name].filter(Boolean).join(", "));
@@ -849,7 +854,7 @@ export function chat(
               }
             }
           }
-          const crafting = !patch && !rows && a.playerTools ? craftAdvice(q.content, a.playerTools, a.id) : undefined;
+          const crafting = !patch && !rows && a.playerTools ? craftAdvice(clipboard, a.playerTools, a.id) : undefined;
           const localData = {
             crafting,
             entries: rankedEvidence().filter(e=>!crafting?.stop || !e.id.startsWith("player-tool:")).slice(0, 6).map(modelEvidence),
@@ -1019,6 +1024,8 @@ export function chat(
                 stage: err instanceof DraftFailure ? "draft" : quality.stage,
                 reason,
                 searchRoute: route,
+                scope: err instanceof ProviderFailure ? err.scope : undefined,
+                pluginPaused: err instanceof ProviderFailure && err.pluginPaused,
                 status: err instanceof ProviderFailure || err instanceof SafetyError ? err.status : undefined,
                 modelCalls: quality.calls ?? 0,
                 elapsedMs: Date.now() - startedAt,
@@ -1060,7 +1067,8 @@ export function chat(
               : err instanceof ProviderFailure
                 ? err.issue
                 : "generation";
-            await recordChatOutcome(settings.chatModel!, issue);
+            const pluginPaused = err instanceof ProviderFailure && err.pluginPaused;
+            if (!pluginPaused) await recordChatOutcome(settings.chatModel!, issue);
             if (req.signal.aborted) return;
             const refund = restored
               ? " This attempt didn’t use a free question."
@@ -1071,7 +1079,9 @@ export function chat(
                   JSON.stringify({
                     type: "error",
                     data:
-                      "The assistant is temporarily offline. Please try again later." +
+                      (pluginPaused ? "The assistant is temporarily offline for web search. Your next question can use available sources without the search plugin."
+                        : issue==="quota" ? "The assistant is temporarily offline. Provider quota exhausted. Service needs additional capacity."
+                        : "The assistant is temporarily offline. Please try again later.") +
                       refund,
                   }) + "\n",
                 ),

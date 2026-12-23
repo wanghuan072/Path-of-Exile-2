@@ -11,6 +11,7 @@ type Gate = {
 export type Facts = {
   entries?: {
     name: string;
+    aliases?: string[];
     kind: string;
     props: Record<string, string | number>;
     levels?: Record<string, string | number>[];
@@ -20,6 +21,35 @@ export type Facts = {
   calculation?: ReturnType<typeof compareItems>;
 };
 
+// Normalise fields for verification only. Never translate the displayed draft.
+export function reviewText(line:string) {
+  return line.normalize("NFKC")
+    .replace(/(?:辅助|輔助|品質|品质|加成|提高|降低|サポート|品質|補正|보조|증가|감소|퀄리티|qualité|calidad|modifié|modificado|augmenté|réduit)/gi," modified ")
+    .replace(/(?:物品等级|物品等級|アイテムレベル|아이템 레벨|niveau de l'objet|nivel de objeto)/gi," item level ")
+    .replace(/(?:需要|需求|要求|nécessite|requiere)\s*(?=item level)/gi," requires ")
+    .replace(/(\d+)\s*(?:级|級|レベル|레벨)/g," level $1 ")
+    .replace(/(?:等级|等級|レベル|레벨|niveau|nivel|stufe|nível|уровень)\s*[:：]?\s*(\d+)/gi," level $1 ")
+    .replace(/(?:消耗|消費|耗費|需要|コスト|소모|비용|coûte|cuesta|custa|kostet)\s*:?\s*(\d+)\s*(?:点|點)?\s*(?:魔力|法力|魔法值|魔力值|マナ|마나|(?:de )?mana)/gi," costs $1 mana ")
+    .replace(/(?:魔力|法力|マナ|마나|mana)\s*(?:消耗|消費|コスト|소모량?|비용|kosten)\s*(?:为|為|は|은|는|:|=)?\s*(\d+)/gi," mana cost $1 ")
+    .replace(/(?:coût en mana|coste de maná|costo de mana|custo de mana|manakosten)\s*:?\s*(\d+)/gi," mana cost $1 ")
+    .replace(/(\d+)\s*(?:マナ|마나)\s*(?:を|를)?\s*(?:消費|소모)/g," costs $1 mana ")
+    .replace(/(?:如果|假如|假设|仮に|만약)/g," if ")
+    .replace(/(?:武器|무기)\s*([12ab])/gi," weapon $1 ")
+    .replace(/(?:物理每秒伤害|物理秒伤)/g," physical dps ")
+    .replace(/(?:元素每秒伤害|元素秒伤)/g," elemental dps ")
+    .replace(/(?:每秒伤害|秒伤)/g," dps ")
+    .replace(/基础|基礎|基本|기본/g," base ")
+    .replace(/(?:能量护盾|能量護盾|エナジーシールド|에너지 보호막)/g," energy shield ")
+    .replace(/护甲|護甲|アーマー|방어도/g," armour ")
+    .replace(/闪避值?|閃避值?|回避力|회피/g," evasion ")
+    .replace(/(?:最大)?生命值?/g," life ")
+    .replace(/前缀|前綴|接頭辞|접두어/g," prefix ").replace(/后缀|後綴|接尾辞|접미어/g," suffix ")
+    .replace(/(\d+)\s*个?\s*(?:空余|可用|空闲|空的|空)\s*(prefix|suffix)/gi,"$1 open $2")
+    .replace(/物理|物理的|물리/g," physical ").replace(/元素|원소/g," elemental ").replace(/混沌|카오스/g," chaos ")
+    .replace(/(armour|evasion|energy shield)\s*[:为為]?\s*(\d+)(?![.\d%]|\s*[–—-])/gi," $2 $1 ")
+    .replace(/\s+/g," ").trim();
+}
+
 // Check only a bound subject and unit. No global bag of valid numbers.
 // Replace conflicting lines before citation numbering and output moderation.
 export function checkNumbers(body: string, facts: Facts) {
@@ -28,7 +58,7 @@ export function checkNumbers(body: string, facts: Facts) {
   const audit = { checked: 0, rejected: 0 };
   const replacements = new Set<string>();
   const lines = body.split("\n").map((line) => {
-    const text = line
+    const text = reviewText(line)
       .replace(/[*_~\x60]/g, "")
       .replace(/\[(?:D|C)?\d+\]/gi, "")
       .replace(/(\d),(?=\d{3}\b)/g, "$1");
@@ -42,7 +72,7 @@ export function checkNumbers(body: string, facts: Facts) {
     }
     if (
       craft?.stop &&
-      /\b(?:use|apply|spend|add|roll|prefixes?|suffixes?|orb|essence|omen)\b/i.test(
+      /使用|消耗|製作|制作|添加|重铸|사용|使う|\b(?:use|apply|spend|add|roll|prefixes?|suffixes?|orb|essence|omen)\b/i.test(
         text,
       )
     )
@@ -59,7 +89,7 @@ export function checkNumbers(body: string, facts: Facts) {
         " " +
         (suffix === 1 ? "suffix" : "suffixes") +
         ".";
-      if (!/\b(?:if|after|would|will|could|once)\b/i.test(text)) {
+      if (!/\b(?:if|after|would|will|could|once)\b|如果|之后|之後|場合|이후/i.test(text)) {
         for (const m of text.matchAll(
           /\b(\d+)\s+(?:open|free|available|empty)\s+(prefix|suffix)(?:es)?\b|\b(?:open|free|available|empty)\s+(prefix|suffix)(?:es)?\s*(?:[:=]|are|is)?\s*(\d+)\b/gi,
         ))
@@ -163,16 +193,17 @@ export function checkNumbers(body: string, facts: Facts) {
       facts.entries?.filter(
         (e) =>
           (e.props.Rarity === "Base" || e.kind === "skill-gems") &&
-          text.toLowerCase().includes(e.name.toLowerCase()),
+          (text.toLowerCase().includes(e.name.toLowerCase()) ||
+           e.aliases?.some(alias=>alias.length>=2 && line.includes(alias))),
       ) ?? [];
     if (
       named.length === 1 &&
-      !/\b(?:modified|equipped|increased|reduced|supported|with supports|quality|after|added|bonus)\b/i.test(
+      !/\b(?:if|modified|equipped|increased|reduced|supported|with supports|quality|after|added|bonus)\b/i.test(
         text,
       )
     ) {
       const { name, props, levels } = named[0];
-      const lvl = text.match(/\b(?:gem )?(?:level|lvl)\s+(\d+)\b/i);
+      const lvl = [...text.matchAll(/\b(?:level|lvl)\s+\d+/gi)].length>1 ? null : text.match(/\b(?:gem )?(?:level|lvl)\s+(\d+)\b/i);
       const cost = text.match(
         /\b(?:costs?|uses?)\s*:?\s*(\d+)\s+mana\b|\bmana cost\s*(?:is|:)?\s*(\d+)/i,
       );
@@ -180,6 +211,11 @@ export function checkNumbers(body: string, facts: Facts) {
       if (cost && row && Number.isFinite(row.Mana))
         check(
           +(cost[1] ?? cost[2]) === row.Mana,
+          /[ぁ-ヿ]/.test(line) ? name+"（レベル"+row.level+"）の基本マナコストは"+row.Mana+"です。" :
+          /[가-힣]/.test(line) ? name+" "+row.level+"레벨 기본 마나 소모량은 "+row.Mana+"입니다." :
+          /\p{Script=Han}/u.test(line) ? name+"（"+row.level+"级）的基础魔力消耗为 "+row.Mana+"。" :
+          /niveau|coûte/i.test(line) ? name+" (niveau "+row.level+") coûte "+row.Mana+" de mana." :
+          /nivel|cuesta/i.test(line) ? name+" (nivel "+row.level+") cuesta "+row.Mana+" de mana." :
           name +
             " costs " +
             row.Mana +

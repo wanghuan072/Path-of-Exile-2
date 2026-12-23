@@ -3,6 +3,7 @@ import {
   citationView,
   claimAt,
   validateCitations,
+  translatedMatch,
   referenceLink,
   normalizeMarkers,
   stripEvidenceTags,
@@ -156,6 +157,11 @@ function articleKey(href: string) {
 // Allow a reported loadout, never a new mechanical rule. The entire
 // observation (including all quantities and qualifiers) must be present.
 function reportedSetup(claim: string, snippet: string) {
+  const reported = claim.match(/^(?:有玩家反馈|一名玩家报告|プレイヤーの報告|한 플레이어의 보고|un jugador informó|un joueur rapporte|ein spieler berichtet)\s*[:：]\s*[“「"]?(.+?)[”」"]?$/iu);
+  if (reported && !/\d|confirmed|guaranteed|always|官方|保证|必定|已修复/i.test(reported[1])) {
+    const normalize=(s:string)=>s.normalize("NFKC").trim().replace(/[.。]$/,"").toLowerCase();
+    return reported[1].length>=10 && normalize(reported[1])===normalize(snippet);
+  }
   const attribution = /^(?:a|one) player reported (?:that )?/i;
   if (!attribution.test(claim) ||
       !/\b(?:lost|died|survived|failed|saw|noticed|experienced|encountered|couldn't|could not|was unable)\b/i.test(claim) ||
@@ -173,10 +179,10 @@ function readableParagraphs(answer: string) {
   return answer.split("\n").map(line => {
     if (line.length < 290 || /^\s*(?:[-*•#>|`]|\d+[.)]\s)/.test(line)) return line;
     const blocks: string[] = [];
-    for (const sentence of line.split(/(?<=[.!?])\s+(?=(?:\*\*)?[A-Z])/)) {
+    for (const sentence of line.split(/(?<=[.!?])\s+(?=(?:\*\*)?[A-Z])|(?<=[。！？])(?=[^\s\[])/)) {
       const last = blocks.at(-1);
       if (last && (last.length < 105 || last.length + sentence.length < 255))
-        blocks[blocks.length - 1] += " " + sentence;
+        blocks[blocks.length - 1] += (/[。！？]$/.test(last) ? "" : " ") + sentence;
       else blocks.push(sentence);
     }
     return blocks.join("\n\n");
@@ -189,6 +195,7 @@ export function linkAnswer(
   reports: PlayerReport[] = [],
   upgrades: ReadonlyMap<string, string> = new Map(),
   articles: GamePage[] = [],
+  subjects: {name:string;aliases?:string[]}[] = [],
 ) {
   const pages = new Map<string, { url: string; title: string }>();
   const snippets = new Map<string, string[]>();
@@ -426,13 +433,20 @@ export function linkAnswer(
     const candidate = candidates[Number(num) - 1];
     if (!candidate) return "";
     const source = pages.get(candidate.url)!;
-    const claim = claimAt(mapped, offset)
+    const original = claimAt(mapped, offset)
       .replace(/^(?:check|tip|example|first|next|then|step \d+):[ \t]+/i, "");
+    // Only bind a localised name when the catalogue identifies one subject.
+    const aliases=subjects.flatMap(({name,aliases})=>(aliases??[])
+      .filter(alias=>alias.length>=2 && original.startsWith(alias))
+      .map(alias=>({name,alias}))).sort((a,b)=>b.alias.length-a.alias.length);
+    const first=aliases[0];
+    const claim=first && !aliases.some(x=>x.alias===first.alias && x.name!==first.name)
+      ? first.name + " " + original.slice(first.alias.length).trimStart() : original;
     const tier = reportUrls.has(source.url)
       ? "community"
       : referenceLink(source.url)?.tier;
     const hardFact =
-      /\b(?:confirmed bug|officially confirmed|guaranteed fix|fixed in patch)\b/i.test(
+      /官方确认|官方確認|已证实|保证修复|公式確認|공식 확인|\b(?:confirmed bug|officially confirmed|guaranteed fix|fixed in patch)\b/i.test(
         claim,
       );
     const exactStat =
@@ -474,8 +488,9 @@ export function linkAnswer(
     ];
     const required = conditions.filter(pattern => pattern.test(claim));
     const matched = candidate.excerpts.some((excerpt) =>
-      excerpt.split(/(?<=[.!?])\s+|\n/).some((line) => {
+      excerpt.split(/(?<=[.!?])\s+|[。！？\n]/).some((line) => {
         const snippet = line.trim();
+        if (translatedMatch(claim,snippet,tier)) return true;
         if (tier === "community" && reportedSetup(claim, snippet)) return true;
         if (tier === "community" && (exactStat || /\d/.test(claim))) return false;
         if (required.some(pattern => !pattern.test(snippet))) return false;

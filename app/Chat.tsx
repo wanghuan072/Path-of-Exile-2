@@ -33,11 +33,13 @@ import { compareItems, type Values } from "./compare";
 import { compactText, conversationPatch, recentContext } from "./chat-context";
 import { dailyLimit, monthlyPlan } from "./billing/plan";
 import {
+  statLines,
   englishStatName,
   hasNonLatinText,
   playerError,
 } from "./player-language";
 import { ConfirmDialog } from "./ConfirmDialog";
+import { mergeChats } from "./chat-sync";
 import s from "./site.module.css";
 import { citationView, stripEvidenceTags } from "./game-search";
 type WebSource = {url:string;title:string};
@@ -89,6 +91,7 @@ const homeQuestions = [
 ];
 type Settings = ReturnType<typeof config>;
 type Session = {
+  sessionId?:string;
   snapshot?: string;
   patch?: string | null;
   messages: Msg[];
@@ -99,7 +102,9 @@ type Session = {
   stage?: string;
   gear: string[];
 };
-const fresh = (): Session => ({
+const sessionId=()=>Array.from(crypto.getRandomValues(new Uint32Array(4)),n=>n.toString(16).padStart(8,"0")).join("");
+const fresh = (initial=false): Session => ({
+  sessionId:initial ? undefined : sessionId(),
   messages: [],
   draft: "",
   context: [],
@@ -122,7 +127,7 @@ const example: Msg[] = [
 ];
 function parse(text: string) {
   const rows: Values = {};
-  for (const line of text.trim().split("\n")) {
+  for (const line of statLines(text).trim().split("\n")) {
     const match = line.match(/^([^=]+?)\s*=\s*([+-]?\d+(?:\.\d+)?)(%?)$/);
     if (!match)
       throw Error(
@@ -629,7 +634,7 @@ function ChatWorkspace({
   const transferKey = "exile.open:" + storageKey;
   const minimized = () => floating && !panel?.open;
   const close = panel ? () => panel.close() : undefined;
-  const [all, set] = useState<Session[]>([fresh()]),
+  const [all, set] = useState<Session[]>([fresh(true)]),
     [index, select] = useState(0),
     [ready, init] = useState(false),
     [full, expand] = useState(false),
@@ -752,6 +757,7 @@ function ChatWorkspace({
               Array.isArray(x.context),
           )
           .map((chat: Session & { character?: string; league?: string }) => {
+            chat.sessionId ||= sessionId();
             delete chat.character;
             delete chat.league;
             return chat;
@@ -768,7 +774,7 @@ function ChatWorkspace({
         const raw = sessionStorage.getItem(transferKey);
         if (raw) {
           sessionStorage.removeItem(transferKey);
-          saved.unshift(JSON.parse(raw));
+          saved.unshift({...JSON.parse(raw),sessionId:sessionId()});
           selected = 0;
         }
       }
@@ -868,7 +874,29 @@ function ChatWorkspace({
     if (ready)
       try {
         const storage = owner ? localStorage : sessionStorage;
-        const chats = all.filter(keep);
+        let chats = all.filter(keep);
+        const latest=storage.getItem(storageKey);
+        if (latest!==lastStored.current) {
+          if (busy || file) return;
+          const previous:Session[]=JSON.parse(lastStored.current||"null")?.chats??[];
+          const other:Session[]=JSON.parse(latest||"null")?.chats??[];
+          if(!Array.isArray(other) || !other.every(c=>c?.sessionId && Array.isArray(c.messages) && typeof c.draft==="string" && Array.isArray(c.gear) && Array.isArray(c.context))) return;
+          chats=mergeChats(previous,chats,other,sessionId);
+          const active=all[index];
+          const next=keep(active)?chats:[active,...chats];
+          const selected=next.findIndex(c=>c.sessionId===active.sessionId);
+          const merged=chats.length?JSON.stringify({chats,index:keep(active)?Math.max(0,selected):-1}):null;
+          if (merged!==latest) {
+            if(merged===null) storage.removeItem(storageKey);
+            else storage.setItem(storageKey,merged);
+          }
+          lastStored.current=merged;
+          queueMicrotask(()=>{
+            set(next.length?next:[fresh()]);
+            select(Math.max(0,selected));
+          });
+          return;
+        }
         const value = chats.length
           ? JSON.stringify({ chats, index: chats.indexOf(all[index]) })
           : null;
@@ -881,7 +909,7 @@ function ChatWorkspace({
           warn("Browser storage is full. Changes may not persist."),
         );
       }
-  }, [ready, all, index, storageKey, owner]);
+  }, [ready, all, index, storageKey, owner, busy, file]);
   useEffect(() => {
     if (!jump && log.current) log.current.scrollTop = log.current.scrollHeight;
   }, [messages, jump, preview, panel, reveal]);
@@ -924,7 +952,7 @@ function ChatWorkspace({
       editGear(i, v.text);
       toggle(true);
       attach(undefined);
-      warn("Check every extracted field before sending.");
+      warn(v.partial ? "Some stats were unreadable. Check and complete both items before sending." : "Check every extracted field before sending.");
     } catch (e) {
       warn(
         ctl.signal.aborted ? "Image reading interrupted. Try again when ready." : playerError(
@@ -1383,7 +1411,7 @@ function ChatWorkspace({
                   {writing && <button className={s.showReply} onClick={()=>setReveal(undefined)}>Show full answer</button>}
                   {!writing && m.content && !m.degraded && m.research && (
                     <small>
-                      {m.research.outcome === "combined" ? (m.research.included>0 ? `${m.research.included} ${m.research.included === 1 ? "source" : "sources"} available` :
+                      {m.research.outcome === "plugin_cooldown" ? "Search plugin paused · using available game data" : m.research.outcome === "combined" ? (m.research.included>0 ? `${m.research.included} ${m.research.included === 1 ? "source" : "sources"} available` :
                          m.research.returned ? "No eligible source links" : m.research.providerSearches ? "Web search returned no links" : "Web search not confirmed") :
                        m.research.outcome === "cached" ? `Recent web results · ${m.research.included} reused · ${m.research.hosts.join(", ")}` : m.research.outcome === "included"
                         ? `Web search · ${m.research.included} of ${m.research.returned} results sent to the assistant · ${m.research.hosts.join(", ")}`
@@ -1442,6 +1470,7 @@ function ChatWorkspace({
                   {!preview &&
                     !busy &&
                     i === messages.length - 1 &&
+                    !m.failure?.includes("Provider quota exhausted") &&
                     (m.failure ||
                       m.degraded ||
                       !m.content.trim()) &&

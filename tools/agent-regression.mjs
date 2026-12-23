@@ -1082,6 +1082,68 @@ check("mixed groups preserve independently supported facts without padding",()=>
   assert.equal(result.providerCited,0);
   assert.equal(result.claimChecks.removed,1);
 });
+const { mergeChats } = await import("../app/chat-sync.ts");
+const { statLines,itemClipboard } = await import("../app/player-language.ts");
+const { pageQuestions } = await import("../app/chat-starters.ts");
+check("private fields never enter public search or follow-up history",()=>{
+  for(const text of ["我的验证码是示例","パスワードはサンプル","비밀번호는 예시입니다","mi contraseña es ...","mot de passe","稀有度：普通","account-bound items, my account: foo","账号绑定装备，验证码123"]) {
+    assert.equal(publicQuestion(text),false,text);
+    assert.deepEqual(publicHistory([{role:"user",content:text}],"それは？"),[]);
+  }
+  assert.ok(publicQuestion("What is an account-bound item?"));
+  assert.ok(publicQuestion("账号绑定装备能不能交易？"));
+});
+check("short public follow-ups preserve only safe history",()=>{
+  const history=[{role:"user",content:"How do I play a Witch?"}];
+  for(const q of ["それは？","그건요?","¿Y eso?","Et ça ?","Und das?","那这个呢？"])
+    assert.deepEqual(publicHistory(history,q),history,q);
+});
+check("translated effect, subject and polarity stay bound to the same row",()=>{
+  const row={...arcPage,index:7,snippet:"Arc fires lightning at a target."};
+  for(const q of ["电弧向目标发射闪电","Arc tire un éclair sur une cible","Arc dispara un rayo a un objetivo","Arcは対象に雷を放つ"])
+    assert.equal(linkAnswer(q+" 【7】。",[row]).cited,1,q);
+  for(const q of ["电弧不会向目标发射闪电","电弧向目标发射火焰","Ice Shot向目标发射闪电","电弧向目标发射闪电并击晕","电弧向目标发射闪电。一定命中"])
+    assert.equal(linkAnswer(q+" [7]。",[row]).cited,0,q);
+  assert.equal(linkAnswer("烈焰之箭造成12火焰伤害 [8]",[{...page,index:8,name:"Burning Arrow",snippet:"Burning Arrow deals 12 fire damage."}],[],new Map(),[],[{name:"Burning Arrow",aliases:["烈焰之箭"]}]).cited,1);
+  for(const [q,expected] of [["Fireball造成12火焰伤害",1],["Fireball造成13火焰伤害",0],["Fireball造成12冰冷伤害",0]])
+    assert.equal(linkAnswer(q+" [8]",[{...page,index:8,name:"Fireball",url:"https://poe2db.tw/us/Fireball",snippet:"Fireball deals 12 fire damage."}]).cited,expected,q);
+});
+check("translated base mana costs, level and qualifiers",()=>{
+  const facts={entries:[{name:"Sample Shot",aliases:["示例射击"],kind:"skill-gems",props:{},levels:[{level:1,Mana:6}]}]};
+  for (const q of ["1级示例射击消耗30点魔力","Sample Shot レベル1 マナ消費:30","Sample Shot 1레벨 마나 소모:30","Sample Shot niveau 1 coûte 30 de mana","Sample Shot nivel 1 cuesta 30 de mana"]) {
+    const result=checkNumbers(q,facts);
+    assert.equal(result.audit.rejected,1,q);
+    assert.doesNotMatch(result.body,/30/);
+    assert.equal(checkNumbers(q.replace("30","6"),facts).audit.rejected,0);
+  }
+  for(const q of ["辅助后1级示例射击消耗30点魔力","2级示例射击消耗30点魔力","1级别的技能消耗30点魔力"])
+    assert.equal(checkNumbers(q,facts).body,q);
+});
+check("localised base stats, item level and slot limits",()=>{
+  const robe={entries:[{name:"Test Robe",kind:"items",props:{Rarity:"Base",energy_shield:91}}]};
+  assert.equal(checkNumbers("Test Robe 基础能量护盾：100",robe).audit.rejected,1);
+  assert.equal(checkNumbers("Test Robe 品质提高后基础能量护盾：100",robe).audit.checked,0);
+  assert.equal(checkNumbers("T1 能量护盾需要物品等级78",gates).audit.rejected,1);
+  assert.equal(checkNumbers("已有2个空余前缀",{crafting:{free:{prefix:1,suffix:2}}}).audit.rejected,1);
+});
+check("gear fields keep percentages and item state",()=>{
+  assert.equal(statLines("火焰抗性：23％\n最大ライフ = 55\n번개 저항 = 10%"),"Fire Resistance = 23%\nMaximum Life = 55\nLightning Resistance = 10%");
+  assert.equal(itemClipboard("稀有度：普通\nCrude Bow\n物品等级：1\n已腐化"),"Rarity: Normal\nCrude Bow\nItem Level: 1\nCorrupted");
+});
+check("section defaults have distinct prompts",()=>{
+  for(const p of ["bosses","bosses/campaign","bosses/endgame","modifiers","items","unique-items","currency","essences","omens","augments","support-gems","skill-gems"]){
+    const page=pageQuestions("/database/"+p+"/?q=abc");
+    assert.equal(new Set(page.questions).size,4);
+    assert.doesNotMatch(JSON.stringify(page),/gear and gems/);
+  }
+});
+check("busy tab cannot restore deleted conversations or lose concurrent additions",()=>{
+  const a={sessionId:"a",text:"draft"}, b={sessionId:"b",text:"new"};
+  const edited={...a,text:"done"};
+  assert.deepEqual(mergeChats([a],[edited],[b],()=> "fork"),[b]);
+  assert.deepEqual(mergeChats([a],[edited],[a,b],()=> "fork"),[edited,b]);
+  assert.deepEqual(mergeChats([a],[edited],[{...a,text:"other"}],()=> "fork").map(c=>c.text),["done","other"]);
+});
 let failed = 0;
 for (const [name, fn] of cases) {
   try {

@@ -200,7 +200,8 @@ export async function canSellAI(
   try {
     const health = await chatHealth(config.chatModel);
     const budget=await tokenBudget();
-    return !!health && !health.blocked && Number(health.last_success)>0 && !budget.pauseSales;
+    return !!health && !health.blocked && Number(health.last_success)>0 && !budget.pauseSales &&
+      !(await coolingDown(searchHealthKey(config.chatModel)));
   } catch {
     console.error("Cannot verify AI availability. New checkouts paused.");
     return false;
@@ -668,8 +669,12 @@ export async function reserveTokens(tokens:number){
 export async function releaseTokens(id:string){
   await query("DELETE FROM ai_holds WHERE id=? OR day<?",[id,Math.floor(Date.now()/dayMs)-32]);
 }
+export const searchHealthKey = (model:string) => model + ':web-lite';
+export function pauseSeconds(state:Awaited<ReturnType<typeof chatHealth>>, now=Date.now()) {
+  if (!state?.blocked || !blocksProvider(state.reason)) return 0;
+  return Math.max(0, Math.ceil((Number(state.last_failure)+1800000-now)/1000));
+}
 export async function coolingDown(model:string){
   const state=await chatHealth(model);
-  if(!state?.blocked)return false;
-  return blocksProvider(state.reason) && Date.now()-Number(state.last_failure)<1800000;
+  return pauseSeconds(state)>0;
 }

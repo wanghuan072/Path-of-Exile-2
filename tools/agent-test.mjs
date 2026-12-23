@@ -2270,4 +2270,33 @@ assert.match(await quotaTest(),/usage limit/);
 assert.equal(dispatches,1);
 assert.equal(refundsAfterQuota,2);
 delete process.env.AI_DAILY_TOKEN_LIMIT;
+globalThis.fetch=async(_url,opts)=>{
+  dispatches++;
+  const payload=JSON.parse(opts.body);
+  assert.equal(payload.web_search_options,undefined);
+  return Response.json({choices:[{finish_reason:"stop",message:{content:"Check the listed requirements before changing equipment."}}],usage:{total_tokens:64}});
+};
+const nextTurn=await quotaTest();
+assert.match(nextTurn,/Check the listed requirements/);
+assert.match(nextTurn,/plugin_cooldown/);
+assert.equal(dispatches,2);
+assert.equal(refundsAfterQuota,2);
+const {searchHealthKey,recordChatOutcome,pauseSeconds}=await import("../app/billing/store.ts");
+const activeModel=getAIConfig().chatModel;
+assert.ok(pauseSeconds(await chatHealth(searchHealthKey(activeModel)))>0);
+await recordChatOutcome(searchHealthKey(activeModel));
+for(const [message,pluginOnly] of [["",false],["model quota",false]]) {
+  let called=0;
+  globalThis.fetch=async(_url,opts)=>{
+    called++;
+    assert.equal(JSON.parse(opts.body).web_search_options.search_source,"lite");
+    return Response.json({error:{code:"401008",message}},{status:402});
+  };
+  assert.match(await quotaTest(),/temporarily offline/);
+  assert.equal(called,1);
+  assert.equal(pauseSeconds(await chatHealth(activeModel))>0,!pluginOnly);
+  assert.equal(pauseSeconds(await chatHealth(searchHealthKey(activeModel)))>0,pluginOnly);
+  await recordChatOutcome(searchHealthKey(activeModel));
+  await recordChatOutcome(activeModel);
+}
 console.log("PASS: quota and budget failures refund questions, release rejected holds, skip citation checks and do not retry");

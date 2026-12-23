@@ -18,13 +18,16 @@ const responseModels = new WeakMap<Response, string>();
 export class ProviderFailure extends Error {
   readonly issue: ServiceIssue;
   readonly status?: number;
-  constructor(issue: ServiceIssue, status?: number) {
+  pluginPaused = false;
+  readonly scope: string;
+  constructor(issue: ServiceIssue, status?: number, scope = 'unknown') {
     super(
       issue === "rate"
         ? "Provider rate limit. Try later."
         : "Provider unavailable.",
     );
     this.issue = issue;
+    this.scope = scope;
     this.status = status;
   }
 }
@@ -74,9 +77,9 @@ export function providerError(
   const scope =
     issue === "arrears"
       ? "account"
-      : /web[_ ]?search|yuanbao_search|联网搜索|搜索插件/i.test(message)
+      : /web[_ -]?search|yuanbao_search|联网搜索|搜索插件|联网检索/i.test(message)
         ? "search"
-        : /model quota|model balance|模型额度|模型免费/i.test(message)
+        : /model quota|model balance|模型额度|模型免费|模型资源包/i.test(message)
           ? "model"
           : "unknown";
   const requestId =
@@ -97,7 +100,7 @@ export function providerError(
       ? raw?.source
       : undefined,
   });
-  return new ProviderFailure(issue, status);
+  return new ProviderFailure(issue, status, scope);
 }
 export async function model(
   settings: ReturnType<typeof getAIConfig> & { safety: PromptInput },

@@ -1,7 +1,7 @@
 import { withUsageAccount } from "../ai-usage";
 import { authAvailability } from "../auth/server";
 import { getAIConfig } from "../ai-config";
-import { coolingDown, tokenBudget, reserveTrial, type TrialKind } from "./store";
+import { chatHealth, pauseSeconds, tokenBudget, reserveTrial, type TrialKind } from "./store";
 import { hasReviewAccess, billingUser, subscriptionFor } from "./waffo";
 
 export async function withAgentAccess(
@@ -24,13 +24,17 @@ export async function withAgentAccess(
   const config=getAIConfig(process.env,req.headers);
   const model=kind==="vision"?config.visionModel:config.chatModel;
   if (kind !== "related" && model) {
-    const paused = await coolingDown(model);
+    const health = await chatHealth(model);
+    const paused = pauseSeconds(health);
     if (paused || (await tokenBudget()).blocked) {
       console.warn("ai_access_paused", JSON.stringify({
-        trace, kind, reason: paused ? "provider_cooldown" : "budget", modelCalls: 0,
+        trace, kind, retryAfter: paused || undefined, issue: paused ? health?.reason : undefined, reason: paused ? "provider_cooldown" : "budget", modelCalls: 0,
       }));
-      return Response.json({error:"The assistant is temporarily offline. Please try again later."},
-        {status:503,headers:{"Cache-Control":"private, no-store"}});
+      const error = paused
+        ? "The assistant is temporarily offline. " + (health?.reason==="quota" ? "Provider quota exhausted. Service needs additional capacity. " : "Try again in " + Math.ceil(paused/60) + " min. ") + "No question was charged."
+        : "The assistant has reached its usage limit. No question was charged.";
+      return Response.json({error}, {status:503,headers:{"Cache-Control":"private, no-store",
+        ...(paused ? {"Retry-After":String(paused)} : {})}});
     }
   }
   const execute = (release?: () => Promise<void>) =>

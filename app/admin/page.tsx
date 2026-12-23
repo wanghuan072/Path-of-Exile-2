@@ -1,3 +1,4 @@
+import { searchHealthKey, pauseSeconds } from "../billing/store";
 import { headers } from "next/headers";
 import { getSessionCookie } from "better-auth/cookies";
 import { Activity, CreditCard, ShieldCheck, Users } from "lucide-react";
@@ -52,7 +53,7 @@ function QualityPanel({data}:{data:Awaited<ReturnType<typeof qualityStats>>}){
     ["合并成功率",rate("merged","attempted_merge"),ratio("merged","attempted_merge")+" 次合并尝试成功交付"],
     ["带引用的陈述句",rate("marked","sentences"),ratio("marked","sentences")+" 句，近似指标，含建议"],
     ["实际引用来源",fmt("used_sources")+" 条","每条回答内去重，按正文有效编号统计"],
-    ["联网回答平均词元",number.format(Math.round(total("avg_web_tokens"))),"含首次尝试和二次生成，限成功回答"],
+    ["联网回答平均词元",number.format(Math.round(total("avg_web_tokens"))),"每次问答最多调用一次模型，限成功回答"],
     ["平均回答耗时",time("elapsed"),fmt("completed")+" 条成功回答"],
     ["独立检索耗时",time("search_ms"),"不含合并成功的请求和缓存命中"],
     ["一次调用完成",fmt("single_turns")+" 条","重复调用 "+fmt("repeated")+" 条，仅含新版记录"],
@@ -101,11 +102,12 @@ async function ServiceHealth() {
     return <p className={s.error}>未配置可用模型，暂停正式新订阅。</p>;
   const result = await Promise.all([
     chatHealth(chatModel),
-    modelTokens(chatModel),tokenBudget(),
+    modelTokens(chatModel),tokenBudget(),chatHealth(searchHealthKey(chatModel)),
   ]).catch(() => null);
   if (!result)
     return <p className={s.error}>暂时无法读取模型监控数据，请检查数据库。</p>;
-  const [health, tokens,budget] = result;
+  const [health, tokens,budget,pluginHealth] = result;
+  const pluginPause=pauseSeconds(pluginHealth);
   const threshold = Number(
     process.env.AI_TOKEN_WARNING_THRESHOLD ??
       (chatModel === "hy4" ? 800000 : 0),
@@ -114,9 +116,10 @@ async function ServiceHealth() {
   const timestamp = (value: string | number) =>
     new Date(Number(value)).toISOString().slice(0, 19).replace("T", " ") +
     " UTC";
-  const paused = budget.pauseSales || health?.blocked || !Number(health?.last_success);
+  const paused = !!pluginPause || budget.pauseSales || health?.blocked || !Number(health?.last_success);
   return (
-    <div className={s.health} data-warning={!!paused || showWarning || budget.warning}>
+    <div className={s.health} data-warning={!!paused || showWarning || budget.warning || !!pluginPause}>
+      {pluginPause>0 && <p role="alert">联网搜索插件额度不足，Lite 暂停约 {Math.ceil(pluginPause/60)} 分钟。后续提问使用独立检索和模型，若模型单独返回额度错误将暂停生成。</p>}
       <strong>
         {chatModel} ·{" "}
         {health?.blocked && health.reason

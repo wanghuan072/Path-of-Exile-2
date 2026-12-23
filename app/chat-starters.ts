@@ -192,7 +192,16 @@ export function entryQuestions(
   );
 }
 export function pageQuestions(path: string) {
+  path = path.split(/[?#]/)[0].replace(/\/+$/, "");
   const section = path.split("/").at(-1);
+  if (path === "/database/bosses/campaign")
+    return prompts("Campaign bosses","Which campaign bosses grant permanent bonuses?","How do I find a missed optional boss?","Which resistances should I check before a boss fight?","How can I improve single-target damage while levelling?");
+  if (path === "/database/bosses/endgame" || path === "/endgame")
+    return prompts("Endgame bosses","How do I unlock my first pinnacle encounter?","Which boss keys should I save?","How can I prepare for a new boss without wasting attempts?","How do I check which drops require higher difficulty?");
+  if (path === "/database/bosses")
+    return prompts("Bosses","Which bosses should I fight for permanent upgrades?","How do I prepare for a boss that keeps killing me?","How do boss-specific drops work?","Which bosses need keys to enter?");
+  if (section === "modifiers")
+    return prompts("Item modifiers","How do I find the minimum item level for a modifier?","How can I tell whether two modifiers conflict?","How do I count open prefixes and suffixes?","How do I check which bases can roll a modifier?");
   if (path === "/campaign") return campaignQuestions();
   if (path === "/guides")
     return prompts(
