@@ -161,7 +161,7 @@ export function linkAnswer(
   articles: GamePage[] = [],
 ) {
   const pages = new Map<string, { url: string; title: string }>();
-  const snippets = new Map<string, string>();
+  const snippets = new Map<string, string[]>();
   const ids = new Map<number, string | null>();
   const returnedUrls = new Map<string, string>();
   const rejected: Record<string, number> = {};
@@ -199,11 +199,13 @@ export function linkAnswer(
       continue;
     }
     const snippet = (row as { snippet?: unknown }).snippet;
-    if (
-      typeof snippet === "string" &&
-      snippet.length > (snippets.get(link.url)?.length ?? 0)
-    )
-      snippets.set(link.url, snippet.slice(0, 1800));
+    if (typeof snippet === "string" && snippet.trim()) {
+      const excerpts = snippets.get(link.url) ?? [];
+      const excerpt = snippet.trim().slice(0, 1800);
+      if (!excerpts.includes(excerpt) && excerpts.length < 8)
+        excerpts.push(excerpt);
+      snippets.set(link.url, excerpts);
+    }
     returnedUrls.set(articleKey(url), link.url);
     const label = [name, title].find(
       (v): v is string =>
@@ -236,7 +238,6 @@ export function linkAnswer(
         ))
     )
       return;
-    snippets.set(ref.url, report.body);
     if (!pages.has(ref.url))
       pages.set(ref.url, { url: ref.url, title: report.name });
     return ref.url;
@@ -254,32 +255,41 @@ export function linkAnswer(
         }[p.origin]
     )
       return;
-    snippets.set(ref.url, p.body);
     if (!pages.has(ref.url))
       pages.set(ref.url, { url: ref.url, title: p.name });
     return ref.url;
   });
   const cited = new Map<string, number>();
+  // A provider row, an independent article and a player report can share a
+  // URL. Keep their evidence separate until each marker has passed review.
+  const candidates: {
+    url: string;
+    excerpts: string[];
+    channel: Set<string>;
+  }[] = [];
+  const slots = new Map<string, number>();
   const misses = new Map<number, number>();
   let missing = 0;
   function mark(
     url: string | undefined,
     reason: string,
-    isReport: boolean | "article" = false,
+    origin?: { id: string; body: string; channel: Set<string> },
   ) {
     if (!url) {
       missing++;
       count(reason);
       return "";
     }
-    (isReport === "article"
-      ? independentCited
-      : isReport
-        ? reportCited
-        : providerCited
-    ).add(url);
-    if (!cited.has(url)) cited.set(url, cited.size + 1);
-    return "[" + cited.get(url) + "]";
+    const key = origin?.id ?? url;
+    if (!slots.has(key)) {
+      candidates.push({
+        url,
+        excerpts: origin ? [origin.body] : (snippets.get(url) ?? []),
+        channel: origin?.channel ?? providerCited,
+      });
+      slots.set(key, candidates.length);
+    }
+    return "[" + slots.get(key) + "]";
   }
   function byIndex(key: string, destination?: string) {
     const n = providerIndex(key);
@@ -332,14 +342,18 @@ export function linkAnswer(
           return mark(
             independent[Number(key.slice(1)) - 1],
             "unknown_article",
-            "article",
+            {
+              id: key.toUpperCase(),
+              body: articles[Number(key.slice(1)) - 1]?.body ?? "",
+              channel: independentCited,
+            },
           );
         if (key && /^C/i.test(key))
-          return mark(
-            community[Number(key.slice(1)) - 1],
-            "unknown_report",
-            true,
-          );
+          return mark(community[Number(key.slice(1)) - 1], "unknown_report", {
+            id: key.toUpperCase(),
+            body: reports[Number(key.slice(1)) - 1]?.body ?? "",
+            channel: reportCited,
+          });
         if (key) return byIndex(key);
         if (!href || !label) {
           // A bare permalink is usable only if it matches an approved search row.
@@ -358,9 +372,10 @@ export function linkAnswer(
     .replace(/[ \t]+([,.;!?])/g, "$1")
     .replace(/[ \t]{2,}/g, " ")
     .trim();
-  const ordered = [...new Set([...cited.keys(), ...pages.keys()])].map((url) =>
-    pages.get(url)!,
-  );
+  const ordered = [
+    ...candidates.map((c) => pages.get(c.url)!),
+    ...pages.values(),
+  ];
   const labels = [
     ...new Set(
       articles
@@ -369,16 +384,16 @@ export function linkAnswer(
     ),
   ].sort((a, b) => b.length - a.length);
   const claimChecks = { matched: 0, unknown: 0, removed: 0 };
-  const reportUrls = new Set(reports.map((r) => r.url));
+  const reportUrls = new Set(community);
   // Check the excerpt on the cited page only. Never substitute an adjacent ID.
   const reviewed = mapped.replace(/\[(\d{1,3})\]/g, (marker, num, offset) => {
-    const source = ordered[Number(num) - 1];
-    if (!source) return marker;
+    const candidate = candidates[Number(num) - 1];
+    if (!candidate) return "";
+    const source = pages.get(candidate.url)!;
     const claim = claimAt(mapped, offset);
     const tier = reportUrls.has(source.url)
       ? "community"
       : referenceLink(source.url)?.tier;
-    const snippet = snippets.get(source.url);
     const hardFact =
       /\b(?:confirmed bug|officially confirmed|guaranteed fix|fixed in patch)\b/i.test(
         claim,
@@ -395,44 +410,79 @@ export function linkAnswer(
         clean.startsWith(l + "'s") ||
         clean.startsWith(l + "’s"),
     );
-    const evidence = (source.title + " " + (snippet ?? "")).toLowerCase();
-    const wrongSubject =
-      tier === "database" && subject && !evidence.includes(subject);
-    const wrongRole =
-      tier === "database" &&
-      /\b(?:support gem|the [a-z '-]{2,35} support (?:is|adds|has|grants|gives|fires|can)|supported (?:attacks?|skills?))\b/i.test(
-        claim,
-      ) &&
-      !/\bsupport(?:s|ed|ing)?\b/i.test(evidence);
-    const matched =
-      !!snippet &&
-      validateCitations(claim + " [1]", [
-        { title: source.title, snippet, tier, kind: "excerpt" },
-      ]).includes("[1]");
+    const named = claim.match(
+      /^(?:The )?([A-Z][a-z'’-]+(?: [A-Z][a-z'’-]+){0,4})(?= (?:is|has|fires|creates|deals|chains|triggers|grants|repeats|can|cannot|requires|adds|gives)\b)/,
+    )?.[1];
+    const topic =
+      subject ??
+      (named && !/^(It|This|That|You|They|He|She)$/.test(named)
+        ? named.toLowerCase()
+        : undefined);
+    // Shared skill names or generic verbs alone do not establish an effect.
+    // Require the damage type and the supporting words in the same sentence.
+    const damageTypes = [
+      ...claim.matchAll(
+        /\b(cold|fire|lightning|physical|chaos|elemental) damage\b/gi,
+      ),
+    ].map((m) => m[1].toLowerCase());
+    const matched = candidate.excerpts.some((excerpt) =>
+      excerpt.split(/(?<=[.!?])\s+|\n/).some((snippet) => {
+        const evidence = (source.title + " " + snippet).toLowerCase();
+        if (
+          topic &&
+          !(" " + evidence.replace(/[^a-z0-9'’-]+/g, " ") + " ").includes(
+            " " + topic + " ",
+          )
+        )
+          return false;
+        if (
+          damageTypes.some(
+            (type) => !snippet.toLowerCase().includes(type + " damage"),
+          )
+        )
+          return false;
+        if (
+          tier === "database" &&
+          /\b(?:support gem|the [a-z '-]{2,35} support (?:is|adds|has|grants|gives|fires|can)|supported (?:attacks?|skills?))\b/i.test(
+            claim,
+          ) &&
+          !/\bsupport(?:s|ed|ing)?\b/i.test(evidence)
+        )
+          return false;
+        return validateCitations(claim + " [1]", [
+          {
+            title: source.title,
+            snippet,
+            tier,
+            kind: tier === "community" ? "unverified player report" : "excerpt",
+          },
+        ]).endsWith("[1]");
+      }),
+    );
     // A guide or a player anecdote is not a stat table. Reject precise
     // claims if we cannot tie the quantity to this passage and its units.
     if (
-      wrongSubject ||
-      wrongRole ||
+      !matched ||
       (hardFact && tier !== "official") ||
-      (exactStat && (!matched || tier === "community" || tier === "guide"))
+      (exactStat && (tier === "community" || tier === "guide"))
     ) {
       claimChecks.removed++;
+      if (!candidate.excerpts.length) claimChecks.unknown++;
+      count(
+        candidate.excerpts.length ? "unsupported_claim" : "missing_excerpt",
+      );
       return "";
     }
-    if (matched) claimChecks.matched++;
-    else claimChecks.unknown++;
+    claimChecks.matched++;
+    candidate.channel.add(candidate.url);
     return marker;
   });
   const view = citationView(reviewed, ordered);
   const answer = view.body.trim();
   if (!answer) throw Error("Empty answer after removing unsupported links.");
   const sources = view.entries.map((e) => e.source);
-  cited.clear();
   for (const [i, source] of sources.slice(0, view.cited).entries())
     cited.set(source.url, i + 1);
-  for (const set of [providerCited, reportCited, independentCited])
-    for (const url of set) if (!cited.has(url)) set.delete(url);
   // No raw URL, user query, page title or snippet goes into logs.
   const indexTrace = audit.map(({ index, domain, reason, url }) => ({
     index,
@@ -446,7 +496,14 @@ export function linkAnswer(
           : url && providerCited.has(url)
             ? "cited_page"
             : "background"),
-    display: url ? cited.get(url) : undefined,
+    display:
+      !reason &&
+      index !== null &&
+      !conflicts.has(index) &&
+      url &&
+      providerCited.has(url)
+        ? cited.get(url)
+        : undefined,
   }));
   return {
     answer,

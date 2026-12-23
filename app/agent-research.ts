@@ -226,7 +226,7 @@ export async function answerTurn(
     if (sources.invalidFields) rejected.invalid_fields = sources.invalidFields;
     const filteredMarkers = rejected.filtered_marker ?? 0;
     const mappingErrors = linked.missing - filteredMarkers;
-    const validation = linked.missing
+    const validation = linked.missing || linked.claimChecks.removed
       ? linked.cited
         ? "partial"
         : "failed"

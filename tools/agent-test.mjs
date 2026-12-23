@@ -1256,10 +1256,9 @@ for(const scenario of ["complete","parts","mixed-follow","tool","foreign","inval
     assert.equal(research.returned,scenario==="no-results"?0:1);
     assert.doesNotMatch(answer,/\[\d+\]|Checked fallback/);
   } else if(scenario==="wrong-claim"){
-    // Link resolution checks ID identity. Independently verify semantic rejection.
-    const verified=validateCitations(answer,[{...simulatedPage,title:simulatedPage.name,index:1}]);
-    assert.doesNotMatch(verified,/\[1\]/);
-    if(answer.includes("[1]")) console.warn("Citation audit: a valid ID survived a mismatched skill in the displayed answer.");
+    assert.equal(research.totalCited,0);
+    assert.doesNotMatch(answer,/\[\d+\]/);
+    assert.match(answer,/Test with one pack/);
   }
 
   const single=["complete","parts","mixed-follow"].includes(scenario);

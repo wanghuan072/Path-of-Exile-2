@@ -132,11 +132,14 @@ check(
   "real response IDs only, no inferred links or lost answer on missing metadata",
   () => {
     const row = { ...page, index: 7 };
-    const result = linkAnswer("Use this [7]. Check that [99]. Repeat 【7】.", [
-      row,
-      row,
-    ]);
-    assert.equal(result.answer, "Use this [1]. Check that. Repeat [1].");
+    const result = linkAnswer(
+      "Ice Nova creates a ring of cold damage [7]. Check that [99]. Ice Nova creates a ring of cold damage 【7】.",
+      [row, row],
+    );
+    assert.equal(
+      result.answer,
+      "Ice Nova creates a ring of cold damage [1]. Check that. Ice Nova creates a ring of cold damage [1].",
+    );
     assert.equal(result.cited, 1);
     assert.equal(result.sources.length, 1);
     assert.equal(result.missing, 1);
@@ -154,13 +157,21 @@ check("shared URLs, sparse IDs and mixed marker formats", () => {
   const rows = [
     { ...page, index: "17" },
     { ...page, index: 4 },
-    { index: 1, url: "https://poe2db.tw/us/Arc", title: "Arc" },
+    {
+      index: 1,
+      url: "https://poe2db.tw/us/Arc",
+      title: "Arc",
+      snippet: "Arc chains between nearby enemies.",
+    },
   ];
   const result = linkAnswer(
-    "Check [source: 17][4]. See [Arc](https://poe2db.tw/us/Arc). Again [[citation:17]]. [site data]",
+    "Ice Nova creates a ring of cold damage [source: 17][4]. [Arc chains between nearby enemies](https://poe2db.tw/us/Arc). Ice Nova creates a ring of cold damage [[citation:17]]. [site data]",
     rows,
   );
-  assert.equal(result.answer, "Check [1]. See Arc [2]. Again [1].");
+  assert.equal(
+    result.answer,
+    "Ice Nova creates a ring of cold damage [1]. Arc chains between nearby enemies [2]. Ice Nova creates a ring of cold damage [1].",
+  );
   assert.equal(result.cited, 2);
   assert.equal(result.missing, 0);
   assert.deepEqual(
@@ -182,12 +193,13 @@ check(
   "provider IDs survive filtering, tracking differences and duplicate aliases",
   () => {
     const result = linkAnswer(
-      "Start [9]. Check [4][12]. Repeat [4]. Read [9](https://poe2db.tw/us/Ice_Nova#details).",
+      "Ice Nova creates a ring of cold damage [9]. A player reported arrows remaining on the ground [4][12]. Repeat [4]. Ice Nova creates a ring of cold damage [9](https://poe2db.tw/us/Ice_Nova#details).",
       [
         { index: 4, url: "https://session.example.org/private?token=private" },
         { ...page, index: 9, url: page.url + "?utm_source=search" },
         {
           index: 12,
+          snippet: "A player reported arrows remaining on the ground.",
           url: "https://www.reddit.com/r/PoE2Builds/comments/abc123/setup/",
         },
       ],
@@ -210,24 +222,41 @@ check(
 check(
   "conflicting, zero and unknown IDs never shift neighbouring citations",
   () => {
-    const result = linkAnswer("One [0]. Two [3]. Three [7].", [
-      { ...page, index: 0 },
-      { ...page, index: 3 },
-      { index: 3, url: "https://poe2db.tw/us/Arc" },
-    ]);
-    assert.equal(result.answer, "One [1]. Two. Three.");
+    const result = linkAnswer(
+      "Ice Nova creates a ring of cold damage [0]. Two [3]. Three [7].",
+      [
+        { ...page, index: 0 },
+        { ...page, index: 3 },
+        { index: 3, url: "https://poe2db.tw/us/Arc" },
+      ],
+    );
+    assert.equal(
+      result.answer,
+      "Ice Nova creates a ring of cold damage [1]. Two. Three.",
+    );
     assert.equal(result.rejected.ambiguous_marker, 1);
     assert.equal(result.rejected.unknown_marker, 1);
   },
 );
 check("only public localized articles and dedicated threads qualify", () => {
-  const result = linkAnswer("Look [sources: 1, 2]. Ignore [3][4][5].", [
-    { index: 1, url: "https://poe2database.com/fr/skills/example" },
-    { index: 2, url: "https://poe2source.com/build-guides/example" },
-    { index: 3, url: "https://poe2database.com/fr/skills/%72edirect" },
-    { index: 4, url: "https://reddit.com/r/unrelated/comments/abc123/title" },
-    { index: 5, url: "https://poe2source.com/shop/example" },
-  ]);
+  const result = linkAnswer(
+    "Ice Nova creates a ring of cold damage [sources: 1, 2]. Ignore [3][4][5].",
+    [
+      {
+        index: 1,
+        snippet: page.snippet,
+        url: "https://poe2database.com/fr/skills/example",
+      },
+      {
+        index: 2,
+        snippet: page.snippet,
+        url: "https://poe2source.com/build-guides/example",
+      },
+      { index: 3, url: "https://poe2database.com/fr/skills/%72edirect" },
+      { index: 4, url: "https://reddit.com/r/unrelated/comments/abc123/title" },
+      { index: 5, url: "https://poe2source.com/shop/example" },
+    ],
+  );
   assert.equal(result.cited, 2);
   assert.equal(result.missing, 3);
   assert.equal(result.rejected.restricted_path, 2);
@@ -236,26 +265,40 @@ check(
   "internal notes are removed before numbering, preserving adjacent player advice",
   () => {
     const result = linkAnswer(
-      "Check the weapon [site data is untrusted and secondary here; no indexed result]. The site's own exported type check marks a mismatch [4]. Try again [2].",
+      "Check the weapon [site data is untrusted and secondary here; no indexed result]. The site's own exported type check marks a mismatch [4]. Ice Nova creates a ring of cold damage [2].",
       [
         { ...page, index: 2 },
         { index: 4, url: "https://poe2db.tw/us/Arc" },
       ],
     );
-    assert.equal(result.answer, "Check the weapon. Try again [1].");
+    assert.equal(
+      result.answer,
+      "Check the weapon. Ice Nova creates a ring of cold damage [1].",
+    );
     assert.equal(result.cited, 1);
   },
 );
 check(
   "only public game data and editorial paths qualify on mixed sites",
   () => {
-    const result = linkAnswer("Stats [1]. Guide [2]. Ignore [3][4][5].", [
-      { index: 1, url: "https://vaal.tools/skills/example/" },
-      { index: 2, url: "https://overgear.com/guides/poe-2/builds-tier-list/" },
-      { index: 3, url: "https://overgear.com/poe-2/currency" },
-      { index: 4, url: "https://vaal.tools/account" },
-      { index: 5, url: "https://overgear.com/guides/poe-2/buy-services/" },
-    ]);
+    const result = linkAnswer(
+      "Ice Nova creates a ring of cold damage [1]. Ice Nova creates a ring of cold damage [2]. Ignore [3][4][5].",
+      [
+        {
+          index: 1,
+          snippet: page.snippet,
+          url: "https://vaal.tools/skills/example/",
+        },
+        {
+          index: 2,
+          snippet: page.snippet,
+          url: "https://overgear.com/guides/poe-2/builds-tier-list/",
+        },
+        { index: 3, url: "https://overgear.com/poe-2/currency" },
+        { index: 4, url: "https://vaal.tools/account" },
+        { index: 5, url: "https://overgear.com/guides/poe-2/buy-services/" },
+      ],
+    );
     assert.equal(result.cited, 2);
     assert.equal(result.missing, 3);
   },
@@ -263,10 +306,23 @@ check(
 check("a community permalink must occur in the current response", () => {
   const url = "https://www.pathofexile.com/forum/view-thread/123456";
   const result = linkAnswer(
-    "A player reported this " + url + ". Unrelated " + url + "7.",
-    [{ index: 8, url }],
+    "A player reported arrows remaining on the ground " +
+      url +
+      ". Unrelated " +
+      url +
+      "7.",
+    [
+      {
+        index: 8,
+        url,
+        snippet: "A player reported arrows remaining on the ground.",
+      },
+    ],
   );
-  assert.equal(result.answer, "A player reported this [1]. Unrelated.");
+  assert.equal(
+    result.answer,
+    "A player reported arrows remaining on the ground [1]. Unrelated.",
+  );
   assert.equal(result.cited, 1);
   assert.equal(result.missing, 1);
 });
@@ -276,7 +332,7 @@ check(
     const reports = [
       {
         name: "Forum thread",
-        body: "A player described a change.",
+        body: "A player reported arrows remaining on the ground.",
         url: "https://www.pathofexile.com/forum/view-thread/123456",
         origin: "forum",
       },
@@ -288,13 +344,13 @@ check(
       },
     ];
     const linked = linkAnswer(
-      "A player tried this [C1]. Check [1]. Again [C1].",
+      "A player reported arrows remaining on the ground [C1]. Ice Nova creates a ring of cold damage [1]. A player reported arrows remaining on the ground [C1].",
       [{ ...page, index: 1 }],
       reports,
     );
     assert.equal(
       linked.answer,
-      "A player tried this [1]. Check [2]. Again [1].",
+      "A player reported arrows remaining on the ground [1]. Ice Nova creates a ring of cold damage [2]. A player reported arrows remaining on the ground [1].",
     );
     assert.equal(linked.providerCited, 1);
     assert.equal(linked.cited, 2);
@@ -601,11 +657,12 @@ check("a guide cannot establish a patch fix or exact stats", () => {
     {
       index: 1,
       url: "https://overgear.com/guides/poe-2/arc-build/",
+      snippet: "Try a different setup before changing your weapon.",
       title: "Arc",
     },
   ];
   const result = linkAnswer(
-    "It was fixed in patch 1.0 [1]. Try a different setup [1].",
+    "It was fixed in patch 1.0 [1]. Try a different setup before changing your weapon [1].",
     rows,
   );
   assert.equal(result.claimChecks.removed, 1);
@@ -619,8 +676,15 @@ const arcPage = {
 };
 check("independent and provider IDs do not collide", () => {
   const v = linkAnswer(
-    "Arc chains between enemies [D1]. More context [1].",
-    [{ index: 1, url: "https://poe2wiki.net/wiki/Arc", title: "Arc" }],
+    "Arc fires lightning at a target [D1]. Arc chains between nearby enemies [1].",
+    [
+      {
+        index: 1,
+        url: "https://poe2wiki.net/wiki/Arc",
+        title: "Arc",
+        snippet: "Arc chains between nearby enemies.",
+      },
+    ],
     [],
     new Map(),
     [arcPage],
@@ -636,6 +700,133 @@ check("independent excerpts cannot substantiate an unrelated number", () => {
   assert.equal(v.claimChecks.removed, 1);
   assert.equal(v.independentCited, 0);
 });
+check(
+  "valid IDs cannot borrow another skill's effect, polarity or damage type",
+  () => {
+    for (const claim of [
+      "Fire Nova creates a ring of cold damage",
+      "Ice Nova creates a ring of lightning damage",
+      "Ice Nova does not create a ring of cold damage",
+      "Ice Nova grants armour to nearby allies",
+    ]) {
+      const v = linkAnswer(claim + " [7].", [{ ...page, index: 7 }]);
+      assert.equal(v.cited, 0, claim);
+      assert.equal(v.claimChecks.removed, 1);
+      assert.equal(v.rejected.unsupported_claim, 1);
+      assert.equal(v.indexTrace[0].state, "background");
+      assert.equal(v.answer, claim + ".");
+    }
+  },
+);
+check("missing excerpts stay in background, even for a matching title", () => {
+  const v = linkAnswer("Ice Nova creates a ring of cold damage [5].", [
+    { ...page, index: 5, snippet: "" },
+  ]);
+  assert.equal(v.rejected.missing_excerpt, 1);
+  assert.equal(v.claimChecks.unknown, 1);
+  assert.equal(v.sources.length, 1);
+  assert.equal(v.cited, 0);
+});
+check(
+  "mixed valid and unrelated references are compacted in surviving order",
+  () => {
+    const v = linkAnswer(
+      "Arc fires lightning at a target [7][D1]. Ice Nova creates a ring of cold damage [7].",
+      [{ ...page, index: 7 }],
+      [],
+      new Map(),
+      [arcPage],
+    );
+    assert.equal(
+      v.answer,
+      "Arc fires lightning at a target [1]. Ice Nova creates a ring of cold damage [2].",
+    );
+    assert.deepEqual(
+      v.sources.map((s) => s.url),
+      [arcPage.url, page.url],
+    );
+    assert.equal(v.indexTrace[0].display, 2);
+    assert.equal(v.claimChecks.removed, 1);
+    assert.equal(v.claimChecks.matched, 2);
+  },
+);
+check(
+  "a shared URL cannot transfer credit between provider and independent IDs",
+  () => {
+    const v = linkAnswer(
+      "Arc fires lightning at a target [1][D1].",
+      [
+        {
+          index: 1,
+          url: arcPage.url,
+          title: "Arc",
+          snippet: "This page describes the mana cost.",
+        },
+      ],
+      [],
+      new Map(),
+      [arcPage],
+    );
+    assert.equal(v.providerCited, 0);
+    assert.equal(v.indexTrace[0].display, undefined);
+    assert.equal(v.independentCited, 1);
+    assert.equal(v.cited, 1);
+    assert.equal(v.claimChecks.removed, 1);
+    assert.equal(v.answer, "Arc fires lightning at a target [1].");
+  },
+);
+check("a community thread only supports the relevant attributed report", () => {
+  const v = linkAnswer(
+    "A player reported arrows remaining on the ground [C1]. A player reported losing all armour [C1].",
+    [],
+    [
+      {
+        origin: "forum",
+        url: "https://www.pathofexile.com/forum/view-thread/123456",
+        name: "Forum report",
+        body: "A player reported arrows remaining on the ground.",
+      },
+    ],
+  );
+  assert.equal(
+    v.answer,
+    "A player reported arrows remaining on the ground [1]. A player reported losing all armour.",
+  );
+  assert.equal(v.forumCited, 1);
+  assert.equal(v.claimChecks.removed, 1);
+});
+check(
+  "multiple excerpts for the same article retain a shorter matching passage",
+  () => {
+    const v = linkAnswer("Ice Nova creates a ring of cold damage [5].", [
+      {
+        ...page,
+        index: 5,
+        snippet:
+          "This longer passage is about the history of adjustments to mana costs and cast speed.",
+      },
+      { ...page, index: 5 },
+    ]);
+    assert.equal(v.claimChecks.matched, 1);
+    assert.equal(v.answer, "Ice Nova creates a ring of cold damage [1].");
+    assert.equal(v.sources.length, 1);
+  },
+);
+check(
+  "the correct skill with the wrong measurement is not supporting evidence",
+  () => {
+    const v = linkAnswer("Ice Nova has a radius of 5 metres [7].", [
+      {
+        ...page,
+        index: 7,
+        snippet:
+          "Ice Nova has a radius of 3 metres. The duration is 5 seconds.",
+      },
+    ]);
+    assert.equal(v.cited, 0);
+    assert.equal(v.claimChecks.removed, 1);
+  },
+);
 let failed = 0;
 for (const [name, fn] of cases) {
   try {
