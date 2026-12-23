@@ -18,7 +18,7 @@ import {
   answerStyle,
   followInstructions,
   parseFollow,
-  publicQuestion,
+  type searchRoute,
   combinedDraft,
   referenceLink,
   stripEvidenceTags,
@@ -31,7 +31,7 @@ export async function answerTurn(
   question: string,
   history: Message[],
   local: unknown,
-  privateContext: boolean,
+  route: ReturnType<typeof searchRoute>,
   signal: AbortSignal,
   quality: Quality | undefined,
   send: (type: string, data: string) => void,
@@ -39,14 +39,7 @@ export async function answerTurn(
   subjects: string[] = [],
   skills: string[] = [],
 ) {
-  const search =
-    process.env.AI_WEB_SEARCH === "lite" &&
-    settings.endpoint ===
-      "https://tokenhub.tencentmaas.com/v1/chat/completions" &&
-    /^hy4(-flash)?$/.test(settings.chatModel ?? "") &&
-    !privateContext &&
-    publicQuestion(question) &&
-    history.every((m) => m.role !== "user" || publicQuestion(m.content));
+  const search = route === "lite";
   send(
     "status",
     search ? "Checking current Path of Exile 2 sources…" : "Generating answer…",
@@ -86,7 +79,7 @@ export async function answerTurn(
         answerStyle(question),
         followInstructions,
         "Make both follow-ups specific to the skills, gear or encounter discussed. Ask about different next decisions. No links, citations or personal details in follow-ups.",
-        "Read what the player already tried. Don't assume they made a mistake. When an action fails, distinguish no activation from activation with no effect. Give each plausible outcome its own short bullet with a next action. Explain how to use a successful check in normal play. For longer answers, use two or three short ## headings with numbered steps and brief paragraphs. Skip unrelated mechanics, formulaic transitions, and repeated warnings.",
+        "Use history only to resolve a follow-up. Local records are optional background, never a reason to change the subject. Ignore similar names, unrelated locations and stale or conflicting local notes. Favor direct, current sources about the exact subject. Never mention internal metadata. Explain a decision before any steps. Only troubleshoot a reported malfunction, using safe reversible checks. Respect what the player already tried.",
         pages.length
           ? "Use the independent articles below alongside live search. Cite their exact [D1] style IDs next to the specific statement. Use the page for the named subject, including separate pages for a support and an active skill. Never use an unrelated stat or infer compatibility from a name."
           : "",

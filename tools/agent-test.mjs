@@ -1092,6 +1092,31 @@ const report = "I'm putting plenty of lightning rods on the ground and shoot sal
 assert.equal(gameSearch("Are these gems compatible?",endpoint,"hy4"),undefined);
 assert.equal(gameSearch("技能兼容但不触发",endpoint,"hy4")?.search_source,"lite");
 assert.equal(gameSearch("Nothing works, contact me at user@example.com",endpoint,"hy4"),undefined);
+{
+  const calls = [];
+  const previous = "My email: private@example.org";
+  const question = "Temple tier 3: is this upgrade worth keeping?\nWhat would I lose?";
+  const before = checked.length;
+  globalThis.fetch = async (_url, options) => {
+    if (!options?.body) return new Response(null, {status:404});
+    const body = JSON.parse(options.body);
+    calls.push(body);
+    return Response.json({choices:[{finish_reason:"stop",message:{
+      content:"Consider the cost before committing.", search_results:[],
+    }}]});
+  };
+  await chat({snapshot,messages:[
+    {role:"user", content:previous},
+    {role:"assistant", content:"Confidential reply"},
+    {role:"user", content:question},
+  ]},req).text();
+  assert.equal(calls.length,1);
+  assert.equal(calls[0].web_search_options?.search_source,"lite");
+  assert.equal(calls[0].messages.at(-1).content,question);
+  assert.doesNotMatch(JSON.stringify(calls[0]),/private@example|Confidential reply/);
+  assert.ok(checked.slice(before).some(text => text.includes(previous)));
+  assert.ok(!gameContext(calls[0]).entries.some(e => /hideout/i.test(e.name)));
+}
 let lookup, synthesis;
 globalThis.fetch=async(url,options)=>{
   const body=JSON.parse(options.body);

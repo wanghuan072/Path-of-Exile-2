@@ -14,7 +14,7 @@ import {
   saveQuality,
 } from "./billing/store";
 import { checkOutput, checkPrompt, SafetyError } from "./prompt-safety";
-import { citationStats } from "./game-search";
+import { citationStats, publicHistory, searchRoute } from "./game-search";
 import { getAIConfig } from "./ai-config";
 import { beginQuality, timedScan } from "./ai-usage";
 import {
@@ -364,10 +364,41 @@ export function chat(
   const x = schema.parse(input),
     a = db(),
     q = x.messages.at(-1)!;
+  const settings = {
+    ...getAIConfig(process.env, req.headers),
+    safety: {
+      kind: "chat" as const,
+      parts: [
+        ...x.messages.map((m) => m.content),
+        x.character,
+        x.stage,
+        x.league,
+        ...(x.items ?? []).flatMap((item) => Object.keys(item)),
+      ],
+    },
+  };
+  const route = searchRoute(
+    q.content,
+    settings,
+    !!(
+      x.items ||
+      (x.league && !/^(?:standard|hardcore|conquerors of wraeclast)$/i.test(x.league)) ||
+      x.character ||
+      (x.stage &&
+        !/^(?:campaign|early-maps|endgame|act [1-6]|acts 5-6|early maps|early endgame)$/i.test(
+          x.stage,
+        ))
+    ),
+  );
+  const previousMessages = x.messages.slice(0, -1);
+  const history = route === "lite"
+    ? publicHistory(previousMessages, q.content)
+    : previousMessages;
+  const messages = [...history, q];
   const context = x.context
     .map((id) => a.byId.get(id) ?? libraryContext(id))
     .filter((entry): entry is Entry => entry !== undefined);
-  const playerText = x.messages
+  const playerText = messages
     .filter((entry) => entry.role === "user")
     .map((entry) => entry.content)
     .join("\n");
@@ -381,7 +412,7 @@ export function chat(
   const startedAt = Date.now();
   const signal = AbortSignal.any([req.signal, AbortSignal.timeout(73000)]);
   const requestedVersion = conversationPatch(
-    x.patch === undefined ? x.messages : [q],
+    x.patch === undefined ? messages : [q],
     x.patch ?? undefined,
   );
   const patch =
@@ -419,7 +450,7 @@ export function chat(
     name: e.name,
     kind: e.kind,
     type: e.type,
-    body: e.body,
+    body: e.body.replace(/[^.!?]*\b(?:export identifier|unmapped export|exported metadata)\b[^.!?]*[.!?]?/gi, "").trim(),
     patch: e.patch === "Unmapped export" ? undefined : e.patch,
     props: e.props,
     stages: e.stages,
@@ -454,7 +485,7 @@ export function chat(
   }
   const ascendancyQuestion =
     /ascendanc|deadeye|pathfinder|升华|锐眼|追猎者|药侠/i.test(q.content);
-  const recentClassQuestion = x.messages
+  const recentClassQuestion = messages
     .slice(0, -1)
     .reverse()
     .find(
@@ -463,7 +494,13 @@ export function chat(
         /ascendanc|升华/i.test(message.content) &&
         a.findClasses(message.content).length > 0,
     );
-  const currentMatches = a.search(q.content, { patch });
+  const currentMatches = a.search(q.content, { patch }).filter((entry) => {
+    if (route !== "lite" || namesEntry(q.content, entry)) return true;
+    // A shared noun alone is not evidence for a location or cosmetic.
+    if (/hideout|encounter access/i.test(entry.name + " " + entry.type) ||
+        entry.kind === "areas") return false;
+    return hasFocusedKnowledge(q.content, [entry]);
+  });
   const exact = currentMatches.filter((e) => namesEntry(q.content, e));
   // A short support name may also be the end of an active skill name.
   const shorthand = exact.filter(
@@ -521,7 +558,7 @@ export function chat(
       ? skillEntries.filter((entry) => namesEntry(q.content, entry))
       : [];
     if (requested.length && !skills.length) {
-      for (const previous of x.messages.slice(-3, -1).reverse()) {
+      for (const previous of messages.slice(-3, -1).reverse()) {
         const mentioned = skillEntries.filter((entry) =>
           namesEntry(previous.content, entry),
         );
@@ -577,6 +614,9 @@ export function chat(
           ).values(),
         ]
       : [];
+  const related = route === "lite"
+    ? currentMatches.slice(0, exact.length ? 0 : 2)
+    : currentMatches.slice(0, exact.length ? 2 : 6);
   collect([
     ...new Map(
       [
@@ -587,7 +627,7 @@ export function chat(
         ...currentMatches.filter(
           (e) => e.id.startsWith("player-tool:") || e.kind === "patches",
         ),
-        ...currentMatches.slice(0, exact.length ? 2 : 6),
+        ...related,
         ...a.linked(
           context.flatMap((e) => (e.kind === "builds" ? e.links : [])),
         ),
@@ -661,19 +701,6 @@ export function chat(
         excerpt: e.body.slice(0, 420),
       }));
   };
-  const settings = {
-    ...getAIConfig(process.env, req.headers),
-    safety: {
-      kind: "chat" as const,
-      parts: [
-        ...x.messages.map((m) => m.content),
-        x.character,
-        x.stage,
-        x.league,
-        ...(x.items ?? []).flatMap((item) => Object.keys(item)),
-      ],
-    },
-  };
   if (
     !settings.chatEnabled &&
     !evidence.size &&
@@ -714,7 +741,7 @@ export function chat(
   const quality = beginQuality();
   console.info(
     "chat_started",
-    JSON.stringify({ trace, askAgain: !!x.askAgain }),
+    JSON.stringify({ trace, searchRoute: route, askAgain: !!x.askAgain }),
   );
   return new Response(
     new ReadableStream({
@@ -810,7 +837,7 @@ export function chat(
               }
             }
             if (!hasFocusedKnowledge(q.content, currentMatches)) {
-              for (const prior of x.messages.slice(0, -1).reverse()) {
+              for (const prior of messages.slice(0, -1).reverse()) {
                 if (prior.role !== "user") continue;
                 const matches = a
                   .search(prior.content, { patch })
@@ -839,16 +866,9 @@ export function chat(
           const result = await answerTurn(
             settings,
             q.content,
-            x.messages.slice(0, -1),
+            history,
             localData,
-            !!(
-              rows ||
-              x.character ||
-              (x.stage &&
-                !/^(?:campaign|early-maps|endgame|act [1-6]|acts 5-6|early maps|early endgame)$/i.test(
-                  x.stage,
-                ))
-            ),
+            route,
             signal,
             quality,
             send,
@@ -872,7 +892,7 @@ export function chat(
                     ...localFollow(
                       q.content,
                       answer,
-                      x.messages.at(-3)?.content,
+                      messages.at(-3)?.content,
                       context.find(
                         (e) =>
                           [
@@ -932,6 +952,7 @@ export function chat(
               "game_answer_quality",
               JSON.stringify({
                 trace,
+                searchRoute: route,
                 outcome: quality.outcome,
                 ...quality.coverage,
                 ...turnStats,

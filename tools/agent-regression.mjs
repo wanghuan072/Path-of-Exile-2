@@ -32,6 +32,9 @@ const { claimDispatch, SearchSources, linkAnswer } =
   await import("../app/agent-sources.ts");
 const {
   gameSearch,
+  answerStyle,
+  searchRoute,
+  publicHistory,
   searchEvidence,
   singlePassAnswer,
   finalizeReferences,
@@ -827,6 +830,42 @@ check(
     assert.equal(v.claimChecks.removed, 1);
   },
 );
+const provider = {
+  chatModel: "hy4",
+  endpoint: "https://tokenhub.tencentmaas.com/v1/chat/completions",
+};
+for (const question of [
+  "Tier 3: which upgrade should I keep?\nI play solo.",
+  "Ranger/Monk: which is better for early maps?",
+  "战士：开荒用什么？\n升华怎么选？",
+  "Patch 1.0.0: did the drop rate change?",
+]) check("public punctuation " + question, () => {
+  assert.equal(searchRoute(question, provider, false, "lite"), "lite");
+});
+for (const sensitive of [
+  "me＠example.com", "secret: foo", "https://example.org/q", "site.com/path",
+  "user#1234", "127.0.0.1", "C:/Users/somebody", "/home/user/private",
+  "电话：138 0000 1234", "Bearer: test", "my account: player",
+]) check("block private input " + sensitive, () => {
+  assert.equal(searchRoute(sensitive, provider, false, "lite"), "sensitive_question");
+});
+check("privacy boundary and recent follow-up", () => {
+  const pair = [{role:"user",content:"How does Ice Shot work?"},{role:"assistant",content:"Use a bow."}];
+  const history = [{role:"user",content:"my email: private@example.org"},{role:"assistant",content:"Private reply"}, ...pair];
+  assert.deepEqual(publicHistory(history,"What supports fit it?"),pair);
+  assert.deepEqual(publicHistory(history,"How do I start farming maps?"),[]);
+  assert.deepEqual(publicHistory([pair[0], {role:"assistant",content:"a".repeat(800)}],"What should I pair it with?"),[pair[0]]);
+  assert.deepEqual(publicHistory(history,"Is it worth selling a rare belt?"),[]);
+  assert.equal(searchRoute("Which skill?",provider,true,"lite"),"private_context");
+  assert.equal(searchRoute("Which skill?",provider,false,"off"),"disabled");
+  assert.equal(searchRoute("a".repeat(601),provider,false,"lite"),"question_length");
+});
+check("decision advice and diagnosis have separate formats", () => {
+  assert.match(answerStyle("Is it worth selling this ring?"),/opportunity cost/);
+  assert.match(answerStyle("我的装备值得腐化吗？"),/irreversible/);
+  assert.match(answerStyle("My gem won't trigger"),/one variable/);
+  assert.doesNotMatch(answerStyle("How does armour work?"),/experiment|quick test/);
+});
 let failed = 0;
 for (const [name, fn] of cases) {
   try {
