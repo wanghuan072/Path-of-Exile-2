@@ -50,6 +50,7 @@ jobs:
           ln -s "$PWD/node_modules" "$RUNNER_TEMP/verify/node_modules"
           cd "$RUNNER_TEMP/verify"
           npm test
+          npm run test:agent:offline
           node tools/test-updates.mjs
       - name: Publish changed data to the Vercel production branch
         env:
