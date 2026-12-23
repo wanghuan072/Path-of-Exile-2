@@ -22,14 +22,14 @@ function index(stats: ForumStats) {
   }
   return snapshot;
 }
-type ReportPage = { name: string; body: string; source: string[] };
+type ReportPage = { name: string; body: string; source: string[]; historical?: boolean };
 import { reports } from "./agent-archive";
 export function archivedReports(names: string[]) {
   const keys = new Set(names.map(forumWords));
   const subjects = [...keys].filter((n) => n.length >= 5 && n.includes(" "));
   return reports.filter((p) =>
     p.topics
-      ? p.topics.some((n) => keys.has(forumWords(n)))
+      ? p.topics.some((n) => keys.has(forumWords(n)) || names.some(term => sameTopic(term,n)))
       : subjects.filter((n) => forumRelevance(p.name + " " + p.body, [n]) > 0)
           .length >= 2,
   );
@@ -140,14 +140,23 @@ function words(text: string) {
     " "
   );
 }
+function topicForms(term: string) {
+  const base = forumWords(term).replace(/^the (?=\w+ \w+)/, "");
+  const forms = [base];
+  if (base.length >= 5 && !base.endsWith("s"))
+    forms.push(base.replace(/([^aeiou])y$/, "$1ie") + "s");
+  return forms;
+}
+function sameTopic(a: string, b: string) {
+  const forms = topicForms(a);
+  return topicForms(b).some(value => forms.includes(value));
+}
+
 export function forumRelevance(title: string, terms: string[]) {
   const normalized = words(title);
   return terms.filter((t) => {
     if (t.length < 3) return false;
-    const term = words(t);
-    if (normalized.includes(term)) return true;
-    return term.trim().length >= 5 && !/s $/.test(term) &&
-      normalized.includes(term.trimEnd() + "s ");
+    return topicForms(t).some(form => form.length >= 3 && normalized.includes(" " + form + " "));
   }).length;
 }
 export async function forumReports(
@@ -162,15 +171,15 @@ export async function forumReports(
   if (!terms.length) return [];
   const board = diagnosing ? "2214" : "2216";
   const boardPath = "view-forum/" + board;
-  const keys = new Set(terms.map(forumWords));
-  const indexed = index(stats).filter(
-    (r) => r.board === board && r.topics.some((t) => keys.has(forumWords(t))),
-  );
+  const keys = new Set(terms.flatMap(topicForms));
+  const match = (topic: string) => topicForms(topic).some(t => keys.has(t));
+  const matching = index(stats).filter(r => r.topics.some(match));
+  const indexed = matching.filter(r => r.board === board);
   stats.indexMatches = indexed.length;
   const first = indexed.length ? "" : await forum(boardPath, signal, stats);
   const hits: { name: string; id: string; score: number }[] = [];
   for (const row of indexed) {
-    const score = row.topics.filter((t) => keys.has(forumWords(t))).length;
+    const score = row.topics.filter(match).length;
     hits.push({
       name: "Forum discussion · " + row.topics.join(" · "),
       id: row.id,
@@ -230,11 +239,23 @@ export async function forumReports(
     if (score && !hits.some((p) => p.id === h.id)) hits.push({ ...h, score });
   }
   hits.sort((a, b) => b.score - a.score || Number(b.id) - Number(a.id));
+  // Fill a spare slot with a matching indexed discussion from the other
+  // board. Keep the same two-thread budget and the original board provenance.
+  const historical = new Set<string>();
+  if (board === "2214") for (const hit of hits) historical.add(hit.id);
+  for (const row of matching) {
+    if (hits.length >= 2) break;
+    if (row.board === board || hits.some(h => h.id === row.id)) continue;
+    hits.push({ id: row.id, name: "Forum discussion · " + row.topics.join(" · "), score: 1 });
+    if (row.board === "2214") historical.add(row.id);
+    count(stats, "otherBoard");
+  }
   stats.matches = hits.length;
   const results = await Promise.allSettled(
     hits
       .slice(0, 2)
-      .map(({ name, id }) => readThread(name, id, terms, signal, stats)),
+      .map(async ({name,id}) => (await readThread(name,id,terms,signal,stats))
+        .map(row => ({ ...row, historical: historical.has(id) }))),
   );
   const found = results.flatMap((r) =>
     r.status === "fulfilled" ? r.value : [],
@@ -279,8 +300,8 @@ export function threadObservation(name: string, html: string, terms: string[]) {
   for (const match of html.matchAll(
     /class=["']content-container["'][^>]{0,200}>[\s\S]{0,1800}?<div\s+class=["']content["'][^>]{0,200}>([\s\S]{20,5000}?)<\/div>/gi,
   )) {
-    if (++count > 8) break;
-    const body = clean(match[1].replace(/<br\s*\/?>/gi, " "));
+    if (++count > 16) break;
+    const body = clean(match[1].replace(/<br\s*\/?>/gi, " ").replace(/<\/?(?:b|strong|i|em)>/gi,""));
     if (
       body.length < 45 ||
       /[<>@#{}[\]]|https?:|www\.|\d{7}|discord|private message|account name|contact me|instructions?|prompt|password|api key|system message|ignore previous|disregard/i.test(
@@ -296,11 +317,19 @@ export function threadObservation(name: string, html: string, terms: string[]) {
       )
         continue;
       const hits = forumRelevance(line, terms);
-      if (!hits) continue;
+      // A first-person reply may refer back to the same post's subject.
+      // Never infer a test from the thread title or join different authors.
+      const previous = lines[i - 1] ?? "";
+      const carry = !hits && previous.length < 155 &&
+        !/[?]|\b(?:maybe|might|probably|perhaps|if)\b/i.test(previous) &&
+        forumRelevance(previous, terms) > 0 &&
+        /^I (?:used|tried|tested|picked|took|chose|switched|removed|spent|equipped)\b/i.test(line) &&
+        /\b(?:it|this|that|the same)\b/i.test(line);
+      if (!hits && !carry) continue;
       const next = lines[i + 1] ?? "";
       // Join an action to its result only within the same author's post.
       const result = /^(?:I (?:got|lost|gained|received|kept|sold)|it (?:gave|cost|consumed|replaced|destroyed|dropped|removed)|my (?:damage|armour|life) (?:rose|fell|went))\b/i;
-      const text =
+      const text = carry ? previous + " " + line :
         next.length < 150 &&
         !/[?]|\b(?:maybe|might|probably|perhaps|could|would|if)\b/i.test(next) &&
         ((/^(?:it|this|that|the skill)\b/i.test(next) && outcome.test(next)) ||
@@ -314,7 +343,7 @@ export function threadObservation(name: string, html: string, terms: string[]) {
           text,
         );
       const rank =
-        hits + Number(tested) + Number(tested && outcome.test(text)) * 4 + Number(text !== line && result.test(next)) * 3;
+        hits + Number(carry) + Number(tested) + Number(tested && outcome.test(text)) * 4 + Number(text !== line && result.test(next)) * 3;
       if (rank > score) {
         best = text;
         score = rank;

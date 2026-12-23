@@ -907,6 +907,39 @@ check("long paragraphs wrap without detaching or reordering citations", () => {
   assert.match(result.answer,/\n\n/);
   assert.equal(result.answer.replace(/\s+/g," "),text.replaceAll("[7]","[1]"));
 });
+check("Wikily public sections, attribution and tracking removal", () => {
+  const root = "https://wikily.gg/path-of-exile-2/";
+  for(const path of ["temple/morphology-mechanism", "temple/corruption-altar", "gems/ice-nova", "modifiers/bows","patches/0-5-3-patch-notes"]) {
+    assert.equal(referenceLink(root+path+"?utm_source=qa#topic")?.url,root+path);
+  }
+  for(const path of ["temple/login","temple/foo%2fbar","temple/foo?url=other","shop/items","temple/abc/def","gems/arc?utm_source=a&next=b"])
+    assert.equal(referenceLink(root+path),undefined);
+  const linked = linkAnswer("Ice Nova creates a ring of cold damage [4].",[
+    { ...page,index:4,url:root+"gems/ice-nova" }
+  ]);
+  assert.equal(linked.cited,1);
+  assert.equal(linked.mappingErrors ?? linked.missing,0);
+});
+check("do not promote a cap to a guarantee or reverse eligibility", () => {
+  const row = { ...page,index:1,snippet:"Ice Nova hits up to 3 targets on corrupted maps." };
+  for(const claim of ["Ice Nova hits 3 targets on corrupted maps","Ice Nova hits up to 3 targets on uncorrupted maps"])
+    assert.equal(linkAnswer(claim+" [1].",[row]).cited,0);
+  assert.equal(linkAnswer(row.snippet.slice(0,-1)+" [1].",[row]).cited,1);
+});
+check("decision passages survive late placement without section headings", () => {
+  const passage = selectWikiPassages("General crafting introduction. ".repeat(95)+"You may take a token instead of opening the chest. Opening it consumes the key.","Is it worth opening the chest?");
+  assert.match(passage,/instead of/);
+  assert.match(passage,/consumes/);
+});
+check("forum context stays within the author's post", () => {
+  const post = body => '<td class="content-container"><div class="content">'+body+"</div></td>";
+  const subject = "The Winter Trap was my choice.";
+  const action = "I tried it on the second weapon set and it worked for me.";
+  assert.equal(forumRelevance("Winter Traps",["The Winter Trap"]),1);
+  assert.equal(forumRelevance("Winter Trapper",["The Winter Trap"]),0);
+  assert.equal(threadObservation("Winter Trap",post(subject+" "+action),["Winter Trap"]),subject+" "+action);
+  assert.equal(threadObservation("Winter Trap",post(subject)+post(action),["Winter Trap"]),"");
+});
 let failed = 0;
 for (const [name, fn] of cases) {
   try {

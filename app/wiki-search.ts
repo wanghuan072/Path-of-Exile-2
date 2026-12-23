@@ -97,6 +97,11 @@ export function selectWikiPassages(body: string, focus: string) {
   const hits = (value: string) =>
     [...searchWords].filter((word) => value.toLowerCase().includes(word))
       .length;
+  const choosing = /\b(?:worth|choose|instead|should|gambl\w*|risk|reward\w*|craft\w*|upgrade\w*|sell|trade|keep|reroll)\b|值得|奖励|选择|替换|消耗|风险|收益/i.test(focus);
+  const decisionScore = (line: string) => choosing
+    ? (/\b(?:instead|rather than|alternatively|in place of|choose between|either|forfeit)\b/i.test(line) ? 14 : 0) +
+      (/\b(?:consum\w+|destroy\w*|permanent\w*|once per|requires?|cannot|only if|trad[e]?able|exclusive)\b/i.test(line) ? 6 : 0)
+    : 0;
   const passages = sections
     .filter(
       ({ title }) =>
@@ -105,27 +110,21 @@ export function selectWikiPassages(body: string, focus: string) {
     .map((entry, index) => ({
       entry,
       index,
-      score: hits(entry.title) * 4 + hits(entry.text),
+      score: hits(entry.title) * 4 + hits(entry.text) + decisionScore(entry.text),
     }))
     .sort((a, b) => b.score - a.score || a.index - b.index);
   // Put a passage from each useful section inside the model's excerpt budget.
-  const ranked = passages
-    .slice(0, 3)
-    .map(({ entry }) => {
-      const paragraphs = entry.text
-        .trim()
-        .split(/\n{2,}/)
-        .sort((left, right) => hits(right) - hits(left));
-      const text = paragraphs.slice(0, 3).join("\n").slice(0, 850);
-      return { title: entry.title, text };
-    });
-  if (ranked.length < 2) return ranked.map(p => p.title + "\n" + p.text).join("");
+  const ranked = passages.slice(0, 3).map(({entry}) => ({
+    title: entry.title.slice(0, 80),
+    text: entry.text.trim(),
+  }));
+  if (!ranked.length) return "";
   const budget = Math.floor(1050 / ranked.length);
   return ranked.map(({title, text}) => {
-    const sentences = text.split(/(?<=[.!?])\s+/);
+    const sentences = text.split(/(?<=[.!?])\s+|\n+/);
     const chosen: number[] = [];
     let space = budget - title.length - 1;
-    for (const {i, score} of sentences.map((line,i) => ({i, score:hits(line)})).sort((a,b) => b.score - a.score)) {
+    for (const {i, score} of sentences.map((line,i) => ({i, score:hits(line) + decisionScore(line)})).sort((a,b) => b.score - a.score)) {
       if (!score && chosen.length) continue;
       if (sentences[i].length > space) continue;
       chosen.push(i);
@@ -301,6 +300,7 @@ export async function wikiBatch(
   const data = await wikiApi(
     {
       titles: titles.join("|"),
+      redirects: "1",
       prop: "info|extracts",
       exsectionformat: "wiki",
       exchars: "6000",
@@ -312,6 +312,17 @@ export async function wikiBatch(
   const pages: unknown[] = Array.isArray(data?.query?.pages)
     ? data.query.pages
     : [];
+  // Resolve only explicit same-wiki aliases that started in the public catalogue.
+  const requested = new Map(titles.map(title => [title, title]));
+  for (const key of ["normalized", "redirects"]) {
+    const aliases = data?.query?.[key];
+    if (!Array.isArray(aliases)) continue;
+    for (const alias of aliases.slice(0, 16)) {
+      const original = requested.get(alias?.from);
+      if (original && typeof alias?.to === "string" && wikiSearchTerms(alias.to) === alias.to &&
+          !alias.tofragment && !requested.has(alias.to)) requested.set(alias.to, original);
+    }
+  }
   return pages.slice(0, 8).flatMap((value) => {
     const page = value as {
       ns?: number;
@@ -322,7 +333,7 @@ export async function wikiBatch(
     if (
       page?.ns !== 0 ||
       !page.title ||
-      !titles.includes(page.title) ||
+      !requested.has(page.title) ||
       !Number.isSafeInteger(page.lastrevid) ||
       typeof page.extract !== "string" ||
       page.extract.trim().length < 35
@@ -334,8 +345,8 @@ export async function wikiBatch(
     });
     return [
       {
-        name: page.title,
-        body: (focus && page.extract.includes("==")
+        name: requested.get(page.title)!,
+        body: (focus
           ? selectWikiPassages(page.extract.slice(0, 6000), focus)
           : page.extract.trim()
         ).slice(0, 1200),

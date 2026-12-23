@@ -443,15 +443,30 @@ export function linkAnswer(
     ].map((m) => m[1].toLowerCase());
     // A rule describing an effect cannot by itself justify an economic
     // recommendation, an alternative reward or a destructive outcome.
+    const alternative = /\b(?:instead(?: of)?|rather than|in place of|alternative reward|can (?:choose|take|opt for)|can be taken|choose between|either .{1,90} or)\b/i;
     const conditions = [
       /\b(?:sell(?:ing)?|resale|profitable|profit|market value|opportunity (?:value|cost)|prices?|cheaper|worth more|trade value)\b/i,
       /\b(?:destroy(?:s|ed)?|consum(?:e|es|ed)|irreversible|permanently lost)\b/i,
-      /\b(?:instead of|alternative reward|can choose|can take|choose between)\b/i,
+      alternative,
+      /\b(?:trad[e]?able|trade it|can be (?:traded|sold)|can sell)\b/i,
+      /\b(?:once per|single[- ]use|one use|only once|one time)\b/i,
     ];
     const required = conditions.filter(pattern => pattern.test(claim));
     const matched = candidate.excerpts.some((excerpt) =>
       excerpt.split(/(?<=[.!?])\s+|\n/).some((snippet) => {
         if (required.some(pattern => !pattern.test(snippet))) return false;
+        // Preserve numerical ceilings and eligibility. "Up to N" is not
+        // "always N", and a rule for an unmodified item may differ.
+        const cap = snippet.match(/\b(?:up to|at most|maximum of)\s+(\d+)\s+([a-z]+)\b/i);
+        if (cap && new RegExp("\\b" + cap[1] + "\\s+" + cap[2] + "\\b", "i").test(claim) &&
+            !/\b(?:up to|at most|maximum of|as many as)\b/i.test(claim)) return false;
+        for (const [positive, negative] of [
+          [/\bcorrupted\b/i, /\buncorrupted\b/i],
+          [/\b(?:tradable|tradeable)\b/i, /\b(?:untradable|untradeable|account.bound)\b/i],
+        ]) {
+          if ((positive.test(claim) && negative.test(snippet) && !positive.test(snippet)) ||
+              (negative.test(claim) && positive.test(snippet) && !negative.test(snippet))) return false;
+        }
         const evidence = (source.title + " " + snippet).toLowerCase();
         if (
           topic &&

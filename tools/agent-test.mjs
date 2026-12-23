@@ -227,6 +227,24 @@ assert.match(
   assert.ok(calls.some(url=>url.includes("gsrsearch=Ancient+Shrine")));
   assert.ok(calls.every(url=>!url.includes("PRIVATE_MARKER") && url.startsWith("https://www.poe2wiki.net/w/api.php?")));
 }
+{
+  const { independentPages } = await import("../app/agent-enrichment.ts");
+  globalThis.fetch = async url => {
+    assert.equal(url.searchParams.get("titles"),"Test Relic");
+    assert.equal(url.searchParams.get("redirects"),"1");
+    return Response.json({query:{
+      redirects:[{from:"Test Relic",to:"Relic of Testing"},{from:"Unrequested",to:"Another Item"}],
+      pages:[
+        {ns:0,lastrevid:42,title:"Relic of Testing",extract:"You may take a reward instead of consuming the relic."},
+        {ns:0,lastrevid:43,title:"Another Item",extract:"An unrelated article cannot claim a different identity."}
+      ]
+    }});
+  };
+  const entries = await independentPages(["Test Relic"],[],"Is Test Relic worth using?",new AbortController().signal,{});
+  assert.equal(entries.length,1);
+  assert.match(entries[0].url,/Relic_of_Testing&oldid=42/);
+  assert.match(entries[0].body,/instead of/);
+}
 const { findCurrencyRate } = await import("../app/exchange-data.ts");
 globalThis.fetch = async (url) => {
   const request = new URL(url);

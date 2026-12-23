@@ -12,7 +12,7 @@ export function answerStyle(question: string) {
     "Write in English like a teammate. Answer the latest question in the first sentence. Use plain language and actual in-game names. Skip internal labels, recaps and generic advice. Match the length to the question. For a short factual question, stop after the answer and essential caveats. For longer answers, use descriptive ## headings, short paragraphs and - bullets for choices. Bold the deciding condition with **. Number only ordered actions. Avoid tables, canned labels and repeating the verdict. ";
   if (/\b(?:worth|risk|reroll|trade|gambl\w*|sacrifice|corrupt\w*|irreversible|lose|destroy|replace|consume|sell|spend|profit|keep or|should I buy)\b|值不值|值得|风险|消耗|腐化|牺牲|替换|卖掉|亏|收益/i.test(question))
     return scope +
-      "Lead with what you would do and the condition that reverses your choice. Check eligibility, selectable versus random outcomes, what is consumed or locked in, and whether an alternative reward can be kept, used later or sold. Include only applicable verified options. Compare opportunity cost against the safest alternative. Give one concrete example using the player's constraints and a quick pre-commit checklist when useful. Separate confirmed outcomes from estimates. If odds or prices are unknown, explain what would change the decision without inventing numbers. Never suggest an irreversible trial.";
+      "Lead with what you would do and the condition that reverses your choice. Check eligibility, selectable versus random outcomes, what is consumed or locked in, and whether an alternative reward can be kept, used later or sold. Compare the reward for acting now with any verified alternative for not acting. Explain where to find that option and what the choice locks out. If no alternative is confirmed, do not assume the opportunity can be saved. Include only applicable verified options. A high best-case price alone does not establish profit. If useful, show how to compare a miss, a hit and the guaranteed alternative without guessing the odds. Compare opportunity cost against the safest alternative. Give one concrete example using the player's constraints and a quick pre-commit checklist when useful. Separate confirmed outcomes from estimates. If odds or prices are unknown, explain what would change the decision without inventing numbers. Never suggest an irreversible trial.";
   if (troubleshooting(question))
     return (
       scope +
@@ -251,8 +251,11 @@ export function inspectReference(value: unknown) {
   if (domain === "wikily.gg") {
     const scoped = host === "poe2.wikily.gg" ? path :
       host === domain ? path.replace(/^\/(?:en\/)?(?:poe2|path-of-exile-2)\//i, "/") : "";
-    if (!scoped || (host === domain && scoped === path) || url.search ||
-        !/^\/(?:(?:wiki|guides?|items|skills|mechanics|currency|uniques|crafting)\/)?[a-z0-9][a-z0-9_'-]{2,99}\/?$/i.test(scoped) ||
+    const hasUnsafeQuery = [...url.searchParams.keys()].some(
+      (key) => !/^(?:utm_(?:source|medium|campaign|content|term)|gclid|fbclid)$/i.test(key),
+    );
+    if (!scoped || (host === domain && scoped === path) || hasUnsafeQuery ||
+        !/^\/(?:(?:wiki|guides?|items|skills|mechanics|currency|uniques|crafting|temple|gems|modifiers|patches|bosses|classes|passives|quests|maps)\/)?[a-z0-9][a-z0-9_'-]{2,99}\/?$/i.test(scoped) ||
         /(?:^|[\/_-])(?:login|redirect|signup|register|store|profile|api|search|admin|download|buy|sell|checkout|boosting|shop|ads|user)(?:[\/_-]|$)/i.test(scoped))
       return "guide_path";
   }

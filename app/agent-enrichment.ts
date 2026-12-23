@@ -36,6 +36,8 @@ export async function playerReports(
     return [];
   const terms = [...new Set(names)]
     .filter((name) => /^[a-z][a-z0-9 '’-]{2,60}$/i.test(name))
+    .sort((a,b) => Number(question.toLowerCase().includes(b.toLowerCase())) -
+      Number(question.toLowerCase().includes(a.toLowerCase())) || b.length - a.length)
     .slice(0, 8);
   if (!terms.length || signal.aborted || process.env.AI_COMMUNITY === "0")
     return [];
@@ -76,16 +78,17 @@ export async function playerReports(
       )
     )
       continue;
+    const livePage = live.find(item => item === page);
     reports.push({
       name:
-        problem && live.includes(page)
+        livePage?.historical
           ? "Early Access archive · " + page.name
           : page.name,
       body: page.body,
       url: link.url,
       origin: feedback.includes(page)
         ? "feedback"
-        : !problem && live.includes(page)
+        : livePage && !livePage.historical
           ? "forum"
           : "archive",
     });
@@ -296,8 +299,11 @@ export async function independentPages(
         // Only search a public catalogue title. The player's question is used
         // locally for passage ranking and is never added to a Wiki URL.
         if (direct.length) return direct;
-        const subject = subjects.find((name) => name.includes(" ") &&
-          question.toLowerCase().includes(name.toLowerCase()));
+        // Prefer a named multi-word subject but allow a single, unambiguous
+        // catalogue label. Do not pass the question or derived words as a query.
+        const subject = subjects
+          .filter(name => name.length >= 4 && question.toLowerCase().includes(name.toLowerCase()))
+          .sort((a,b) => b.length - a.length)[0];
         if (!subject || deadline.aborted) return direct;
         const found = await lookupWiki(subject, deadline, question).catch(() => []);
         const phrase = subject.toLowerCase();
