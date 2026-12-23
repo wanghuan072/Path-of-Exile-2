@@ -163,10 +163,10 @@ async function importPatches() {
     assert(new Set(merged.map(({ id }) => id)).size === merged.length);
     merged.sort((a, b) => Number(postId(a)) - Number(postId(b)));
     const json = JSON.stringify(merged);
-    if (json !== JSON.stringify(prior)) {
-      await fs.writeFile(temp, json);
-      await fs.rename(temp, output);
-    }
+    // On a fresh runner prior may be the published snapshot. The packer
+    // still needs its local input even when every article is unchanged.
+    await fs.writeFile(temp, json);
+    await fs.rename(temp, output);
   } finally {
     await fs.rm(temp, { force: true });
   }

@@ -52,6 +52,7 @@ jobs:
           npm test
           npm run test:agent:offline
           node tools/test-updates.mjs
+          node tools/test-patch-refresh.mjs
       - name: Publish changed data to the Vercel production branch
         env:
           GH_TOKEN: ${{ github.token }}
