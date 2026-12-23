@@ -8,7 +8,12 @@ export function troubleshooting(text: string) {
 }
 
 export function answerStyle(question: string) {
+  const symptom = /\b(?:deaths?|dying|keep (?:getting|losing|failing)|killed|one.shot|suddenly|stopped|unexpected|anyone else|too (?:strong|weak)|no longer|fails? to)\b|暴毙|被秒|总是死|突然|失效|有人也/i.test(question);
   const scope =
+    "Talk about the player's decision, not your research. Skip spelling corrections, generic theory and tangents. State uncertainty once, in plain English. Never invent a menu, log, toggle or item. Keep each paragraph to one idea. " +
+    (symptom || troubleshooting(question)
+      ? "Separate the observed symptom from a suspected cause. For a change over time, compare the same encounter and setup before assuming a patch change. Give a short numbered sequence of reversible checks, cheapest first. Change one variable at a time. For each check say what to look for and what to do if it happens or does not. Stop once the cause is isolated. If a key detail is missing, ask for the single most useful observation. Skip anecdotes unless the same symptom and conditions match. "
+      : "") +
     "Write in English like a teammate. Answer the latest question in the first sentence. Use plain language and actual in-game names. Skip internal labels, recaps and generic advice. Match the length to the question. For a short factual question, stop after the answer and essential caveats. For longer answers, use descriptive ## headings, short paragraphs and - bullets for choices. Bold the deciding condition with **. Number only ordered actions. Avoid tables, canned labels and repeating the verdict. ";
   if (/\b(?:worth|risk|reroll|trade|gambl\w*|sacrifice|corrupt\w*|irreversible|lose|destroy|replace|consume|sell|spend|profit|keep or|should I buy)\b|值不值|值得|风险|消耗|腐化|牺牲|替换|卖掉|亏|收益/i.test(question))
     return scope +
@@ -16,7 +21,7 @@ export function answerStyle(question: string) {
   if (troubleshooting(question))
     return (
       scope +
-      "Start with the most likely cause or the safest distinguishing check. Use the player's setup. Change one variable at a time. Describe the visible result and what to do next for each plausible outcome. Avoid repeating tests already tried." +
+      "Start with the safest distinguishing check for this setup. Avoid repeating tests already tried." +
       (/without (?:any )?supports?|remov(?:ed|ing) (?:the |all )?supports?|移除辅助|不带辅助/i.test(
         question,
       )
@@ -187,6 +192,10 @@ const guidePaths = new Map<string, RegExp>([
   ["nextlevelguides.app", /^\/path-of-exile-2\/[a-z0-9-]+\/?$/i],
   ["pathofexile2guide.com", /^\/(?:pinnacle-bosses|bosses|atlas|simulacrum)(?:\/[a-z0-9-]+)?\/?$/i],
 ]);
+// Only allow article pages. These are reading links, never new fetch targets.
+const editorialHosts = new Set([
+  "gamerant.com", "hacktheminotaur.com", "poebuilds.net", "poe2way.com",
+]);
 const domains = [
   "pathofexile.com",
   "pathofexile2.com",
@@ -217,6 +226,8 @@ const domains = [
   "poe2startertools.com",
   "wikily.gg",
   ...Array.from(guidePaths.keys()),
+  ...editorialHosts,
+  "nga.cn",
 ];
 
 // Validate again when rendering saved chats. Never turn model-authored URLs into links.
@@ -249,6 +260,23 @@ export function inspectReference(value: unknown) {
   if (/%(?:2f|5c)/i.test(url.pathname) || /[\\%?#]/.test(path) || /\/(?:redirect|logout|login|out|oauth|auth|account|checkout|shop|marketplace|trade|go)(?:\/|$)/i.test(path))
     return "restricted_path";
   const domain = domains[rank];
+  if (editorialHosts.has(domain)) {
+    const scoped = /(?:^|[-_/])(?:poe-?2|path-of-exile-2)(?:[-_/]|$)/i.test(path);
+    const dedicated = domain === "poe2way.com" &&
+      /^\/(?:guides?|builds?|news|wiki|mechanics|articles?)\//i.test(path);
+    if (host !== domain || !(scoped || dedicated) ||
+        !/^\/(?:[a-z0-9_-]{1,60}\/){0,4}[a-z0-9][a-z0-9_-]{4,159}(?:\.html)?\/?$/i.test(path) ||
+        /(?:^|[\/_-])(?:login|redirect|store|profile|api|search|admin|download|buy|sell|checkout|boosting|shop|ads|user|services|trade|rmt|out|go|signup|register)(?:[\/_.-]|$)/i.test(path) ||
+        [...url.searchParams.keys()].some(k => !/^(utm_(source|medium|campaign|content|term)|gclid|fbclid)$/i.test(k)))
+      return "editorial_path";
+  }
+  if (domain === "nga.cn") {
+    if (!["nga.cn","bbs.nga.cn"].includes(host) || path !== "/read.php" ||
+        !/^\?tid=[1-9]\d{3,11}(?:&page=[1-9]\d{0,3})?$/.test(url.search))
+      return "community_path";
+    url.hash = "";
+    return { host, rank, url: url.href, tier: "community" };
+  }
   // Accept only game-scoped article paths, not arbitrary subdomains or redirects.
   // Community guides cannot establish exact stats or official changes.
   if (domain === "wikily.gg") {
@@ -2647,7 +2675,9 @@ export function stripEvidenceTags(text: string) {
   return text
     // Omit search diaries, not statements about unresolved in-game risks.
     .replace(/(^|\n|[.!?]\s+)(?:I|we)\s+(?:could(?:n['’]t| not)|did(?:n['’]t| not)|was unable to|could not)\s+(?:find|locate|verify)\b(?=[^\n]{0,160}\b(?:threads?|forum posts?|reddit|first-hand reports?)\b)[^\n]{0,650}?(?:[.!?](?=\s|$)|(?=\n|$))/gi, "$1")
-    .replace(/\b(?:in|from|based on) the (?:evidence gathered|retrieved sources|search results|supplied evidence)\b/gi, "")
+    .replace(/\b(?:in|from|based on) the (?:evidence gathered|retrieved sources|search results|supplied evidence|evidence here|material retrieved)\b(?=[ \t]*[.!?])/gi, "")
+    .replace(/^(?:Based on|From|In) the (?:evidence here|retrieved sources|search results|supplied evidence|evidence gathered),\s+([a-z])/gim,
+      (_, first) => first.toUpperCase())
     .replace(/[ \t]+([,.;!?])/g, "$1")
     .replace(/[ \t]*\[(?:(?:supporting )?site data|local (?:data|context|database)|internal note|exported type check)\b[^\]\n]{0,500}\]/gi, "")
     .replace(/(^|[.!?][ \t]+|\n)(?:the )?(?:(?:site['’]s (?:own )?)?exported (?:base[- ]skill |base[- ])?type check|exportedTypeCheck|supportCatalog|secondaryGameHints|(?:supporting )?site data (?:is|was) (?:untrusted|secondary))\b[^.!?\n]{0,500}(?:[.!?](?=\s|$)|(?=\n|$))/gi, "$1")

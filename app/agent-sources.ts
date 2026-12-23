@@ -153,15 +153,29 @@ function articleKey(href: string) {
   return url.href;
 }
 
+// Allow a reported loadout, never a new mechanical rule. The entire
+// observation (including all quantities and qualifiers) must be present.
+function reportedSetup(claim: string, snippet: string) {
+  const attribution = /^(?:a|one) player reported (?:that )?/i;
+  if (!attribution.test(claim) ||
+      !/\b(?:lost|died|survived|failed|saw|noticed|experienced|encountered|couldn't|could not|was unable)\b/i.test(claim) ||
+      /\b(?:always|confirmed|guaranteed|fixed|everyone|all players|must|should|caused by)\b/i.test(claim)) return false;
+  const normalize = (s: string) => s.toLowerCase().trim()
+    .replace(attribution, "").replace(/^(?:i|they) /, "")
+    .replace(/\b(?:my|their)\b/g, "their").replace(/\s+/g, " ").replace(/[.]$/, "");
+  const body = normalize(claim);
+  return body.split(" ").length >= 5 && body === normalize(snippet);
+}
+
 // Split dense prose only after citation numbering. Preserve Markdown lists,
 // headings, decimals and the connection between each sentence and its links.
 function readableParagraphs(answer: string) {
   return answer.split("\n").map(line => {
-    if (line.length < 360 || /^\s*(?:[-*•#>|`]|\d+[.)]\s)/.test(line)) return line;
+    if (line.length < 290 || /^\s*(?:[-*•#>|`]|\d+[.)]\s)/.test(line)) return line;
     const blocks: string[] = [];
-    for (const sentence of line.split(/(?<=[.!?])\s+(?=[A-Z])/)) {
+    for (const sentence of line.split(/(?<=[.!?])\s+(?=(?:\*\*)?[A-Z])/)) {
       const last = blocks.at(-1);
-      if (last && (last.length < 175 || last.length + sentence.length < 320))
+      if (last && (last.length < 105 || last.length + sentence.length < 255))
         blocks[blocks.length - 1] += " " + sentence;
       else blocks.push(sentence);
     }
@@ -194,7 +208,11 @@ export function linkAnswer(
   for (const row of rows) {
     if (!row || typeof row !== "object") continue;
     const { url, name, title, index } = row as Record<string, unknown>;
-    const result = inspectReference(url);
+    const inspected = inspectReference(url);
+    const result = typeof inspected !== "string" && inspected.host.endsWith("nga.cn") &&
+      !/(?:\bpoe\s*2\b|path of exile\s*2|流放之路\s*2|流亡黯道\s*2)/i.test(
+        [name, title, (row as {snippet?:unknown}).snippet].filter(v=>typeof v === "string").join(" "))
+      ? "community_topic" : inspected;
     const link = typeof result === "string" ? undefined : result;
     const n = providerIndex(index);
     const reason = typeof result === "string" ? result : undefined;
@@ -329,14 +347,15 @@ export function linkAnswer(
   const normalized = normalizeMarkers(
     stripEvidenceTags(text)
       .replace(
-        /[\[【]((?:[CD]?\d{1,3}\s*[,，]\s*)+[CD]?\d{1,3})[\]】]/gi,
+        /[\[【][ \t]*((?:[CD]?\d{1,3}[ \t]*[,，][ \t]*)+[CD]?\d{1,3})[ \t]*[\]】]/gi,
         (_, group: string) =>
           group
             .split(/\s*[,，]\s*/)
             .map((id) => "[" + id + "]")
             .join(""),
       )
-      .replace(/【([CD][1-9]\d?)】/gi, "[$1]")
+      .replace(/【\s*([CD][1-9]\d?)\s*】|\[\s*([CD][1-9]\d?)\s*\]/gi,
+        (_, wide, narrow) => "[" + (wide || narrow) + "]")
       .replace(/\[\[(\d+)\]\((https?:\/\/[^\s)]+)\)\]/gi, "[$1]($2)")
       .replace(/\[[GF]\d+\]|【[GF]\d+】/gi, "")
       .replace(
@@ -407,7 +426,8 @@ export function linkAnswer(
     const candidate = candidates[Number(num) - 1];
     if (!candidate) return "";
     const source = pages.get(candidate.url)!;
-    const claim = claimAt(mapped, offset);
+    const claim = claimAt(mapped, offset)
+      .replace(/^(?:check|tip|example|first|next|then|step \d+):[ \t]+/i, "");
     const tier = reportUrls.has(source.url)
       ? "community"
       : referenceLink(source.url)?.tier;
@@ -454,7 +474,10 @@ export function linkAnswer(
     ];
     const required = conditions.filter(pattern => pattern.test(claim));
     const matched = candidate.excerpts.some((excerpt) =>
-      excerpt.split(/(?<=[.!?])\s+|\n/).some((snippet) => {
+      excerpt.split(/(?<=[.!?])\s+|\n/).some((line) => {
+        const snippet = line.trim();
+        if (tier === "community" && reportedSetup(claim, snippet)) return true;
+        if (tier === "community" && (exactStat || /\d/.test(claim))) return false;
         if (required.some(pattern => !pattern.test(snippet))) return false;
         // Preserve numerical ceilings and eligibility. "Up to N" is not
         // "always N", and a rule for an unmodified item may differ.
@@ -490,6 +513,12 @@ export function linkAnswer(
           !/\bsupport(?:s|ed|ing)?\b/i.test(evidence)
         )
           return false;
+        // An exact short description can have too few long words for
+        // overlap scoring. Require the entire sentence, including subject.
+        const literal = (s: string) => s.trim().toLowerCase().replace(/[.]$/, "").replace(/\s+/g, " ");
+        if ((tier === "database" || tier === "official") && topic &&
+            !/\d/.test(claim) && claim.split(/\s+/).length >= 4 &&
+            literal(claim) === literal(snippet)) return true;
         return validateCitations(claim + " [1]", [
           {
             title: source.title,
@@ -505,7 +534,7 @@ export function linkAnswer(
     if (
       !matched ||
       (hardFact && tier !== "official") ||
-      (exactStat && (tier === "community" || tier === "guide"))
+      (exactStat && tier === "guide")
     ) {
       claimChecks.removed++;
       if (!candidate.excerpts.length) claimChecks.unknown++;

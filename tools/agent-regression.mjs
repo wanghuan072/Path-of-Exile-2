@@ -1032,6 +1032,56 @@ check("gem costs and base defences are scoped to subject, level and modifiers",(
   for(const text of ["Sample Robe has 255 ES after quality.","Level 5 Sample Shot costs 30 mana.","Level 1 Sample Shot costs 30 mana with supports."])
     assert.equal(checkNumbers(text,facts).audit.checked,0);
 });
+check("editorial routes are scoped to game articles and cannot certify stats", () => {
+  for (const path of ["gamerant.com/path-of-exile-2-early-game-guide/",
+    "poe2way.com/guides/starter-weapons", "hacktheminotaur.com/poe-2/builds/early-bow",
+    "poebuilds.net/path-of-exile-2/guide/early-maps"]) {
+    const url = "https://" + path;
+    assert.equal(referenceLink(url + "?utm_source=ref")?.tier, "guide");
+    const row = {url,index:9,snippet:"Use cover between attacks to avoid projectiles. Arc costs 55 mana."};
+    assert.equal(linkAnswer("Use cover between attacks to avoid projectiles [9].",[row]).cited,1);
+    assert.equal(linkAnswer("Arc costs 55 mana [9].",[row]).cited,0);
+    for (const unsafe of [url+"?next=bad",url.replace("https:", "http:"),url.replace("://","://evil.")])
+      assert.equal(referenceLink(unsafe),undefined);
+  }
+  for (const path of ["gamerant.com/other-game","poe2way.com/shop/poe2-items",
+    "poebuilds.net/poe2/boosting-service","hacktheminotaur.com/poe2%2fredirect"])
+    assert.equal(referenceLink("https://"+path),undefined);
+});
+check("numeric loadouts stay personal and thread identity survives display",()=>{
+  const url="https://bbs.nga.cn/read.php?tid=123456&page=2";
+  const row={url,index:6,title:"PoE 2 mapping",snippet:"I lost my shield after switching weapons at level 42."};
+  const claim="A player reported they lost their shield after switching weapons at level 42 [6].";
+  const linked=linkAnswer(claim,[row]);
+  assert.equal(linked.cited,1);
+  assert.equal(linked.sources[0].url,url);
+  for(const bad of [claim.replace("42","43"),claim.replace("after","before"),claim.replace("A player reported ","")])
+    assert.equal(linkAnswer(bad,[row]).cited,0);
+  assert.equal(linkAnswer(claim,[{...row,title:"Another game"}]).sources.length,0);
+  assert.equal(referenceLink(url+"&redirect=x"),undefined);
+});
+check("compact named effects and spaced article markers keep their own IDs",()=>{
+  const result=linkAnswer("**Tip:** Arc can hit foes [8]. Arc fires lightning at a target 【 D1 】.",
+    [{index:8,title:"Arc",url:"https://poe2db.tw/us/Arc",snippet:"Arc can hit foes."}],[],new Map(),[arcPage]);
+  assert.equal(result.claimChecks.matched,2);
+  assert.equal(result.missing,0);
+  assert.equal(linkAnswer("Arc can hit foes [8].",[{index:8,url:arcPage.url,snippet:"Arc cannot hit foes."}]).cited,0);
+});
+check("symptom guidance works across builds, encounters and languages",()=>{
+  for(const question of ["Why am I dying in maps?", "My minions suddenly stopped attacking","换武器后突然失效","Anyone else losing progress?"]) {
+    assert.match(answerStyle(question),/cheapest first/);
+    assert.match(answerStyle(question),/what to look for/);
+  }
+  assert.doesNotMatch(answerStyle("What is a waystone?"),/cheapest first/);
+  assert.equal(stripEvidenceTags("From the evidence here, keep the shield."),"Keep the shield.");
+});
+check("mixed groups preserve independently supported facts without padding",()=>{
+  const result=linkAnswer("Arc fires lightning at a target 【 D1， 7 】.",[{ ...page,index:7 }],[],new Map(),[arcPage]);
+  assert.equal(result.answer,"Arc fires lightning at a target [1].");
+  assert.equal(result.independentCited,1);
+  assert.equal(result.providerCited,0);
+  assert.equal(result.claimChecks.removed,1);
+});
 let failed = 0;
 for (const [name, fn] of cases) {
   try {
