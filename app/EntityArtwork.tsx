@@ -48,6 +48,10 @@ const approvedArtwork = cache(() => {
   }
 });
 
+export function entityImage(id: string) {
+  return approvedArtwork().get(id) ?? staticArtwork().get(id);
+}
+
 export function EntityArtwork({
   id,
   detail = false,
@@ -57,7 +61,7 @@ export function EntityArtwork({
   detail?: boolean;
   viewable?: boolean;
 }) {
-  const asset = approvedArtwork().get(id) ?? staticArtwork().get(id);
+  const asset = entityImage(id);
   if (asset)
     return (
       <ArtworkImage asset={asset} id={id} detail={detail} viewable={viewable} />
@@ -122,6 +126,11 @@ export function ArtworkLabel({
 }
 
 const scenery: Record<string, string> = {
+  "/tools": "forge",
+  "/tools/item-analyzer": "items",
+  "/market": "currency",
+  "/tools/anoint-calculator": "passives",
+
   "/": "world",
   "/builds": "forest",
   "/classes": "classes",

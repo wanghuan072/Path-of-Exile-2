@@ -1977,6 +1977,11 @@
 .reply ul {
   margin: 0 0 12px;
 }
+.reply p[role="heading"] {
+  margin: 1.25em 0 .45em;
+  line-height: 1.35;
+}
+.reply p[role="heading"]:first-child { margin-top: 0; }
 .reply strong {
   color: #f1d39b;
 }
@@ -1989,6 +1994,78 @@
 }
 .reply li::marker {
   color: #d2a05a;
+}
+.reply ol {
+  padding-inline-start: 1.6em;
+  margin: 0 0 14px;
+}
+.reply[data-writing] > p:last-child::after,
+.reply[data-writing] > :is(ol,ul):last-child > li:last-child::after {
+  content: "";
+  display: inline-block;
+  width: 0.42em;
+  height: 0.42em;
+  margin: 0 0.35em;
+  vertical-align: 0.12em;
+  transform: rotate(45deg);
+  background: #ffda92;
+  box-shadow: 0 0 8px #e3a24d;
+  animation: replyPulse 1s ease-in-out infinite alternate;
+}
+@keyframes replyPulse { to { opacity: .38; } }
+.chat .showReply {
+  color: #e8c68f;
+  font-size: .85em;
+  margin-block: .4rem;
+}
+@media (prefers-reduced-motion: reduce) {
+  .reply[data-writing] ::after { animation: none; }
+}
+.reply .citation {
+  display: inline-grid;
+  place-items: center;
+  min-width: 1.55em;
+  min-height: 1.55em;
+  vertical-align: super;
+  margin-inline: 3px;
+  font: 600 12px/1.2 system-ui, sans-serif;
+  background: #32281b;
+  color: #f5d29a;
+  border: 1px solid #957440;
+  border-radius: 4px;
+  padding: 1px 4px;
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+  text-decoration: none;
+}
+.reply .citation + .citation { margin-inline-start: 2px; }
+.researchLinks {
+  margin: 14px 0 6px;
+  border-block: 1px solid #d8a85840;
+  font-size: 14px;
+}
+.researchLinks summary {
+  cursor: pointer;
+  padding: 10px 0;
+  color: #ebc585;
+}
+.researchLinks a {
+  display: grid;
+  grid-template-columns: 22px minmax(0, 1fr) 18px;
+  align-items: center;
+  padding: 9px 6px;
+  border-top: 1px solid #d8a85820;
+  color: #f3dfbb;
+  text-decoration: none;
+}
+.researchLinks small {
+  display: block;
+  font: 12px/1.6 system-ui, sans-serif;
+  color: #b2bcc3;
+}
+.researchLinks a:is(:hover,:focus-visible), .reply .citation:is(:hover,:focus-visible) {
+  background: #ac803944;
+  color: white;
 }
 .chat .compose {
   border-top: 1px solid #d8a85833;

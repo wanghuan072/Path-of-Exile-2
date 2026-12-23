@@ -6,6 +6,8 @@ import { treeReference } from "../../tree-reference";
 import { db, big, categories } from "../../db";
 import { reply, vision, compare, chat, relatedQuestions } from "../../agent";
 import { withAgentAccess } from "../../billing/trial";
+import { billingUser } from "../../billing/waffo";
+import { voteHelpful } from "../../billing/store";
 import { decodeTree, encodeTree } from "../../../tools/tree-v7.mjs";
 export async function GET(req: Request) {
   const url = new URL(req.url),
@@ -74,6 +76,14 @@ export async function GET(req: Request) {
   if(k==="lookup"){
     const q=(url.searchParams.get("q")||"").trim().slice(0,120).toLowerCase()
     if(!q)return Response.json({items:[]})
+    const scope=url.searchParams.get("scope");
+    if(scope==="gear"||scope==="gems"){
+      const kinds=scope==="gear"?["items"]:["skill-gems","support-gems"];
+      const items=kinds.flatMap(kind=>a.query(kind,{q},undefined,30).items)
+        .sort((a,b)=>Number(b.name.toLowerCase()===q)-Number(a.name.toLowerCase()===q)||Number(b.name.toLowerCase().startsWith(q))-Number(a.name.toLowerCase().startsWith(q)))
+        .slice(0,12).map(({id,name,type,kind})=>({id,name,type,kind}));
+      return Response.json({items});
+    }
     const terms=q.replace(/[^a-z0-9]/g,"")
     const pages=Object.entries(records).filter(([href])=>!href.startsWith("/legal/")).map(([href,meta])=>({name:meta.keyword.replace(/^(?:path of exile 2|poe 2) /i,""),href,id:href,kind:"page"}))
     const bosses=[...(campaignEncounters()?.items||[]).map(x=>({name:x.name,kind:"campaign boss",id:"campaign:"+x.act+":"+x.name,href:"/database/bosses/campaign?q="+encodeURIComponent(x.name)})),...library().bosses.map(x=>({name:x.name,kind:"endgame boss",id:x.id,href:"/database/bosses/endgame?q="+encodeURIComponent(x.name)}))]
@@ -144,13 +154,32 @@ export async function GET(req: Request) {
 }
 export async function POST(req: Request) {
   const k = new URL(req.url).pathname.split("/")[2];
+  if (k !== "chat") return handlePost(req, k);
+  const attempt = req.headers.get("X-Chat-Attempt");
+  const trace = process.env.NODE_ENV === "development" && attempt && /^[a-f0-9]{8}$/.test(attempt)
+    ? attempt : crypto.randomUUID().slice(0, 8);
+  console.info("chat_received", JSON.stringify({ trace }));
+  const response = await handlePost(req, k, trace);
+  console.info("chat_response", JSON.stringify({ trace, status: response.status }));
+  return response;
+}
+
+async function handlePost(req: Request, k: string, trace?: string) {
   if (req.headers.get("sec-fetch-site") === "cross-site") return reply({}, 403);
   const size = Number(req.headers.get("content-length") || Infinity);
+  if(k==="feedback" && size>256)return reply({},413);
   if (size > (k === "vision" ? 5300000 : k === "related" ? 40000 : 800000))
     return reply({ error: "Request too large." }, 413);
   try {
     if (k === "vision") return await withAgentAccess(req, k, () => vision(req));
     const input = await req.json();
+    if(k==="feedback"){
+      if(req.headers.get("sec-fetch-site")!=="same-origin" || !req.headers.get("content-type")?.startsWith("application/json"))return reply({},403);
+      if(typeof input?.id!=="string"|| !/^[a-f0-9]{8}-(?:[a-f0-9]{4}-){3}[a-f0-9]{12}$/.test(input.id) || typeof input.helpful!=="boolean")return reply({},400);
+      if(!await billingUser(req.headers))return reply({},401);
+      await voteHelpful(input.id,input.helpful);
+      return reply({ok:true});
+    }
     if (k === "tree") {
       const tree = decodeTree(input.code);
       return reply({ ...tree, url: encodeTree(tree) });
@@ -158,7 +187,7 @@ export async function POST(req: Request) {
     if (k === "compare") return compare(input);
     if (k === "chat")
       return await withAgentAccess(req, k, (release) =>
-        chat(input, req, release),
+        chat(input, req, release, trace),
       );
     if (k === "related")
       return await withAgentAccess(req, k, () => relatedQuestions(input, req));

@@ -1,6 +1,7 @@
 import { withUsageAccount } from "../ai-usage";
 import { authAvailability } from "../auth/server";
-import { reserveTrial, type TrialKind } from "./store";
+import { getAIConfig } from "../ai-config";
+import { coolingDown, tokenBudget, reserveTrial, type TrialKind } from "./store";
 import { hasReviewAccess, billingUser, subscriptionFor } from "./waffo";
 
 export async function withAgentAccess(
@@ -19,6 +20,11 @@ export async function withAgentAccess(
       { error: "Sign in to use the AI assistant.", code: "LOGIN_REQUIRED" },
       { status: 401, headers: { "Cache-Control": "private, no-store" } },
     );
+  const config=getAIConfig(process.env,req.headers);
+  const model=kind==="vision"?config.visionModel:config.chatModel;
+  if(kind!=="related" && model && (await coolingDown(model) || (await tokenBudget()).blocked))
+    return Response.json({error:"The assistant is temporarily offline. Please try again later."},
+      {status:503,headers:{"Cache-Control":"private, no-store"}});
   const execute = (release?: () => Promise<void>) =>
     withUsageAccount(user.id, kind, () => run(release));
   if ((await hasReviewAccess(user)) || (await subscriptionFor(user.id))) return execute();

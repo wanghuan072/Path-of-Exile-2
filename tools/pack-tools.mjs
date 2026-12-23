@@ -1,4 +1,5 @@
 // Publish only the data needed by the public tools, without the raw hourly archive.
+import {packWeek} from "./market-week.mjs";
 import fs from "node:fs";
 import { gzipSync, gunzipSync } from "node:zlib";
 import assert from "node:assert/strict";
@@ -113,6 +114,7 @@ if (source === "ggg-history" || !source) {
       }
     }
     assert(recent > 0, "No recent trades");
+    packWeek(next);
     pack("market/tool-exchange", { first: start, next });
     for (const file of fs.readdirSync(folder)) {
       if (/^\d+\.json\.gz$/.test(file) && parseInt(file, 10) < start)

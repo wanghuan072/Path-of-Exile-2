@@ -8,6 +8,8 @@ export function countModelCall() {
     calls = 0;
   }
   calls++;
+  const quality=usageAccount.getStore()?.quality;
+  if(quality)quality.calls=(quality.calls??0)+1;
 }
 
 export function recordModelRequest(status: number, started: number) {
@@ -38,6 +40,12 @@ export async function recordModelTokens(usage: unknown, model?: string) {
   if (!account || !model) return;
   const input = tokens.prompt_tokens ?? 0;
   const output = tokens.completion_tokens ?? 0;
+  const total=Math.max(tokens.total_tokens??0,input+output);
+  if (!total)return;
+  if (account.quality) {
+    if (account.searching) account.quality.searchTokens += total;
+    else account.quality.answerTokens += total;
+  }
   try {
     await saveTokenUsage(
       account.userId,
@@ -45,19 +53,64 @@ export async function recordModelTokens(usage: unknown, model?: string) {
       account.kind,
       input,
       output,
-      tokens.total_tokens ?? input + output,
+      total,
     );
+    if(account.hold)await cancelHold();
   } catch {
     console.error("Could not persist model token usage.");
   }
 }
 import { AsyncLocalStorage } from "node:async_hooks";
-import { saveTokenUsage, type TrialKind } from "./billing/store";
+import { reserveTokens, releaseTokens, saveTokenUsage, type TrialKind, type Quality } from "./billing/store";
+import { randomUUID } from "node:crypto";
 
 const usageAccount = new AsyncLocalStorage<{
   userId: string;
   kind: TrialKind;
+  quality?: Quality;
+  searching?: boolean;
+  dispatched?:boolean;
+  hold?:string;
 }>();
+export function beginQuality() {
+  const account = usageAccount.getStore();
+  if (!account || account.kind !== "chat") return;
+  const quality: Quality = {
+    id: randomUUID(),
+    completed: false,
+    elapsed: 0,
+    searchMs: 0,
+    scanMs: 0,
+    scanFailed: false,
+    outcome: "off",
+    returned: 0,
+    included: 0,
+    wiki: 0,
+    cited: 0,
+    searchTokens: 0,
+    answerTokens: 0,
+    domains: [],
+  };
+  account.quality = quality;
+  return quality;
+}
+export function setSearching(value: boolean) {
+  const account = usageAccount.getStore();
+  if (account) account.searching = value;
+}
+export async function timedScan<T>(scan: () => Promise<T>) {
+  const quality = usageAccount.getStore()?.quality;
+  if (!quality) return scan();
+  const start = Date.now();
+  try {
+    return await scan();
+  } catch (error) {
+    quality.scanFailed = true;
+    throw error;
+  } finally {
+    quality.scanMs += Date.now() - start;
+  }
+}
 
 export function withUsageAccount<T>(
   userId: string,
@@ -65,4 +118,24 @@ export function withUsageAccount<T>(
   run: () => T,
 ) {
   return usageAccount.run({ userId, kind }, run);
+}
+
+export async function admitModel(input:object){
+  const account=usageAccount.getStore();
+  if(!account)return true; // standalone offline fixtures
+  if(account.dispatched)throw Error("One model request per turn");
+  account.dispatched=true;
+  const payload=input as {max_tokens?:number;web_search_options?:unknown};
+  const estimate=account.kind==="vision"?8192:
+    Math.ceil(Buffer.byteLength(JSON.stringify(input))/3)+(payload.max_tokens??2400)
+    +(payload.web_search_options?6000:0);
+  account.hold=await reserveTokens(estimate);
+  return Boolean(account.hold);
+}
+export async function cancelHold(){
+  const account=usageAccount.getStore();
+  if(account?.hold){
+    await releaseTokens(account.hold);
+    account.hold=undefined;
+  }
 }

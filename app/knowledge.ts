@@ -322,9 +322,14 @@ function matchesTerm(text: string, alias: string) {
   ).test(text);
 }
 
+function matchesSkillPlural(text: string, entry: Entry) {
+  return entry.kind === "skill-gems" && /[a-z]$/i.test(entry.name) && !/s$/i.test(entry.name) &&
+    matchesTerm(text, entry.name + "s");
+}
+
 export function namesEntry(query: string, entry: Entry) {
   const text = query.normalize("NFKC").toLowerCase();
-  return [
+  return matchesSkillPlural(text, entry) || [
     entry.name,
     ...entry.aliases,
     ...(localizedAliases[entry.name] ?? []),
@@ -537,6 +542,7 @@ export function scoreKnowledge(
   for (const entry of entries) {
     if (filters.kind && filters.kind !== entry.kind) continue;
     if (patch && requestedPatch(entry.patch) !== patch) continue;
+    const named = matches(entry.name) || matchesSkillPlural(text, entry);
     const namedEntity =
       [
         "items",
@@ -548,7 +554,7 @@ export function scoreKnowledge(
       ].includes(entry.kind) &&
       ((entry.name.length >= 5 &&
         !genericEntity.test(entry.name) &&
-        matches(entry.name)) ||
+        named) ||
         (localizedAliases[entry.name] ?? []).some(matches));
     // Setup questions may name a game skill tag rather than any specific gem.
     const exactSkillTag =
@@ -577,14 +583,14 @@ export function scoreKnowledge(
       !allowedKinds[topic].includes(entry.kind) &&
       !exactSkillTag &&
       !namedEntity &&
-      (!matches(entry.name) ||
+      (!named ||
         (entry.kind === "modifiers" && topic === "classes"))
     )
       continue;
     // Keys such as unique:50 and exact display names outrank prose matches.
     const exact =
       text === entry.id.toLowerCase() || text === entry.name.toLowerCase();
-    let phrase = matches(entry.name) ? 24 : 0;
+    let phrase = named ? 24 : 0;
     if (namedEntity) phrase += 60;
     for (const alias of entry.aliases) {
       if (matches(alias))

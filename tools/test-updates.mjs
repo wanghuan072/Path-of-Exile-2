@@ -53,6 +53,24 @@ const { id } = read("active.json");
 for (const file of ["game-entries.json", "tool-rules.json"])
   assert.equal(read(file).snapshot, id);
 const { first, next } = read("market/tool-exchange.json");
+const week = JSON.parse(gunzipSync(readFileSync("data/market/week.json.gz")));
+assert.equal(week.end, next);
+assert(
+  Object.keys(week.hours).length >= 48 && Object.keys(week.hours).length <= 168,
+);
+for (let h = first; h < next; h += 3600) assert(week.hours[h]);
+for (const [h, rows] of Object.entries(week.hours)) {
+  assert(+h >= next - 168 * 3600 && +h < next && +h % 3600 === 0);
+  assert.equal(rows.length % 5, 0);
+  assert(
+    rows.every(
+      (n, i) =>
+        Number.isSafeInteger(n) &&
+        n >= 0 &&
+        (i % 5 >= 3 || n < week.labels.length),
+    ),
+  );
+}
 assert(Number.isSafeInteger(next) && next > first && next - first <= 48 * 3600);
 let count = 0;
 for (let hour = first; hour < next; hour += 3600) {

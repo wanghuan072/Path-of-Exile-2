@@ -4,6 +4,11 @@ import { createHash } from "node:crypto";
 import assert from "node:assert/strict";
 import streamObject from "stream-json/streamers/stream-object.js";
 import { normalize } from "./normalize.mjs";
+import {
+  compilePlayerIndex,
+  playerDiff,
+  checkCoverage,
+} from "./player-index.mjs";
 const [, , task, supplied, input] = process.argv;
 const id =
   supplied ||
@@ -318,6 +323,37 @@ try {
       assert(!e.node || nodeIds.has(e.node));
     }
     assert(a.nodes.length && hash(json(a.nodes)) === a.treeHash);
+    if (["index", "tools", "verify", "publish", "rollback"].includes(task)) {
+      const target = out + "player-index.json";
+      const baseline = root + "releases/" + current + "/player-index.json";
+      // A damaged active pack must not prevent a repair or a rollback.
+      const prior =
+        task !== "rollback" && current !== id && fs.existsSync(baseline)
+          ? read(baseline)
+          : null;
+      const next = compilePlayerIndex(
+        a,
+        read(dir + file("tree")),
+        read(dir + file("base_items")),
+        read(dir + file("mods")),
+      );
+      if (task !== "rollback") checkCoverage(prior, next);
+      if (
+        task === "index" ||
+        task === "tools" ||
+        (task === "rollback" && !fs.existsSync(target))
+      ) {
+        if (current !== id || !fs.existsSync(out + "player-diff.json"))
+          save(out + "player-diff.json", playerDiff(prior, next));
+        save(target, next);
+      } else
+        assert.deepEqual(
+          read(target),
+          next,
+          "Player index is stale or damaged",
+        );
+      console.log("Player tools", next.counts);
+    }
     const prev = current
         ? read(root + "releases/" + current + "/catalog.json").entries
         : [],

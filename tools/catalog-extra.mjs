@@ -90,7 +90,7 @@ for (let c of tree.classes.filter((c) => c.ascendancies.length)) {
     }
     console.log(c.name, Object.keys(art).length);
   } catch (e) {
-    console.warn(c.name, e.message.slice(0, 100));
+    throw new Error("Incomplete portraits for "+c.name,{cause:e});
   }
 }
 if (!Object.keys(art).length) throw Error("No portraits");

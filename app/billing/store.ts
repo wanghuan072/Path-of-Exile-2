@@ -116,8 +116,12 @@ export async function auditScan(generation:string, kind:TrialKind | `${TrialKind
   }
 }
 
-export type ServiceIssue = "quota" | "auth" | "rate" | "timeout" | "generation";
+export type ServiceIssue = "arrears" | "package" | "billing" | "quota" | "auth" | "rate" | "timeout" | "generation";
 const streakMs = 5 * 60_000;
+export function blocksProvider(issue?:ServiceIssue|""){
+  return issue==="quota" || issue==="auth" || issue==="arrears" || issue==="package" || issue==="billing";
+}
+
 export async function recordChatOutcome(
   model: string,
   issue?: ServiceIssue,
@@ -126,7 +130,7 @@ export async function recordChatOutcome(
 ) {
   try {
     await ensureHealth();
-    const hard = issue === "quota" || issue === "auth";
+    const hard = blocksProvider(issue);
     const [state] = await query<{ blocked: number; failures: number }>(
       `
       INSERT INTO ai_service_health
@@ -195,7 +199,8 @@ export async function canSellAI(
   if (!config.chatEnabled || !config.chatModel) return false;
   try {
     const health = await chatHealth(config.chatModel);
-    return !!health && !health.blocked && Number(health.last_success) > 0;
+    const budget=await tokenBudget();
+    return !!health && !health.blocked && Number(health.last_success)>0 && !budget.pauseSales;
   } catch {
     console.error("Cannot verify AI availability. New checkouts paused.");
     return false;
@@ -438,6 +443,127 @@ export async function storedPaymentHistory(
   }));
 }
 
+// No prompts, answers, URLs or account IDs. A random receipt allows one reversible vote.
+let qualityReady: Promise<unknown> | undefined;
+function ensureQuality(){
+  return qualityReady ??= query(`CREATE TABLE IF NOT EXISTS ai_quality (
+    id TEXT PRIMARY KEY, day INTEGER NOT NULL, completed INTEGER NOT NULL,
+    elapsed INTEGER NOT NULL, search_ms INTEGER NOT NULL, scan_ms INTEGER NOT NULL,
+    scan_failed INTEGER NOT NULL, outcome TEXT NOT NULL, returned INTEGER NOT NULL,
+    included INTEGER NOT NULL, wiki INTEGER NOT NULL, cited INTEGER NOT NULL,
+    search_tokens BIGINT NOT NULL, answer_tokens BIGINT NOT NULL,
+    domains TEXT NOT NULL, helpful INTEGER NOT NULL DEFAULT 0
+  )`).then(()=>query("CREATE INDEX IF NOT EXISTS quality_day ON ai_quality(day)"))
+    .catch(error=>{qualityReady=undefined;throw error;});
+}
+export type Quality = {
+  validation?:"not_run"|"failed"|"partial"|"repaired"|"passed";
+  calls?:number; attemptedCombine?:boolean; fallback?:string; rejected?:Record<string,number>;
+  coverage?:{sources:number;sentences:number;supported:number};
+  id:string; completed:boolean; elapsed:number; searchMs:number; scanMs:number;
+  scanFailed:boolean; outcome:string; returned:number; included:number; wiki:number;
+  cited:number; searchTokens:number; answerTokens:number; domains:string[];
+};
+// Keep older quality records intact. Only store counts and fixed reason codes.
+let detailReady: Promise<unknown> | undefined;
+function ensureDetail(){
+  return detailReady ??= query(`CREATE TABLE IF NOT EXISTS ai_web_quality (
+    id TEXT PRIMARY KEY REFERENCES ai_quality(id) ON DELETE CASCADE,
+    attempted INTEGER NOT NULL, fallback TEXT NOT NULL, rejected TEXT NOT NULL,
+    sources INTEGER NOT NULL, sentences INTEGER NOT NULL, supported INTEGER NOT NULL
+  )`).catch(error=>{detailReady=undefined;throw error;});
+}
+let metricsReady:Promise<unknown>|undefined;
+function ensureMetrics(){
+  return metricsReady??=query(`CREATE TABLE IF NOT EXISTS ai_turn_metrics (
+    id TEXT PRIMARY KEY REFERENCES ai_quality(id) ON DELETE CASCADE,
+    validation TEXT NOT NULL, model_calls INTEGER NOT NULL
+  )`).catch(error=>{metricsReady=undefined;throw error;});
+}
+let cleanupDay=-1;
+export async function saveQuality(q:Quality){
+  await ensureQuality();
+  const day=Math.floor(Date.now()/dayMs);
+  await query(`INSERT INTO ai_quality
+    (id,day,completed,elapsed,search_ms,scan_ms,scan_failed,outcome,returned,included,wiki,cited,search_tokens,answer_tokens,domains)
+    VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)`,
+    [q.id,day,+q.completed,q.elapsed,q.searchMs,q.scanMs,+q.scanFailed,q.outcome,q.returned,q.included,q.wiki,q.cited,q.searchTokens,q.answerTokens,q.domains.join(",")]);
+  await ensureMetrics();
+  await query("INSERT INTO ai_turn_metrics(id,validation,model_calls) VALUES(?,?,?)",[q.id,q.validation??"not_run",q.calls??0]);
+  if(q.coverage || q.attemptedCombine!==undefined){
+    await ensureDetail();
+    await query("INSERT INTO ai_web_quality (id,attempted,fallback,rejected,sources,sentences,supported) VALUES(?,?,?,?,?,?,?)",
+      [q.id,Number(!!q.attemptedCombine),q.fallback||"",JSON.stringify(q.rejected??{}),
+       q.coverage?.sources??0,q.coverage?.sentences??0,q.coverage?.supported??0]);
+  }
+  if(cleanupDay!==day){
+    await ensureDetail();
+    await query("DELETE FROM ai_web_quality WHERE id IN (SELECT id FROM ai_quality WHERE day < ?)",[day-29]);
+    await query("DELETE FROM ai_turn_metrics WHERE id IN (SELECT id FROM ai_quality WHERE day < ?)",[day-29]);
+    await query("DELETE FROM ai_quality WHERE day < ?",[day-29]);
+    cleanupDay=day;
+  }
+}
+export async function voteHelpful(id:string,helpful:boolean){
+  await ensureQuality();
+  await query("UPDATE ai_quality SET helpful=? WHERE id=? AND completed=1 AND day>=?",[+helpful,id,Math.floor(Date.now()/dayMs)-29]);
+}
+export async function qualityStats(){
+  await ensureQuality();
+  const since=Math.floor(Date.now()/dayMs)-29;
+  const [summary]=await query<Record<string,string>>(`SELECT COUNT(*) AS attempts,
+    SUM(completed) AS completed, SUM(helpful) AS helpful, SUM(scan_failed) AS failed,
+    SUM(CASE WHEN outcome NOT IN ('off','cached','supplemental','no_public_sources') THEN 1 ELSE 0 END) AS searches,
+    SUM(CASE WHEN outcome='cached' THEN 1 ELSE 0 END) AS cached,
+    SUM(CASE WHEN outcome='supplemental' THEN 1 ELSE 0 END) AS public_hits,
+    SUM(CASE WHEN outcome='no_public_sources' THEN 1 ELSE 0 END) AS public_empty,
+    SUM(CASE WHEN returned>0 THEN 1 ELSE 0 END) AS hits,
+    SUM(returned) AS results, SUM(included) AS included, SUM(wiki) AS wiki,
+    SUM(CASE WHEN completed=1 AND (included+wiki>0 OR domains<>'' OR outcome='cached') THEN 1 ELSE 0 END) AS researched,
+    SUM(cited) AS cited, AVG(CASE WHEN completed=1 THEN elapsed END) AS elapsed,
+    AVG(CASE WHEN search_ms>0 AND outcome NOT IN ('combined','cached') THEN search_ms END) AS search_ms, AVG(scan_ms) AS scan_ms,
+    SUM(CASE WHEN outcome='combined' THEN completed ELSE 0 END) AS combined,
+    AVG(CASE WHEN outcome='combined' AND completed=1 THEN elapsed END) AS combined_ms,
+    SUM(CASE WHEN outcome='combined' THEN search_tokens ELSE 0 END) AS combined_tokens,
+    SUM(CASE WHEN outcome<>'combined' THEN search_tokens ELSE 0 END) AS search_tokens, SUM(answer_tokens) AS answer_tokens
+    FROM ai_quality WHERE day>=?`,[since]);
+  await ensureDetail();
+  const [extra]=await query<Record<string,string>>(`SELECT SUM(w.attempted) AS attempted_merge,
+    SUM(CASE WHEN w.attempted=1 AND q.completed=1 AND q.outcome='combined' THEN 1 ELSE 0 END) AS merged,
+    SUM(CASE WHEN q.completed=1 THEN w.sources ELSE 0 END) AS used_sources,
+    SUM(w.supported) AS marked, SUM(w.sentences) AS sentences,
+    AVG(CASE WHEN q.completed=1 THEN q.answer_tokens+q.search_tokens END) AS avg_web_tokens
+    FROM ai_web_quality w JOIN ai_quality q ON q.id=w.id WHERE q.day>=?`,[since]);
+  Object.assign(summary,extra);
+  const reasons=await query<{fallback:string;rejected:string;n:string}>(`SELECT w.fallback,w.rejected,COUNT(*) AS n
+    FROM ai_web_quality w JOIN ai_quality q ON q.id=w.id WHERE q.day>=? GROUP BY w.fallback,w.rejected`,[since]);
+  const rejected=new Map<string,number>(), fallback=new Map<string,number>();
+  for(const row of reasons){
+    if(row.fallback)fallback.set(row.fallback,(fallback.get(row.fallback)||0)+Number(row.n));
+    for(const [key,count] of Object.entries(JSON.parse(row.rejected)))
+      rejected.set(key,(rejected.get(key)||0)+Number(count)*Number(row.n));
+  }
+  const groups=await query<{domains:string;hits:string}>("SELECT domains,COUNT(*) AS hits FROM ai_quality WHERE completed=1 AND day>=? AND domains<>'' GROUP BY domains",[since]);
+  const sites=new Map<string,number>();
+  for(const row of groups)for(const host of new Set(row.domains.split(",")))sites.set(host,(sites.get(host)??0)+Number(row.hits));
+  await ensureMetrics();
+  const [counts]=await query<Record<string,string>>(`SELECT
+    SUM(CASE WHEN validation='passed' THEN 1 ELSE 0 END) AS passed,
+    SUM(CASE WHEN validation='failed' THEN 1 ELSE 0 END) AS invalid,
+    SUM(CASE WHEN validation='not_run' THEN 1 ELSE 0 END) AS skipped,
+    SUM(CASE WHEN validation IN ('partial','repaired') THEN 1 ELSE 0 END) AS corrected,
+    SUM(CASE WHEN model_calls=1 AND completed=1 THEN 1 ELSE 0 END) AS single_turns,
+    SUM(CASE WHEN model_calls>1 THEN 1 ELSE 0 END) AS repeated
+    FROM ai_turn_metrics m JOIN ai_quality q ON m.id=q.id WHERE day>=?`,[since]);
+  Object.assign(summary,counts);
+  const trend=await query<{day:number;turns:string;tokens:string;lost:string;missing:string}>(`SELECT day,
+    COUNT(*) AS turns, SUM(search_tokens+answer_tokens) AS tokens,
+    SUM(CASE WHEN completed=0 THEN search_tokens+answer_tokens ELSE 0 END) AS lost,
+    SUM(CASE WHEN search_tokens+answer_tokens=0 THEN 1 ELSE 0 END) AS missing
+    FROM ai_quality WHERE day>=? GROUP BY day ORDER BY day DESC LIMIT 7`,[since]);
+  return {summary,trend,rejected:[...rejected],fallback:[...fallback],sites:[...sites].sort((a,b)=>b[1]-a[1]).slice(0,10)};
+}
+
 export async function adminBillingStats(scope?: string) {
   const today = Math.floor(Date.now() / dayMs);
   const since = today - 29;
@@ -482,4 +608,68 @@ export async function adminBillingStats(scope?: string) {
     ),
   ]);
   return { members, memberCount: Number(counts[0]?.total ?? 0), usage };
+}
+
+
+// UTC budget shared across all models and instances. Admission includes historical
+// reported usage and outstanding holds. Missing usage remains reserved until reset.
+let budgetReady: Promise<unknown> | undefined;
+async function budgetWindow() {
+  await (budgetReady ??= query(`CREATE TABLE IF NOT EXISTS ai_holds (
+    id TEXT PRIMARY KEY, day INTEGER NOT NULL, tokens BIGINT NOT NULL
+  )`).catch(error=>{budgetReady=undefined;throw error;}));
+  const now=new Date();
+  const day=Math.floor(now.getTime()/dayMs);
+  const month=Date.UTC(now.getUTCFullYear(),now.getUTCMonth(),1)/dayMs;
+  function limit(value:string|undefined,fallback:number){
+    const n=Number(value);
+    return Number.isSafeInteger(n) && n>0 ? n : fallback;
+  }
+  return {day,month,daily:limit(process.env.AI_DAILY_TOKEN_LIMIT,500000),
+    monthly:limit(process.env.AI_MONTHLY_TOKEN_LIMIT,1000000)};
+}
+const totals=`SELECT COALESCE(SUM(CASE WHEN day=? THEN tokens ELSE 0 END),0) AS today,
+  COALESCE(SUM(tokens),0) AS monthly_used FROM (
+    SELECT day,total_tokens AS tokens FROM ai_token_usage WHERE day>=?
+    UNION ALL SELECT day,tokens FROM ai_holds WHERE day>=?
+  ) usage_rows`;
+export async function tokenBudget(){
+  const w=await budgetWindow();
+  const [row]=await query<{today:string;monthly_used:string}>(totals,[w.day,w.month,w.month]);
+  const today=Number(row.today), used=Number(row.monthly_used);
+  // Keep enough headroom for a typical researched turn before selling access.
+  const pauseSales=Math.min(w.daily-today,w.monthly-used)<12000;
+  return {...w,today,used,pauseSales,warning:today>=w.daily*.8 || used>=w.monthly*.8,
+    blocked:today>=w.daily || used>=w.monthly};
+}
+export async function reserveTokens(tokens:number){
+  if(!Number.isSafeInteger(tokens)||tokens<=0)throw Error("Invalid token reservation");
+  const w=await budgetWindow();
+  const id=randomUUID();
+  const sql=`INSERT INTO ai_holds(id,day,tokens)
+    SELECT ?,?,? FROM (${totals}) cost WHERE today<=? AND monthly_used<=? RETURNING id`;
+  const params=[id,w.day,tokens,w.day,w.month,w.month,w.daily-tokens,w.monthly-tokens];
+  const pool=billingPool();
+  if(!pool) return (await query(sql,params)).length?id:undefined;
+  const client=await pool.connect();
+  try {
+    await client.query("BEGIN");
+    await client.query("SELECT pg_advisory_xact_lock(73246125)");
+    let i=0;
+    const result=await client.query(sql.replaceAll("?",()=>"$"+(++i)),params);
+    await client.query("COMMIT");
+    return result.rowCount?id:undefined;
+  }catch(error){
+    await client.query("ROLLBACK");
+    throw error;
+  }finally{client.release();}
+}
+export async function releaseTokens(id:string){
+  await query("DELETE FROM ai_holds WHERE id=? OR day<?",[id,Math.floor(Date.now()/dayMs)-32]);
+}
+export async function coolingDown(model:string){
+  const state=await chatHealth(model);
+  if(!state?.blocked)return false;
+  const delay=blocksProvider(state.reason)?1800000:60000;
+  return Date.now()-Number(state.last_failure)<delay;
 }

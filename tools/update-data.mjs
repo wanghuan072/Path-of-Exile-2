@@ -1,3 +1,4 @@
+import { refreshExtensions } from "./refresh-extensions.mjs";
 import assert from "node:assert/strict";
 import { execFileSync } from "node:child_process";
 import fs from "node:fs";
@@ -88,7 +89,7 @@ async function updateRepoe() {
         (kind) => Object.keys(staged[kind] ?? {}).length > 0,
       ),
   );
-  run("data.mjs", ["publish", target], { ...env, LOCAL_REVIEW: "1" });
+  refreshExtensions(target,()=>run("data.mjs", ["publish", target], { ...env, LOCAL_REVIEW: "1" }));
   return "Activated " + target + " (previous " + active + ")";
 }
 
@@ -104,6 +105,8 @@ const jobs = [
     3 * hour,
     () => run("import-patches.mjs", ["--incremental"]),
   ],
+  ["feedback",6 * hour,async (cursor)=>(await import("./import-community.mjs")).refreshFeedback(cursor)],
+  ["community", 6 * hour, async (cursor) => (await import("./import-community.mjs")).refreshCommunity(cursor)],
   ["repoe", 24 * hour, updateRepoe],
 ];
 const selected = process.argv[2];
@@ -157,10 +160,11 @@ try {
     // Manual invocations also respect an active upstream backoff.
     if (previous.nextAt > started && (!selected || previous.failures)) continue;
     try {
-      const result = await update();
-      if (name !== "repoe" || result.startsWith("Activated "))
+      const result = await update(previous.cursor);
+      if (name !== "repoe" && name !== "community" && name !== "feedback")
         run("pack-tools.mjs", [name]);
       state[name] = {
+        ...(name === "community" || name === "feedback" ? {cursor: result.cursor} : {}),
         lastSuccess: new Date().toISOString(),
         nextAt:
           process.env.GITHUB_ACTIONS === "true"
@@ -169,7 +173,7 @@ try {
         failures: 0,
       };
       successful.push(name);
-      log(name + ": " + (result || "complete"));
+      log(name + ": " + (result?.summary || result || "complete"));
     } catch (error) {
       const details = [error.message, error.stdout, error.stderr]
         .filter(Boolean)

@@ -1,18 +1,17 @@
 "use client";
 import { useState, useEffect, useRef } from "react";
+import { requestAssistant } from "./Chat";
+import type { Starters } from "./chat-starters";
 import type { Entry, Point } from "./db";
 import type { PassiveDraft } from "./passive-planner";
 import s from "./Preview.module.css";
 export type Picked = Pick<Entry, "id" | "name" | "type" | "kind">;
-export function ask(draft: string, entry?: Picked) {
-  window.dispatchEvent(
-    new CustomEvent("exile:ask", {
-      detail: {
-        context: entry ? [{ name: entry.name, id: entry.id }] : [],
-        draft,
-      },
-    }),
-  );
+export function ask(draft: string, entry?: Picked, starters?: Starters) {
+  requestAssistant({
+    context: entry ? [{ name: entry.name, id: entry.id }] : [],
+    draft,
+    starters,
+  });
 }
 export function readKit(): Picked[] {
   try {
@@ -77,6 +76,111 @@ export function toggleKit(item: Picked) {
       1,
     );
   saveKit([...next, item]);
+}
+function Picker({ equipment, kit }: { equipment: boolean; kit: Picked[] }) {
+  const [query, setQuery] = useState("");
+  const [result, setResult] = useState<{
+    query: string;
+    items: Picked[];
+    error?: string;
+  }>();
+  const [error, fail] = useState("");
+  const q = query.trim();
+  useEffect(() => {
+    if (!q) return;
+    const c = new AbortController();
+    const timer = setTimeout(async () => {
+      try {
+        const r = await fetch(
+          "/api/lookup?scope=" +
+            (equipment ? "gear" : "gems") +
+            "&q=" +
+            encodeURIComponent(q),
+          { signal: c.signal },
+        );
+        if (!r.ok) throw Error();
+        const { items } = await r.json();
+        if (!c.signal.aborted) setResult({ query: q, items });
+      } catch {
+        if (!c.signal.aborted)
+          setResult({
+            query: q,
+            items: [],
+            error: "Search unavailable. Try again.",
+          });
+      }
+    }, 220);
+    return () => {
+      clearTimeout(timer);
+      c.abort();
+    };
+  }, [q, equipment]);
+  const label = equipment ? "Search equipment" : "Search skills and supports";
+  return (
+    <div className={s.picker}>
+      <input
+        type="search"
+        aria-label={label}
+        placeholder={label}
+        maxLength={100}
+        value={query}
+        onChange={(e) => {
+          setQuery(e.target.value);
+          fail("");
+        }}
+      />
+      {q &&
+        (result?.query !== q ? (
+          <small>Searching…</small>
+        ) : result.items.length ? (
+          result.items.map((item) => {
+            const selected = kit.some((x) => x.id === item.id);
+            const replaced =
+              equipment && !selected
+                ? kit.filter(
+                    (x) =>
+                      x.kind === "items" && slot(x.type) === slot(item.type),
+                  )
+                : [];
+            const old =
+              replaced.length >= (item.type === "Ring" ? 2 : 1)
+                ? replaced[0]
+                : null;
+            return (
+              <button
+                key={item.id}
+                aria-pressed={selected}
+                onClick={() => {
+                  try {
+                    toggleKit(item);
+                    fail("");
+                  } catch {
+                    fail(
+                      "Could not update the plan. Check browser storage and the 60 item limit.",
+                    );
+                  }
+                }}
+              >
+                <span>
+                  {item.name} ·{" "}
+                  {equipment
+                    ? item.type
+                    : item.kind === "skill-gems"
+                      ? "Skill"
+                      : "Support"}
+                </span>
+                <span>
+                  {selected ? "Remove" : old ? "Replace " + old.name : "+ Add"}
+                </span>
+              </button>
+            );
+          })
+        ) : (
+          <small>{result.error || "No matches. Try a shorter name."}</small>
+        ))}
+      {error && <span role="alert">{error}</span>}
+    </div>
+  );
 }
 type Build = {
   name: string;
@@ -233,6 +337,9 @@ export function Loadout({
             </>
           ) : (
             <>
+              {(tab === "Skills" || tab === "Equipment") && (
+                <Picker key={tab} equipment={tab === "Equipment"} kit={kit} />
+              )}
               {tab === "Skills" && (
                 <p>
                   <a href="/database/skill-gems">Choose skills</a> ·{" "}

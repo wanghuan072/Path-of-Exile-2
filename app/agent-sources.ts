@@ -1,0 +1,473 @@
+import type { GamePage, PlayerReport } from "./agent-enrichment";
+import {
+  citationView,
+  claimAt,
+  validateCitations,
+  referenceLink,
+  normalizeMarkers,
+  stripEvidenceTags,
+  inspectReference,
+  sourceDiagnostics,
+} from "./game-search";
+import { hasNonLatinText } from "./player-language";
+type SearchMessage = {
+  search_results?: unknown;
+  annotations?: unknown;
+  content?: unknown;
+};
+function citationRows(value: unknown) {
+  if (!Array.isArray(value)) return;
+  return value.slice(0, 64).flatMap((entry) => {
+    if (entry?.type !== "url_citation") return [];
+    const citation = entry.url_citation ?? entry;
+    return [
+      {
+        index: citation.index ?? entry.index,
+        url: citation.url,
+        name: citation.title ?? citation.name,
+        snippet: citation.snippet,
+      },
+    ];
+  });
+}
+export class SearchSources {
+  readonly rows: unknown[] = [];
+  readonly paths: Record<string, number> = {};
+  private seen = new Set<string>();
+  invalidFields = 0;
+  missingUrl = 0;
+  duplicates = 0;
+  truncated = 0;
+
+  collect(frame: {
+    choices?: {
+      message?: SearchMessage;
+      delta?: SearchMessage;
+      search_results?: unknown;
+    }[];
+    search_results?: unknown;
+  }) {
+    const choice = frame?.choices?.[0];
+    const before = this.rows.length;
+    for (const [path, group] of Object.entries({
+      message: choice?.message?.search_results,
+      delta: choice?.delta?.search_results,
+      choice: choice?.search_results,
+      root: frame?.search_results,
+      annotations: citationRows(choice?.message?.annotations),
+      deltaAnnotations: citationRows(choice?.delta?.annotations),
+      deltaParts: Array.isArray(choice?.delta?.content)
+        ? citationRows(
+            choice.delta.content
+              .slice(0, 64)
+              .flatMap((part) =>
+                Array.isArray(part?.annotations)
+                  ? part.annotations.slice(0, 64)
+                  : [],
+              ),
+          )
+        : undefined,
+      parts: Array.isArray(choice?.message?.content)
+        ? citationRows(
+            choice.message.content
+              .slice(0, 64)
+              .flatMap((part) =>
+                Array.isArray(part?.annotations)
+                  ? part.annotations.slice(0, 64)
+                  : [],
+              ),
+          )
+        : undefined,
+    })) {
+      if (group === undefined) continue;
+      if (!Array.isArray(group)) {
+        this.invalidFields++;
+        continue;
+      }
+      this.paths[path] = (this.paths[path] ?? 0) + group.length;
+      this.truncated += Math.max(0, group.length - 64);
+      for (const row of group.slice(0, 64)) {
+        if (typeof row?.url !== "string" || !row.url.trim()) {
+          this.missingUrl++;
+          continue;
+        }
+
+        // Keep different IDs for the same URL and conflicting URLs for the same ID.
+        const key = JSON.stringify([
+          row.index,
+          row.url,
+          row.name ?? row.title,
+          row.snippet,
+        ]);
+        if (this.seen.has(key)) {
+          this.duplicates++;
+          continue;
+        }
+        if (this.rows.length >= 64) {
+          this.truncated++;
+          continue;
+        }
+        this.seen.add(key);
+        this.rows.push(row);
+      }
+    }
+    return this.rows.length > before;
+  }
+
+  get state() {
+    return this.rows.length
+      ? "rows"
+      : this.missingUrl
+        ? "missing_url"
+        : this.invalidFields
+          ? "unexpected"
+          : Object.keys(this.paths).length
+            ? "empty_array"
+            : "absent";
+  }
+}
+
+// The same approval object follows one turn across both generation paths.
+const dispatchedTurns = new WeakSet<object>();
+export function claimDispatch(turn: object) {
+  if (dispatchedTurns.has(turn)) throw Error("Duplicate dispatch");
+  dispatchedTurns.add(turn);
+}
+
+// IDs belong to this response only. Never infer offsets from the order of rows.
+function providerIndex(value: unknown) {
+  const n =
+    typeof value === "string" && /^\d+$/.test(value.trim())
+      ? Number(value)
+      : value;
+  return typeof n === "number" && Number.isSafeInteger(n) && n >= 0 ? n : null;
+}
+
+// Only allow harmless differences in tracking parameters or fragments.
+// The destination always comes from the provider, never the generated text.
+function articleKey(href: string) {
+  const url = new URL(href);
+  url.hash = "";
+  for (const name of Array.from(url.searchParams.keys()))
+    if (/^(utm_.*|fbclid|gclid)$/i.test(name)) url.searchParams.delete(name);
+  return url.href;
+}
+
+export function linkAnswer(
+  text: string,
+  rows: unknown[],
+  reports: PlayerReport[] = [],
+  upgrades: ReadonlyMap<string, string> = new Map(),
+  articles: GamePage[] = [],
+) {
+  const pages = new Map<string, { url: string; title: string }>();
+  const snippets = new Map<string, string>();
+  const ids = new Map<number, string | null>();
+  const returnedUrls = new Map<string, string>();
+  const rejected: Record<string, number> = {};
+  const audit: {
+    index: number | null;
+    domain?: string;
+    reason?: string;
+    url?: string;
+  }[] = [];
+  const conflicts = new Set<number>();
+  function count(reason: string) {
+    rejected[reason] = (rejected[reason] ?? 0) + 1;
+  }
+  for (const row of rows) {
+    if (!row || typeof row !== "object") continue;
+    const { url, name, title, index } = row as Record<string, unknown>;
+    const result = inspectReference(url);
+    const link = typeof result === "string" ? undefined : result;
+    const n = providerIndex(index);
+    const reason = typeof result === "string" ? result : undefined;
+    audit.push({
+      index: n,
+      domain: sourceDiagnostics([row])[0],
+      reason,
+      url: link?.url,
+    });
+    if (n === null) count("invalid_index");
+    else {
+      const target = link?.url ?? null;
+      if (ids.has(n) && ids.get(n) !== target) conflicts.add(n);
+      ids.set(n, target);
+    }
+    if (!link || typeof url !== "string") {
+      count(reason ?? "invalid_url");
+      continue;
+    }
+    const snippet = (row as { snippet?: unknown }).snippet;
+    if (
+      typeof snippet === "string" &&
+      snippet.length > (snippets.get(link.url)?.length ?? 0)
+    )
+      snippets.set(link.url, snippet.slice(0, 1800));
+    returnedUrls.set(articleKey(url), link.url);
+    const label = [name, title].find(
+      (v): v is string =>
+        typeof v === "string" &&
+        !!v.trim() &&
+        !hasNonLatinText(v) &&
+        !/[<>\r\n]|https?:/i.test(v),
+    );
+    if (!pages.has(link.url) || pages.get(link.url)?.title === link.host)
+      pages.set(link.url, {
+        title: label?.trim().slice(0, 160) || link.host,
+        url: link.url,
+      });
+  }
+  if (conflicts.size) rejected.conflicting_index = conflicts.size;
+  const providerAvailable = pages.size;
+  const providerCited = new Set<string>();
+  const reportCited = new Set<string>();
+  // Community IDs cannot collide with Tencent's own result IDs.
+  const community = reports.map((report) => {
+    const ref = referenceLink(report.url);
+    if (
+      !ref ||
+      (ref.tier !== "community" &&
+        !(
+          report.origin === "feedback" &&
+          /^https:\/\/pathofexile2\.com\/en\/community\/post\/\d+$/.test(
+            ref.url,
+          )
+        ))
+    )
+      return;
+    snippets.set(ref.url, report.body);
+    if (!pages.has(ref.url))
+      pages.set(ref.url, { url: ref.url, title: report.name });
+    return ref.url;
+  });
+  const independentCited = new Set<string>();
+  const independent = articles.map((p) => {
+    const ref = referenceLink(p.url);
+    if (
+      !ref ||
+      ref.host !==
+        {
+          wiki: "poe2wiki.net",
+          guide: "poe2startertools.com",
+          skill: "poe2db.tw",
+        }[p.origin]
+    )
+      return;
+    snippets.set(ref.url, p.body);
+    if (!pages.has(ref.url))
+      pages.set(ref.url, { url: ref.url, title: p.name });
+    return ref.url;
+  });
+  const cited = new Map<string, number>();
+  const misses = new Map<number, number>();
+  let missing = 0;
+  function mark(
+    url: string | undefined,
+    reason: string,
+    isReport: boolean | "article" = false,
+  ) {
+    if (!url) {
+      missing++;
+      count(reason);
+      return "";
+    }
+    (isReport === "article"
+      ? independentCited
+      : isReport
+        ? reportCited
+        : providerCited
+    ).add(url);
+    if (!cited.has(url)) cited.set(url, cited.size + 1);
+    return "[" + cited.get(url) + "]";
+  }
+  function byIndex(key: string, destination?: string) {
+    const n = providerIndex(key);
+    const url = n === null ? undefined : ids.get(n);
+    const reason =
+      n !== null && conflicts.has(n)
+        ? "ambiguous_marker"
+        : url === null
+          ? "filtered_marker"
+          : !url
+            ? "unknown_marker"
+            : destination !== undefined && destination !== url
+              ? "mismatched_link"
+              : "";
+    if (reason && n !== null && (misses.has(n) || misses.size < 64))
+      misses.set(n, (misses.get(n) ?? 0) + 1);
+    return mark(reason ? undefined : (url ?? undefined), reason);
+  }
+
+  const normalized = normalizeMarkers(
+    stripEvidenceTags(text)
+      .replace(
+        /[\[【]((?:[CD]?\d{1,3}\s*[,，]\s*)+[CD]?\d{1,3})[\]】]/gi,
+        (_, group: string) =>
+          group
+            .split(/\s*[,，]\s*/)
+            .map((id) => "[" + id + "]")
+            .join(""),
+      )
+      .replace(/【([CD][1-9]\d?)】/gi, "[$1]")
+      .replace(/\[\[(\d+)\]\((https?:\/\/[^\s)]+)\)\]/gi, "[$1]($2)")
+      .replace(/\[[GF]\d+\]|【[GF]\d+】/gi, "")
+      .replace(
+        /\[\[?(?:sources?|citations?|ref)\s*:?\s*(\d+(?:\s*[,，]\s*\d+)*)\]\]?|【\s*(\d+)†source】/gi,
+        (_, a, b) => "[" + (a || b) + "]",
+      ),
+  );
+  function matchedUrl(href: string) {
+    const verified = upgrades.get(href) ?? href;
+    return referenceLink(verified)
+      ? returnedUrls.get(articleKey(verified))
+      : undefined;
+  }
+  // One pass: a new display number must never be interpreted as a provider ID.
+  const mapped = normalized
+    .replace(
+      /\[([^\]\n]{1,180})\]\((https?:\/\/[^\s)]+)\)|https?:\/\/[^\s<>]+|\[([CD]?\d+)\]/gi,
+      (raw: string, label?: string, href?: string, key?: string) => {
+        if (key && /^D/i.test(key))
+          return mark(
+            independent[Number(key.slice(1)) - 1],
+            "unknown_article",
+            "article",
+          );
+        if (key && /^C/i.test(key))
+          return mark(
+            community[Number(key.slice(1)) - 1],
+            "unknown_report",
+            true,
+          );
+        if (key) return byIndex(key);
+        if (!href || !label) {
+          // A bare permalink is usable only if it matches an approved search row.
+          const bare = raw.replace(/[.,;!?)\]]+$/, "");
+          return (
+            mark(matchedUrl(bare), "unmatched_link") + raw.slice(bare.length)
+          );
+        }
+        const url = matchedUrl(href);
+        if (/^\d+$/.test(label.trim())) return byIndex(label.trim(), url ?? "");
+        const visible = label.replace(/https?:\/\/\S+/gi, "").trim();
+        return [visible, mark(url, "unmatched_link")].filter(Boolean).join(" ");
+      },
+    )
+    .replace(/(\[\d+\])(?:[ \t]*\1)+/g, "$1")
+    .replace(/[ \t]+([,.;!?])/g, "$1")
+    .replace(/[ \t]{2,}/g, " ")
+    .trim();
+  const ordered = [...new Set([...cited.keys(), ...pages.keys()])].map((url) =>
+    pages.get(url)!,
+  );
+  const labels = [
+    ...new Set(
+      articles
+        .filter((a) => a.origin !== "guide")
+        .map((a) => a.name.toLowerCase()),
+    ),
+  ].sort((a, b) => b.length - a.length);
+  const claimChecks = { matched: 0, unknown: 0, removed: 0 };
+  const reportUrls = new Set(reports.map((r) => r.url));
+  // Check the excerpt on the cited page only. Never substitute an adjacent ID.
+  const reviewed = mapped.replace(/\[(\d{1,3})\]/g, (marker, num, offset) => {
+    const source = ordered[Number(num) - 1];
+    if (!source) return marker;
+    const claim = claimAt(mapped, offset);
+    const tier = reportUrls.has(source.url)
+      ? "community"
+      : referenceLink(source.url)?.tier;
+    const snippet = snippets.get(source.url);
+    const hardFact =
+      /\b(?:confirmed bug|officially confirmed|guaranteed fix|fixed in patch)\b/i.test(
+        claim,
+      );
+    const exactStat =
+      /\b\d+(?:\.\d+)?[ -]*(?:%|(?:metres?|meters?|seconds?|mana|damage|radius|missiles?|arrows?|seals?|chains?|charges?|projectiles?|stacks?|spirit|cooldown|life|armour|resistance)\b)/i.test(
+        claim,
+      );
+    const clean = claim.toLowerCase().replace(/^(?:the |for |using )/, "");
+    const subject = labels.find(
+      (l) =>
+        clean === l ||
+        clean.startsWith(l + " ") ||
+        clean.startsWith(l + "'s") ||
+        clean.startsWith(l + "’s"),
+    );
+    const evidence = (source.title + " " + (snippet ?? "")).toLowerCase();
+    const wrongSubject =
+      tier === "database" && subject && !evidence.includes(subject);
+    const wrongRole =
+      tier === "database" &&
+      /\b(?:support gem|the [a-z '-]{2,35} support (?:is|adds|has|grants|gives|fires|can)|supported (?:attacks?|skills?))\b/i.test(
+        claim,
+      ) &&
+      !/\bsupport(?:s|ed|ing)?\b/i.test(evidence);
+    const matched =
+      !!snippet &&
+      validateCitations(claim + " [1]", [
+        { title: source.title, snippet, tier, kind: "excerpt" },
+      ]).includes("[1]");
+    // A guide or a player anecdote is not a stat table. Reject precise
+    // claims if we cannot tie the quantity to this passage and its units.
+    if (
+      wrongSubject ||
+      wrongRole ||
+      (hardFact && tier !== "official") ||
+      (exactStat && (!matched || tier === "community" || tier === "guide"))
+    ) {
+      claimChecks.removed++;
+      return "";
+    }
+    if (matched) claimChecks.matched++;
+    else claimChecks.unknown++;
+    return marker;
+  });
+  const view = citationView(reviewed, ordered);
+  const answer = view.body.trim();
+  if (!answer) throw Error("Empty answer after removing unsupported links.");
+  const sources = view.entries.map((e) => e.source);
+  cited.clear();
+  for (const [i, source] of sources.slice(0, view.cited).entries())
+    cited.set(source.url, i + 1);
+  for (const set of [providerCited, reportCited, independentCited])
+    for (const url of set) if (!cited.has(url)) set.delete(url);
+  // No raw URL, user query, page title or snippet goes into logs.
+  const indexTrace = audit.map(({ index, domain, reason, url }) => ({
+    index,
+    domain,
+    state:
+      reason ??
+      (index === null
+        ? "invalid_index"
+        : conflicts.has(index)
+          ? "conflict"
+          : url && providerCited.has(url)
+            ? "cited_page"
+            : "background"),
+    display: url ? cited.get(url) : undefined,
+  }));
+  return {
+    answer,
+    sources,
+    missing,
+    cited: cited.size,
+    rejected,
+    indexTrace,
+    unmatchedIds: Object.fromEntries(misses),
+    providerAvailable,
+    providerCited: providerCited.size,
+    independentCited: independentCited.size,
+    claimChecks,
+    feedbackCited: reports.filter(
+      (r) => r.origin === "feedback" && reportCited.has(r.url),
+    ).length,
+    forumCited: reports.filter(
+      (r) => r.origin === "forum" && reportCited.has(r.url),
+    ).length,
+    archiveCited: reports.filter(
+      (r) => r.origin === "archive" && reportCited.has(r.url),
+    ).length,
+  };
+}

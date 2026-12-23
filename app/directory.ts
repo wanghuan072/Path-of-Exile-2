@@ -1,6 +1,11 @@
 import { legal } from "../seo/tdk.js";
 export const additions: Record<string, string> = {
   ...legal,
+  "/tools":"Tools",
+  "/tools/item-analyzer":"Crafting Assistant",
+  "/market":"Market",
+  "/tools/anoint-calculator":"Anoint Calculator",
+
   "/database/essences": "Essences",
   "/database/omens": "Omens",
   "/database/augments": "Runes & Augments",

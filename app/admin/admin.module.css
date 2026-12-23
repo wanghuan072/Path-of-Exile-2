@@ -82,6 +82,27 @@
   grid-template-columns: repeat(3, minmax(0, 1fr));
   gap: 12px;
 }
+.quality {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 218px), 1fr));
+  gap: 10px;
+  margin-block: 18px;
+}
+.quality > div {
+  background: #10181b;
+  border: 1px solid #344441;
+  padding: 16px;
+  border-radius: 9px;
+}
+.quality dt { color: #c9d7d5; }
+.quality dd {
+  margin: 6px 0;
+  font-size: 25px;
+  font-weight: 600;
+  color: #efd29a;
+  overflow-wrap: anywhere;
+}
+.quality small { color: #a9b7b9; }
 .metrics a,
 .panel {
   border: 1px solid #2f3b3a;
@@ -146,6 +167,7 @@
   padding: 0;
 }
 .bars li {
+  overflow-wrap: anywhere;
   display: grid;
   grid-template-columns: 105px minmax(0, 1fr) auto;
   align-items: center;

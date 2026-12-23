@@ -270,3 +270,148 @@ export async function lookupWiki(
     inflight.delete(key);
   }
 }
+
+// Exact public catalogue names only. No player wording or account context.
+export async function wikiBatch(
+  names: string[],
+  signal: AbortSignal,
+  focus = "",
+) {
+  const titles = [...new Set(names.map(wikiSearchTerms).filter(Boolean))].slice(
+    0,
+    8,
+  );
+  if (!titles.length || signal.aborted) return [];
+  const data = await wikiApi(
+    {
+      titles: titles.join("|"),
+      prop: "info|extracts",
+      exchars: "3000",
+      explaintext: "1",
+      exlimit: String(titles.length),
+    },
+    signal,
+  );
+  const pages: unknown[] = Array.isArray(data?.query?.pages)
+    ? data.query.pages
+    : [];
+  return pages.slice(0, 8).flatMap((value) => {
+    const page = value as {
+      ns?: number;
+      title?: string;
+      lastrevid?: number;
+      extract?: string;
+    };
+    if (
+      page?.ns !== 0 ||
+      !page.title ||
+      !titles.includes(page.title) ||
+      !Number.isSafeInteger(page.lastrevid) ||
+      typeof page.extract !== "string" ||
+      page.extract.trim().length < 35
+    )
+      return [];
+    const revision = new URLSearchParams({
+      title: page.title.replaceAll(" ", "_"),
+      oldid: String(page.lastrevid),
+    });
+    return [
+      {
+        name: page.title,
+        body: (focus && page.extract.includes("==")
+          ? selectWikiPassages(page.extract.slice(0, 3000), focus)
+          : page.extract.trim()
+        ).slice(0, 1200),
+        source: [wiki + "/w/index.php?" + revision],
+      },
+    ];
+  });
+}
+
+// Only fetch a canonical skill from the catalogue, never a model-provided URL.
+const skillsCache = new Map<string, { expires: number; body: string }>();
+let skillPause = 0;
+export async function liveSkill(name: string, signal: AbortSignal) {
+  if (!wikiSearchTerms(name) || signal.aborted) return;
+  const slug = name.replaceAll(" ", "_");
+  const url = "https://poe2db.tw/us/" + encodeURIComponent(slug);
+  const hit = skillsCache.get(url);
+  if (hit && hit.expires > Date.now())
+    return { name, source: [url], body: hit.body };
+  if (skillPause > Date.now()) return;
+  const res = await fetch(url, {
+    signal,
+    headers: requestHeaders,
+    redirect: "error",
+    cache: "no-store",
+  });
+  if (res.status === 429 || res.status === 503)
+    skillPause = Date.now() + 300000;
+  if (!res.ok || !res.headers.get("content-type")?.includes("text/html")) {
+    await res.body?.cancel();
+    return;
+  }
+  const reader = res.body?.pipeThrough(new TextDecoderStream()).getReader();
+  if (!reader) return;
+  let html = "";
+  try {
+    while (html.length < 128000) {
+      const chunk = await reader.read();
+      if (chunk.done) break;
+      html += chunk.value;
+    }
+  } finally {
+    await reader.cancel();
+  }
+  if (!html.includes("<title>" + slug + " - PoE2DB,")) return;
+  const fields = [
+    ...html
+      .slice(0, 128000)
+      .matchAll(
+        /<div class="(secDescrText|explicitMod|TextGem TitleBar|requirements)">([^]*?)<\/div>/g,
+      ),
+  ]
+    .slice(0, 35)
+    .map((m) => ({
+      key: m[1],
+      text: m[2]
+        .replace(/<[^>]{1,1000}>/g, "")
+        .replace(/&nbsp;/g, " ")
+        .replace(/&amp;/g, "&")
+        .trim(),
+    }));
+  const desc = fields.find((f) => f.key === "secDescrText")?.text;
+  if (!desc || desc.length < 30) return;
+  let phase = "";
+  const stats: string[] = [];
+  for (const f of fields) {
+    if (f.key === "TextGem TitleBar") {
+      phase = /^[A-Za-z][A-Za-z '-]{0,36}$/.test(f.text) ? f.text : "";
+    } else if (
+      f.key === "explicitMod" &&
+      f.text.length < 170 &&
+      !/[\[\]<>_]/.test(f.text) &&
+      /\d/.test(f.text)
+    ) {
+      const prefix =
+        phase && !f.text.toLowerCase().startsWith(phase.toLowerCase() + " ")
+          ? phase + ": "
+          : "";
+      stats.push(prefix + f.text);
+    }
+  }
+  // Keep explicit weapon restrictions separate from level-dependent ranges.
+  const requirements = fields
+    .filter((f) => f.key === "requirements")
+    .map((f) =>
+      f.text.replace(/\s+/g, " ").replace(/^Requires:\s*/i, "Requires: "),
+    )
+    .filter((t) => /^Requires: [A-Za-z][A-Za-z ,'-]{1,74}$/.test(t));
+  const body = [desc, ...new Set([...requirements, ...stats])]
+    .join("\n")
+    .slice(0, 1200);
+  if (skillsCache.size >= 120)
+    skillsCache.delete(skillsCache.keys().next().value!);
+  skillsCache.set(url, { body, expires: Date.now() + 600000 });
+  return { name, source: [url], body };
+}

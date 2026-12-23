@@ -285,3 +285,36 @@ assert.equal(
 console.log(
   "PASS: trial limits, checkout idempotency, authenticated payment recovery, webhook rejection and subscription lifecycle",
 );
+
+const {reserveTokens,releaseTokens,tokenBudget,coolingDown,saveTokenUsage}=await import("../app/billing/store.ts");
+const {withUsageAccount,admitModel,recordModelTokens}=await import("../app/ai-usage.ts");
+const baseline=await tokenBudget();
+process.env.AI_DAILY_TOKEN_LIMIT=String(baseline.today+100);
+process.env.AI_MONTHLY_TOKEN_LIMIT=String(baseline.used+120);
+const holds=await Promise.all(Array.from({length:10},()=>reserveTokens(25)));
+assert.equal(holds.filter(Boolean).length,4);
+assert.equal((await tokenBudget()).blocked,true);
+assert.equal(await sale(),false);
+for(const id of holds.filter(Boolean))await releaseTokens(id);
+assert.equal((await tokenBudget()).today,baseline.today);
+assert.equal(await sale(),false); // under 12k even after releasing concurrent holds
+await saveTokenUsage("offline","hy4","chat",75,10,85);
+assert.equal((await tokenBudget()).warning,true);
+assert.equal(await reserveTokens(16),undefined);
+process.env.AI_DAILY_TOKEN_LIMIT="500000";
+assert.equal(await reserveTokens(36),undefined);
+delete process.env.AI_MONTHLY_TOKEN_LIMIT;
+await withUsageAccount("offline","chat",async()=>{
+  assert.equal(await admitModel({max_tokens:300}),true);
+  assert.ok((await tokenBudget()).today>=baseline.today+385);
+  await assert.rejects(admitModel({}),/One model request/);
+  await recordModelTokens({prompt_tokens:23,completion_tokens:7,total_tokens:30},"hy4");
+});
+assert.equal((await tokenBudget()).today,baseline.today+115);
+await recordChatOutcome("hy4","quota",Date.now());
+assert.equal(await coolingDown("hy4"),true);
+assert.equal(await sale(),false);
+await recordChatOutcome("hy4",undefined,Date.now()+1,Date.now()+1);
+assert.equal(await coolingDown("hy4"),false);
+assert.equal(await sale(),true);
+console.log("PASS: concurrent budget admission, monthly limit, warning, one-call guard, settlement and checkout recovery");

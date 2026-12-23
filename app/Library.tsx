@@ -17,7 +17,10 @@ import { config, db, type Entry } from "./db";
 import { Ask } from "./Chat";
 import { Star } from "./Controls";
 import { endgameData } from "./endgame-data";
-import { ArtworkLabel, EntityArtwork } from "./EntityArtwork";
+import { Forge } from "./player-tools/Forge";
+import forging from "../data/runeforging.json";
+import { Rankings } from "./player-tools/Rankings";
+import { ArtworkLabel, EntityArtwork, entityImage } from "./EntityArtwork";
 import {
   campaignAreaArtId,
   campaignArtId,
@@ -1349,7 +1352,21 @@ function Bosses({ path, p }: { path: string; p: Filters }) {
           settings={config()}
           starters={
             campaign || p.act || p.reward
-              ? campaignQuestions(Number(p.act) || undefined)
+              ? {
+                  title: p.act ? "Act " + p.act + " bosses" : "Campaign bosses",
+                  questions: [
+                    p.q
+                      ? "Where can I find " + p.q + " in the campaign?"
+                      : "Which optional bosses give permanent bonuses" +
+                        (p.act ? " in Act " + p.act : " during the campaign") +
+                        "?",
+                    "Which campaign bosses should I revisit for missed rewards?",
+                    "How do I prepare for " +
+                      (p.act ? "Act " + p.act : "campaign") +
+                      " boss fights with gear I find myself?",
+                    "How can I tell which campaign bosses I have already defeated?",
+                  ],
+                }
               : {
                   title: "Endgame bosses",
                   questions: [
@@ -1565,6 +1582,7 @@ function CatalogRow({ entry, index }: { entry: Entry; index?: number }) {
           type: entry.type,
           kind: entry.kind,
         }}
+        unique={entry.props.Rarity === "Unique" || !!details}
         gear={!money ? { base: base || entry.type } : undefined}
         intro={
           money
@@ -1590,7 +1608,10 @@ function CatalogRow({ entry, index }: { entry: Entry; index?: number }) {
                     {[m.qualifier, m.text].filter(Boolean).join(" · ")}
                   </span>
                 ))
-              : (money && entry.body.trim()) || summary || base || entry.props.Slot}
+              : (money && entry.body.trim()) ||
+                summary ||
+                base ||
+                entry.props.Slot}
             {details?.league && <small>League · {details.league}</small>}
             {details?.obtained && <small>{details.obtained}</small>}
             {money && entry.props.Instructions && (
@@ -1935,6 +1956,10 @@ const special: Record<string, [string, string, (e: Entry) => boolean]> = {
   ],
 };
 function MaterialList({ path, p }: { path: string; p: Filters }) {
+  const view =
+    path === "/database/augments" && ["forge", "catalysts"].includes(p.view)
+      ? p.view
+      : "";
   const [label, detail, test] = special[path],
     all = db().list("currency").filter(test);
   const slots = [
@@ -1972,41 +1997,105 @@ function MaterialList({ path, p }: { path: string; p: Filters }) {
             <a
               key={url}
               href={url}
-              aria-current={url === path ? "page" : undefined}
+              aria-current={!view && url === path ? "page" : undefined}
             >
               {t}
             </a>
           ))}
+          <a
+            aria-current={view === "forge" ? "page" : undefined}
+            href="/database/augments?view=forge"
+          >
+            Runeforging
+          </a>
+          <a
+            aria-current={view === "catalysts" ? "page" : undefined}
+            href="/database/augments?view=catalysts"
+          >
+            Catalysts
+          </a>
         </nav>
       </Banner>
-      <SearchBar action={path} q={p.q}>
-        {slots.length > 0 && (
-          <select defaultValue={p.slot} name="slot" aria-label="Equipment slot">
-            <option value="">All slots</option>
-            {slots.map((k) => (
-              <option value={k} key={k}>
-                {readable(k)}
-              </option>
-            ))}
-          </select>
-        )}
-      </SearchBar>
-      <p>
-        {rows.length} results · Game data {db().version} · Checked{" "}
-        {db().checked.slice(0, 10)}
-      </p>
-      {[...groups].map(([group, list]) => (
-        <section key={group}>
-          <h2>{group}</h2>
-          <ul className={tiles.grid}>
-            {list.map((e) => (
-              <CatalogRow key={e.id} entry={e} />
-            ))}
-          </ul>
-        </section>
-      ))}
+      {view ? (
+        <Forge
+          catalog={forging}
+          query={p.q}
+          view={view}
+          catalysts={db()
+            .list("currency")
+            .filter((e) => / Catalyst$/.test(e.name))
+            .map(({ name, body }) => ({ name, body }))}
+          icons={forgeIcons()}
+        />
+      ) : (
+        <>
+          <SearchBar action={path} q={p.q}>
+            {slots.length > 0 && (
+              <select
+                defaultValue={p.slot}
+                name="slot"
+                aria-label="Equipment slot"
+              >
+                <option value="">All slots</option>
+                {slots.map((k) => (
+                  <option value={k} key={k}>
+                    {readable(k)}
+                  </option>
+                ))}
+              </select>
+            )}
+          </SearchBar>
+          <p>
+            {rows.length} results · Game data {db().version} · Checked{" "}
+            {db().checked.slice(0, 10)}
+          </p>
+          {[...groups].map(([group, list]) => (
+            <section key={group}>
+              <h2>{group}</h2>
+              <ul className={tiles.grid}>
+                {list.map((e) => (
+                  <CatalogRow key={e.id} entry={e} />
+                ))}
+              </ul>
+            </section>
+          ))}
+        </>
+      )}
     </>
   );
+}
+function forgeIcons() {
+  const icons: Record<string, string> = {};
+  const aliases = new Map<string, string[]>();
+  for (const r of forging.recipes) {
+    const base = r.output.replace(/^(Runeforged|Runemastered) /, "");
+    const source = r.output.startsWith("Runemastered ")
+      ? "Runeforged " + base
+      : base;
+    const unique = r.input.endsWith(" " + source)
+      ? r.input.slice(0, -source.length).trim()
+      : "";
+    aliases.set(r.input, [unique, source, base].filter(Boolean));
+    aliases.set(r.output, [base]);
+  }
+  const names = new Set(
+    forging.recipes.flatMap((r) => [
+      r.input,
+      r.output,
+      ...(aliases.get(r.input) ?? []),
+      ...r.needs.map((n) => String(n[0])),
+    ]),
+  );
+  for (const e of [...db().list("items"), ...db().list("currency")]) {
+    if (!names.has(e.name) && !e.name.endsWith(" Catalyst")) continue;
+    const src = entityImage(e.id)?.src;
+    if (src) icons[e.name] = src;
+  }
+  for (const [name, candidates] of aliases) {
+    const fallback = candidates.find((key) => icons[key]);
+    if (!icons[name] && fallback) icons[name] = icons[fallback];
+  }
+  return icons;
 }
 function ItemCatalog({
   kind,
@@ -2019,6 +2108,43 @@ function ItemCatalog({
 }) {
   const a = db();
   const money = kind === "currency";
+  if (!money && !uniqueOnly && p.view === "rankings") {
+    const tools = a.playerTools;
+    return (
+      <>
+        <Banner
+          title="Base Rankings"
+          compact
+          art="g-equipment"
+          detail="Compare item bases by defence, physical DPS and required level."
+        >
+          <nav className={s.tabs} aria-label="Item collections">
+            <a href="/database/items">Items</a>
+            <a href="/database/items?view=rankings" aria-current="page">
+              Base Rankings
+            </a>
+            <a href="/database/unique-items">Unique Items</a>
+            <a href="/database/currency">Currency</a>
+          </nav>
+        </Banner>
+        {tools ? (
+          <Rankings
+            bases={tools.bases.map((b) => ({
+              ...b,
+              image: entityImage(b.id)?.src,
+            }))}
+            pools={tools.pools}
+            mods={tools.mods}
+          />
+        ) : (
+          <p role="status">
+            Base rankings unavailable.{" "}
+            <a href="/database/items">Browse items</a>
+          </p>
+        )}
+      </>
+    );
+  }
   const href = uniqueOnly ? "/database/unique-items" : "/database/" + kind;
   const rarity = uniqueOnly
     ? "Unique"
@@ -2127,6 +2253,7 @@ function ItemCatalog({
           >
             Items
           </a>
+          <a href="/database/items?view=rankings">Base Rankings</a>
           <a
             href="/database/unique-items"
             aria-current={uniqueOnly ? "page" : undefined}

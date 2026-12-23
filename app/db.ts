@@ -1,4 +1,6 @@
 import { guideEntries as fieldEntries } from "./field-guides";
+import { prepareTools, toolEvidence } from "./player-tools/context.mjs";
+import { mentionedPatches } from "./chat-context";
 import fs from "node:fs";
 import { createHash } from "node:crypto";
 import { cache } from "react";
@@ -90,6 +92,32 @@ function load(id: string) {
       "utf8",
     ),
   );
+  // A damaged optional tool pack must not take down chat or the main catalogue.
+  let playerTools: ReturnType<typeof prepareTools> | undefined;
+  try {
+    const pack = JSON.parse(
+      fs.readFileSync(
+        process.cwd() + "/data/releases/" + id + "/player-index.json",
+        "utf8",
+      ),
+    );
+    const digest = (value: unknown) =>
+      createHash("sha256").update(JSON.stringify(value)).digest("hex");
+    if (
+      pack.contentHash !== digest([pack.recipes, pack.labels]) ||
+      pack.catalogHash !==
+        digest([
+          a.entries.filter(
+            (e) => e.kind === "items" && e.props.Rarity === "Base",
+          ),
+          a.entries.filter((e) => e.kind === "modifiers"),
+        ])
+    )
+      throw Error("Player tool data failed integrity checks");
+    playerTools = prepareTools(a, pack);
+  } catch {
+    console.error("Player tools unavailable for snapshot", id);
+  }
   a.entries = [
     ...a.entries.filter((entry) => entry.kind !== "guides"),
     ...fieldEntries,
@@ -352,6 +380,7 @@ function load(id: string) {
   return {
     ...a,
     publicEntries,
+    playerTools,
     buildRules: rules,
     references,
     byId,
@@ -361,8 +390,12 @@ function load(id: string) {
     query,
     ascendancies,
     findClasses,
-    search: (query: string, filters?: Parameters<typeof scoreKnowledge>[2]) =>
-      scoreKnowledge(searchable, query, filters),
+    search: (query: string, filters?: Parameters<typeof scoreKnowledge>[2]) => {
+      const hits = scoreKnowledge(searchable, query, filters);
+      if (!playerTools || filters?.patch || mentionedPatches(query).length)
+        return hits;
+      return [...toolEvidence(playerTools, query, filters?.kind), ...hits];
+    },
     related: (e: Entry) => linked(a.reverse[e.id]),
   };
 }

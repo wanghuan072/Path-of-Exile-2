@@ -8,6 +8,8 @@ import { TextPage } from "./legal/TextPage";
 import { legal, metadataFor, tdk } from "../seo/tdk";
 import { Workbench, Hub } from "./Workbench";
 import { additions } from "./directory";
+import { PlayerTools } from "./player-tools/PlayerTools";
+import { playerTools } from "./player-tools/menu";
 import tiles from "./catalog.module.css";
 import { catalogPageSize } from "./catalog-links";
 import { GuideArticle } from "./GuideArticle";
@@ -92,12 +94,13 @@ const guideLinks = [
     "/guides/" + g.slug,
   ]),
 ];
+const toolLinks = playerTools.map(({title, href}) => [title, href]);
 const mainLinks = [
   ["Home", "/"],
   ["Builds", "/builds"],
   ["Classes", "/classes"],
   ["Skill Tree", "/skill-tree"],
-  ["Campaign", "/campaign"],
+  ["Market", "/market"],
 ];
 function AppHeader({ path }: { path: string }) {
   function menuLink([label, href]: string[]) {
@@ -111,11 +114,11 @@ function AppHeader({ path }: { path: string }) {
       </a>
     );
   }
-  function group(label: string, items: string[][]) {
+  function group(label: string, items: string[][], compact = false) {
     const href = "/" + label.toLowerCase();
     return (
       <div
-        className={navStyles.group}
+        className={compact ? navStyles.group + " " + navStyles.quickTools : navStyles.group}
         data-current={root === href || undefined}
       >
         <a href={href} aria-current={path === href ? "page" : undefined}>
@@ -126,7 +129,9 @@ function AppHeader({ path }: { path: string }) {
       </div>
     );
   }
-  const root = "/" + path.split("/")[1];
+  const root = toolLinks.some(([, href]) => href === path)
+    ? "/tools"
+    : "/" + path.split("/")[1];
   return (
     <header className={s.header + " " + navStyles.header}>
       <NavigationMenus>
@@ -142,8 +147,15 @@ function AppHeader({ path }: { path: string }) {
               {label}
             </a>
           ))}
+          {group("Tools", toolLinks)}
+          <a
+            href="/campaign"
+            aria-current={path === "/campaign" ? "page" : undefined}
+            data-current={root === "/campaign" || undefined}
+          >
+            Campaign
+          </a>
           {group("Database", databaseLinks)}
-
           {group("Guides", guideLinks)}
           <a
             href="/updates"
@@ -154,9 +166,11 @@ function AppHeader({ path }: { path: string }) {
           </a>
         </nav>
         <div className={navStyles.actions}>
+          {group("Tools", toolLinks, true)}
           <GlobalSearch className={navStyles.search}/>
           <a
             className={navStyles.assistant}
+            data-open-assistant=""
             href="/#assistant"
             aria-label="Ask AI"
           >
@@ -179,7 +193,13 @@ function AppHeader({ path }: { path: string }) {
             <div className={navStyles.mobilePanel}>
               <nav aria-label="Mobile navigation">
                 <div className={navStyles.mobileLinks}>
-                  {[...mainLinks, ["Updates", "/updates"]].map(menuLink)}
+                  {[...mainLinks, ["Campaign", "/campaign"], ["Updates", "/updates"]].map(menuLink)}
+                </div>
+                <div className={navStyles.mobileSection}>
+                  <strong>
+                    <a href="/tools">Tools</a>
+                  </strong>
+                  <div className={navStyles.mobileLinks}>{toolLinks.map(menuLink)}</div>
                 </div>
                 <div className={navStyles.mobileSection}>
                   <strong>
@@ -1196,6 +1216,7 @@ function Details({ e, p }: { e: Entry; p: Record<string, string> }) {
                 {k === "currency" && (
                   <>
                     <h2>GGG Currency Exchange History</h2>
+                    <a href="/market">Convert currencies and compare rates ↗</a>
                     <p>
                       Completed hourly trades from the latest 48 hours. The
                       implied historical rate is calculated from the two traded
@@ -1487,7 +1508,9 @@ export function Site({
                 }}
               />
             )}
-            {url.startsWith("/legal/") ? (
+            {url === "/market" || url === "/tools" || url.startsWith("/tools/") ? (
+              <PlayerTools path={url} baseId={p.base} initialLevel={p.ilvl} />
+            ) : url.startsWith("/legal/") ? (
               <TextPage path={url} />
             ) : url === "/database/modifiers" ? (
               <Workbench path={url} p={p} />

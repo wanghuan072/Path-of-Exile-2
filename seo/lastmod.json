@@ -1,4 +1,20 @@
 {
+  "/tools": {
+    "hash": "cdff97029deb4802a9bb67246242c210b902d6d0e4c1d4b62eeff312dbefe9b7",
+    "date": "2026-12-23"
+  },
+  "/tools/item-analyzer": {
+    "hash": "ed8fc614b7173cd8919c02cd6369aa81657af9fbc61f6ad1be424335741736a4",
+    "date": "2026-12-23"
+  },
+  "/market": {
+    "hash": "d754dc1301f331ddb1fe34755821e991059b9cbbe74e9d565637d560390ede24",
+    "date": "2026-12-23"
+  },
+  "/tools/anoint-calculator": {
+    "hash": "4af52df62f7d43bd9e0b8f7b0692a8b112f943f1db426c7a316e254dba4622b1",
+    "date": "2026-12-23"
+  },
   "/": {
     "hash": "ff7e71d493c1cb183275bee2772c10c6c5bd0231edf7fd8974ea5aa52cab2dc1",
     "date": "2026-12-22"
@@ -12,8 +28,8 @@
     "date": "2026-12-21"
   },
   "/guides": {
-    "hash": "23d7e8af2d840b56bf7f8fa87b606e082e963d884a0ae68bdd0ccea9eb1c6adf",
-    "date": "2026-12-21"
+    "hash": "818e5c7be1f6dbb289bb089f96873ec23e3e6043e6aed5932ab8b8489882f5a9",
+    "date": "2026-12-23"
   },
   "/campaign": {
     "hash": "2b483bb6d86a5d70c12f38a8c1676bae5648249891ac09eaaeb54e2075870382",
@@ -33,55 +49,55 @@
   },
   "/database": {
     "hash": "c3bc835ecd16a66eccf3a7d68b6a769cc89934c37a1b95d9ac6e9b1465561712",
-    "date": "2026-12-22"
+    "date": "2026-12-23"
   },
   "/database/essences": {
-    "hash": "dd187cbf57fa0a024c9603926aee3d7b9030381fa5d893f0f2b7d7b4803dbc5e",
-    "date": "2026-12-22"
+    "hash": "82778523f9f225b4adba335c87b4c52926460a758bff03c62c09a599f8be80d1",
+    "date": "2026-12-23"
   },
   "/database/omens": {
-    "hash": "6298469a6d1ca02e117a9d576c8c249a1843d1ddb793ae2d0ea7b1b52e02457c",
-    "date": "2026-12-22"
+    "hash": "851529ba00bade4844daf9bfde97141bd5ed986945ff40c385ff0ebce31296ee",
+    "date": "2026-12-23"
   },
   "/database/augments": {
-    "hash": "af52d94b1238ebebfef693f79be33a272ffa9e87aeff366b709312a228090f1f",
-    "date": "2026-12-22"
+    "hash": "4288fe572bf6c559da87ec4dc43d7b013d221b6725574bff5a64c616de0c9197",
+    "date": "2026-12-23"
   },
   "/database/items": {
-    "hash": "1068c005a734d2480d5ff1dc02385f3c55d178bd83a57a5493faeb2231e7ff2c",
-    "date": "2026-12-22"
+    "hash": "096d937e8b0ed2b4c04f6b6507d6b3df9063c058fa37501dbe3e18b6702a3b82",
+    "date": "2026-12-23"
   },
   "/database/unique-items": {
-    "hash": "67009d0b1b576c8552b1ad103a8a665365dbda7dcce92f2c58b3ea806c494566",
-    "date": "2026-12-22"
+    "hash": "73e9f466dadfc5e58d9f5b9488f4a56c8b3b917445039601ac7eddc2db66194c",
+    "date": "2026-12-23"
   },
   "/database/skill-gems": {
-    "hash": "e1b62a1fc1b8ea6f8a356827162ff692976927645387c23ee1313d05053d95c0",
-    "date": "2026-12-22"
+    "hash": "68524b68515312c5a725d3be3887794cc70fdbe19bfd88f564ea540e188e0c0a",
+    "date": "2026-12-23"
   },
   "/database/support-gems": {
-    "hash": "468f2ed9842bed1a578b22be82f4e56e073dde898113f239b0bdebf28a825c18",
-    "date": "2026-12-22"
+    "hash": "33cb85a4e60accecf1b849fb504be70d83463e4a711942340ca4d5a2463b8d68",
+    "date": "2026-12-23"
   },
   "/database/modifiers": {
     "hash": "e6cf90fd34e14636a25c8a2d65c34b4e5f0bbbc64b995357ad3dac221c1a9624",
     "date": "2026-12-22"
   },
   "/database/currency": {
-    "hash": "b7318da1c41f6dcbc662e0319c60e094f0a0688379418f460abb5928d0014edb",
-    "date": "2026-12-22"
+    "hash": "2bbac863c1a9545d07d2cf16486f7fa09aecb75227338a854fbd25e17d4f8014",
+    "date": "2026-12-23"
   },
   "/database/bosses": {
-    "hash": "a0342bd37b2b32cf51110133c28e03fea244db4afcb51d493d62b5e57bdc6897",
-    "date": "2026-12-22"
+    "hash": "f83dcf3947418e18e5694dcce45b4e4491a34da5cd6817fa0b2b152c9d016632",
+    "date": "2026-12-23"
   },
   "/database/bosses/campaign": {
-    "hash": "044b9ea5566529d87c1070f5142ab79f8134b5ff6bc26dc351f0ec8dcb20a79a",
-    "date": "2026-12-22"
+    "hash": "7e0dfb9a64e5b5481ff7f6bd954a062b9c53347269268e726635b7c44078f0a9",
+    "date": "2026-12-23"
   },
   "/database/bosses/endgame": {
-    "hash": "27077bd7f2bd218bea5f9e87d0d346af3da68bae609359944c93a09f7ef47922",
-    "date": "2026-12-22"
+    "hash": "868781bf301bba16c69c597a1123d604d5cd36ad5188e7af71a0609f60679bd6",
+    "date": "2026-12-23"
   },
   "/pricing": {
     "hash": "40f28237937f9680c41361a403710fc9b067d52b98402da0966f65b920594aee",
@@ -92,8 +108,8 @@
     "date": "2026-12-21"
   },
   "/legal/privacy-policy": {
-    "hash": "05fbe7550637e19bc2019c1aff05409af53948e28e288bc7f710f08a711d9f76",
-    "date": "2026-12-22"
+    "hash": "e49bfed604159a73239b31325ecabce44b8022835da23735c5b37ed3146418b1",
+    "date": "2026-12-23"
   },
   "/legal/terms-of-service": {
     "hash": "9ee750a8205d18188eb0eb006a6c8ae8997d48f49d967fbb5fdbc55eb93a9645",
@@ -160,16 +176,16 @@
     "date": "2026-12-21"
   },
   "/builds/ice-shot-deadeye": {
-    "hash": "82731fb3813cee0cdc68753907e910bfce8ff9d3cecaaf5b57ea4299e2bbe3f3",
-    "date": "2026-12-21"
+    "hash": "16ba9967feeedb90a77e2a244644c86ee67d2da78d9841486d41fc00b6b107f2",
+    "date": "2026-12-23"
   },
   "/builds/rolling-slam-titan": {
-    "hash": "e31bb3b7c93e4fd39d1dd8436a3b7ed88d74bd8368b0f0ee0848113fbbc8381d",
-    "date": "2026-12-21"
+    "hash": "369d4b52993d0d19e4213fafc52dcc7d78fad561a289e000fdfca5e1dd439282",
+    "date": "2026-12-23"
   },
   "/builds/arc-stormweaver": {
-    "hash": "f06858b86cb16bf407295e68592931c82fad45406b9de56fd99fdd8ee6d19048",
-    "date": "2026-12-21"
+    "hash": "e986ca2c51a36b53d5f10b1f3b0e84d6a81183192fc2fd081a8810ef4adc2433",
+    "date": "2026-12-23"
   },
   "/builds/guides/poison-shadow-infiltrator": {
     "hash": "362c6c7fb37829b70bbecd8f3ee2c804a5f4ad8b9fff006976c7bee4b6a43d2d",
@@ -264,11 +280,11 @@
     "date": "2026-12-22"
   },
   "/guides/poe-2-campaign-permanent-rewards": {
-    "hash": "00374f4d00de9a2f6effe8de3508dcf8af90f24008692060d9d005324eeb8a41",
-    "date": "2026-12-21"
+    "hash": "7c2a4fc9f9cfaaa233c4d522e5d3aca4e7d99038c14e32a87b499d65153f395e",
+    "date": "2026-12-23"
   },
   "/guides/poe-2-endgame-atlas-waystones": {
-    "hash": "393aa93c62de70122052e443d485312b4b368ef6e37abdb5da8e7edded33631b",
-    "date": "2026-12-21"
+    "hash": "898df166325bf5c28592551285aaf6ab0fb72bd2038afe14608c175362d70b6d",
+    "date": "2026-12-23"
   }
 }

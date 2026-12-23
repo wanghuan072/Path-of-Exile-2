@@ -300,6 +300,14 @@ export async function BillingPage({ kind }: { kind: string }) {
             in the browser unless you send their contents with a request.
           </p>
           <p>
+            To measure answer quality, we record response times, token counts,
+            search outcomes, source domains, citation counts and safety check
+            outcomes. A random reply ID lets you mark a reply as helpful or
+            undo that vote. These measurements contain no account IDs, questions
+            or answers. We remove records older than 30 days during routine
+            cleanup. Public game references may be cached for up to 15 minutes.
+          </p>
+          <p>
             On a shared device, delete saved conversations and clear site data
             before leaving. Signing out alone may leave locally saved
             information on the device. Clearing browser storage does not cancel
@@ -312,7 +320,7 @@ export async function BillingPage({ kind }: { kind: string }) {
             conversation and any character details you include to Tencent Cloud
             to generate your answer and suggested follow-up questions. We use
             the Guangzhou endpoint in mainland China, including for players
-            outside China. Your request may therefore cross national borders.
+            outside China. For game research, Tencent Cloud may also use web search to look up relevant public information. Your request may therefore cross national borders.
             When image extraction is available, images you submit are sent for
             processing. The site does not retain original image uploads. Avoid
             submitting credentials, payment details or sensitive information in

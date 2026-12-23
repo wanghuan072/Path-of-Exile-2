@@ -94,6 +94,7 @@
 .header .actions .search,
 .header .mobile > summary {
   display: grid;
+  padding: 0;
   place-items: center;
   width: 36px;
   height: 38px;
@@ -115,15 +116,32 @@
 .header .actions .assistant:hover {
   background: #823621;
 }
+.header .actions .quickTools,
 .header .mobile {
   display: none;
 }
+@media (min-width: 1521px) {
+  .header .menuBoundary { gap: 16px; }
+  .header .desktop { gap: 5px; }
+  .desktop > a, .group > a { padding-inline: 8px; }
+}
 @media (min-width: 1361px) and (max-width: 1520px) {
-  .header .menuBoundary { gap: 18px; }
-  .header .desktop { gap: 3px; }
-  .desktop > a, .group > a { padding-inline: 10px; }
+  .header .menuBoundary { gap: 12px; }
+  .header .desktop { gap: 1px; }
+  .desktop > a, .group > a { padding-inline: 4px; }
 }
 @media (max-width: 1360px) {
+  .header .actions .quickTools {
+    display: inline-flex;
+    align-items:center;
+    min-height:40px;
+    color:var(--gold);
+    font-size:14px;
+    font-weight:600;
+  }
+  .header .quickTools > a { padding: 0; color: var(--gold); min-height:40px; font-size:inherit; }
+  .header .quickTools[data-current] > a { box-shadow:inset 0 -2px #e5b062 }
+  .header .quickTools .dropdown { left:auto; right:0; }
   .header .menuBoundary {
     display: flex;
     justify-content: space-between;
@@ -161,7 +179,7 @@
 }
 @media (max-width: 550px) {
   .header .menuBoundary > a {
-    font-size: clamp(15px, 4.4vw, 22px);
+    font-size: clamp(14px, 3.9vw, 22px);
     letter-spacing: 0;
     gap: 5px;
   }
@@ -207,6 +225,11 @@
     gap: 2px;
   }
 }
+@media(max-width: 405px) {
+  .header .menuBoundary > a i { display:none; }
+  .header .actions {gap:3px}
+  .header .actions .quickTools {font-size:13px}
+}
 
 .group {
   position: relative;
@@ -222,6 +245,10 @@
 }
 .header .group:is(:hover, :focus-within):not([data-closed]) .dropdown {
   display: block;
+}
+@media (max-width: 550px), (hover: none) {
+  .header .quickTools > a svg,
+  .header .actions .quickTools .dropdown { display:none; }
 }
 .header .group .dropdown a {
   display: block;

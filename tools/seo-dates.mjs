@@ -83,9 +83,40 @@ const optional = (f) => (fs.existsSync(f) ? json(f) : null);
 const updates =
   optional("data/patch-notes.local.json") ?? json("data/game-patches.json");
 function inputs(p) {
+  if (p === "/market" || p === "/tools" || p.startsWith("/tools/"))
+    return [
+      text("app/player-tools/PlayerTools.tsx"),
+      text("app/player-tools/Workbench.tsx"),
+      text("app/player-tools/engine.mjs"),
+      text("app/player-tools/Advanced.tsx"),
+      text("app/player-tools/Economy.tsx"),
+      text("app/player-tools/prices.ts"),
+      text("app/player-tools/market.ts"),
+      text("app/player-tools/rating.ts"),
+      text("app/player-tools/menu.ts"),
+      text("app/player-tools/Hub.tsx"),
+      text("app/player-tools/Anoint.tsx"),
+      text("app/player-tools/Guide.tsx"),
+      ...["Planner.tsx", "simulation.ts", "weekly.ts"].map((f) =>
+        text("app/player-tools/" + f),
+      ),
+      text("app/player-tools/plan.ts"),
+      text("app/player-tools/Compare.tsx"),
+      text("app/player-tools/gear.ts"),
+      text("app/player-tools/Supplies.tsx"),
+      json("data/player-materials.json"),
+      text("app/player-tools/browse.ts"),
+      text("app/player-tools/tools.module.css"),
+      text("app/player-tools/Thumb.tsx"),
+      text("app/player-tools/checks.mjs"),
+      json(dir + "player-index.json"),
+    ];
   const k = p.split("/").at(-1);
   if (["essences", "omens", "augments"].includes(k))
     return [
+      ...(k === "augments"
+        ? [json("data/runeforging.json"), text("app/player-tools/Forge.tsx")]
+        : []),
       part(lib, "function MaterialList(", "function ItemCatalog("),
       Object.entries(json("data/catalog-extra.json").extra).filter(([id]) =>
         ({ essences: /Essence/, omens: /Omen/, augments: /SoulCores/ })[k].test(
@@ -128,6 +159,15 @@ function inputs(p) {
   if (p.startsWith("/guides/"))
     return [
       part(content("GuideArticle"), "function GuideArticle("),
+      ...(k === "poe-2-endgame-atlas-waystones"
+        ? [
+            "MapCheck.tsx",
+            "Waystone.tsx",
+            "hazards.ts",
+            "Guide.tsx",
+            "tools.module.css",
+          ].map((f) => text("app/player-tools/" + f))
+        : []),
       articles.split('slug: "').find((s) => s.startsWith(k + '"')),
     ];
   if (p === "/classes")
@@ -225,6 +265,11 @@ function inputs(p) {
   if (k === "items" || k === "unique-items" || k === "currency")
     return [
       part(lib, "function ItemCatalog(", "function itemLibraryDetails("),
+      ...(k === "items"
+        ? ["Rankings.tsx", "browse.ts", "tools.module.css"].map((f) =>
+            text("app/player-tools/" + f),
+          )
+        : []),
       k === "unique-items"
         ? group("items").filter((x) => x.props.Rarity === "Unique")
         : group(k),

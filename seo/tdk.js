@@ -12,6 +12,22 @@ export const legal = {
   "/legal/contact-us": "Contact Us",
 };
 export const redirects = {
+  "/tools/weapon-dps": "/tools/item-analyzer",
+  "/tools/crafting-simulator": "/tools",
+  "/tools/mod-explorer": "/database/modifiers",
+  "/tools/essence-finder": "/database/essences",
+  "/tools/omen-planner": "/database/omens",
+  "/tools/abyssal-crafting": "/tools",
+  "/tools/rune-planner": "/database/augments",
+  "/tools/saved-crafts": "/tools",
+  "/tools/gear-score": "/tools/item-analyzer",
+  "/tools/gear-compare": "/tools/item-analyzer",
+  "/tools/tablet-checker": "/tools",
+  "/tools/currency-calculator": "/market",
+  "/tools/runeforging": "/tools",
+  "/tools/crafting-checker": "/tools/item-analyzer",
+  "/database/best-bases": "/database/items?view=rankings",
+  "/tools/waystone-checker": "/guides/poe-2-endgame-atlas-waystones#map-checker",
   ...buildRedirects,
   "/privacy": "/legal/privacy-policy",
   "/terms": "/legal/terms-of-service",
@@ -19,6 +35,11 @@ export const redirects = {
   "/contact": "/legal/contact-us",
 };
 const entries = {
+  "/tools": ["PoE 2 Tools","PoE 2 Tools - Crafting Assistant and Anoint Calculator","Use PoE 2 Tools to plan gear upgrades, check affix slots, compare weapon DPS and find the Liquid Emotions and estimated cost for an amulet passive."],
+  "/tools/item-analyzer":["PoE 2 Crafting Assistant","PoE 2 Crafting Assistant - Check Gear, Affixes and Orbs","Use the PoE 2 Crafting Assistant to check open affixes and item level requirements, compare weapon DPS and review orb risks before crafting gear."],
+  "/market":["PoE 2 Currency Calculator","PoE 2 Currency Calculator - Exchange Rates and Trends","Convert orbs with the PoE 2 Currency Calculator. Compare historical exchange rates, track daily changes and value a basket of currencies for one league."],
+  "/tools/anoint-calculator":["PoE 2 Anoint Calculator","PoE 2 Anoint Calculator - Liquid Emotion Recipes","Use the PoE 2 Anoint Calculator to search passives or pick three Liquid Emotions in order. Preview the effect and estimate its cost in your league."],
+
   "/": [
     "Path of Exile 2",
     "Path of Exile 2 - AI Assistant, Builds and Skill Tree",

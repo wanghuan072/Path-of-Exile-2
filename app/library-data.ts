@@ -291,6 +291,46 @@ export function publicLibraryPaths() {
 }
 
 export function libraryContext(id: string): Entry | undefined {
+  if (id.startsWith("campaign:")) {
+    const campaign = campaignEncounters();
+    const row = campaign?.items.find(
+      (r) => id === "campaign:" + r.act + ":" + r.name,
+    );
+    if (!row || !campaign) return;
+    const reward = library().rewards.find(
+      (r) =>
+        r.act === row.act &&
+        r.body
+          .toLowerCase()
+          .includes("objective: kill " + row.name.toLowerCase() + "."),
+    );
+    return {
+      id,
+      name: row.name,
+      type: "Campaign boss",
+      kind: "bosses",
+      href: "/database/bosses/campaign?q=" + encodeURIComponent(row.name),
+      patch: campaign.version,
+      props: { Act: row.act, Area: row.location, Level: row.level },
+      links: [],
+      aliases: [],
+      source: [...new Set([campaign.source, ...(reward?.source ?? [])])],
+      body: [
+        "Act " + row.act,
+        row.location,
+        row.optional ? "Optional encounter" : "Main route",
+        reward?.body,
+      ]
+        .filter(Boolean)
+        .join("\n"),
+    };
+  }
+  // Older saved conversations use the access-only key.
+  if (id.startsWith("access:")) {
+    const boss = library().bosses.find((b) => b.id === id);
+    const entry = boss && libraryContext("page:boss:" + boss.slug);
+    return entry && { ...entry, id };
+  }
   if (!id.startsWith("page:")) return undefined;
   const data = library();
   const key = id.split(":")[2];
@@ -305,7 +345,7 @@ export function libraryContext(id: string): Entry | undefined {
       kind: "bosses",
       type: "Encounter guide",
       name: boss.name,
-      href: "/database/bosses/loot/" + key,
+      href: "/database/bosses/endgame?q=" + encodeURIComponent(boss.name),
       patch: "1.0.0",
       source: [
         ...new Set([

@@ -31,9 +31,9 @@ jobs:
           key: game-refresh-v1-${{ github.run_id }}-${{ github.run_attempt }}
           restore-keys: game-refresh-v1-
       - run: npm ci
-      - name: Install patch reader when due
+      - name: Install patch and community reader when due
         run: |
-          if node -e 'const fs=require("node:fs"), path=".local/data-updates/state.json";process.exit(fs.existsSync(path) && require("./"+path)["official-patches"]?.nextAt>Date.now() ? 1 : 0)'; then
+          if node -e 'const fs=require("node:fs"), path=".local/data-updates/state.json";process.exit(fs.existsSync(path) && ["official-patches","feedback"].every(key=>require("./"+path)[key]?.nextAt>Date.now()) ? 1 : 0)'; then
             npx --no-install playwright install chromium --only-shell
           fi
       - name: Refresh independent feeds

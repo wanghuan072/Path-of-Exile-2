@@ -59,6 +59,7 @@ async function worker() {
   }
 }
 await Promise.all(Array.from({ length: 4 }, worker));
+if(failed)throw Error("Unverified material downloads: "+failed);
 fs.writeFileSync(file + ".tmp", JSON.stringify(art) + "\n");
 fs.renameSync(file + ".tmp", file);
 console.log({ count, failed });

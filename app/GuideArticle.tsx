@@ -15,6 +15,7 @@ import {
   Crown,
 } from "lucide-react";
 import s from "./guides.module.css";
+import { MapCheck } from "./player-tools/MapCheck";
 
 export function GuideCards() {
   return (
@@ -163,6 +164,7 @@ export function GuideArticle({ entry }: { entry: Entry }) {
           ))}
         </div>
       </section>
+      {!campaign && <MapCheck />}
       <Checklist slug={g.slug}>
         <div className={s.layout}>
           <nav aria-label="Guide chapters">
@@ -174,6 +176,7 @@ export function GuideArticle({ entry }: { entry: Entry }) {
                 0{i + 1}　{c.heading.split(" · ").at(-1)}
               </a>
             ))}
+            {!campaign && <a href="#map-checker">Check Waystone modifiers</a>}
             <a href="#questions">FAQ</a>
           </nav>
           <div>

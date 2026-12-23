@@ -293,3 +293,27 @@ span.panel {
   text-align: right;
   font-variant-numeric: tabular-nums;
 }
+.tools .picker {
+  display: grid;
+  gap: 5px;
+  max-height: 230px;
+  overflow: auto;
+}
+.tools .picker input {
+  width: 100%;
+  min-width: 0;
+  position: sticky;
+  top: 0;
+  background: #10151a;
+}
+.tools .picker button {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  text-align: left;
+  overflow-wrap: anywhere;
+}
+.tools .picker button span:last-child {
+  color: #ffe1ac;
+  text-align: right;
+}

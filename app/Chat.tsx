@@ -7,6 +7,7 @@ import {
   useRef,
   useState,
 } from "react";
+import { revealEnd, revealStops } from "./chat-reveal";
 import { createPortal } from "react-dom";
 import { usePathname } from "next/navigation";
 import {
@@ -26,7 +27,7 @@ import {
   Trash2,
 } from "lucide-react";
 import { createAuthClient } from "better-auth/react";
-import type { Starters } from "./chat-starters";
+import { pageQuestions, type Starters } from "./chat-starters";
 import type { config } from "./db";
 import { compareItems, type Values } from "./compare";
 import { compactText, conversationPatch, recentContext } from "./chat-context";
@@ -38,7 +39,27 @@ import {
 } from "./player-language";
 import { ConfirmDialog } from "./ConfirmDialog";
 import s from "./site.module.css";
+import { citationView, stripEvidenceTags } from "./game-search";
+type WebSource = {url:string;title:string};
+type TurnStats = {
+  searchState: string;
+  providerSourcesCited: number;
+  filteredMarkers?:number; mappingErrors?:number;
+  forumFound?: number;
+  forumCited?: number;
+  claimChecks?:{matched:number;unknown:number;removed:number};
+  independentFound?:number;independentCited?:number;
+  feedbackFound?:number;feedbackCited?:number;
+  archiveFound?: number;
+  archiveCited?: number;
+  firstPass: string;
+  stepsFilled?: number;
+  modelCalls?: number;
+  elapsedMs: number;
+  tokens?: number;
+};
 type Msg = {
+  attempt?: string;
   role: "user" | "assistant";
   content: string;
   items?: [Values, Values];
@@ -46,7 +67,10 @@ type Msg = {
   follow?: string[];
   followWithHistory?: boolean;
   degraded?: boolean;
+  research?: {totalCited?:number;turnStats?:TurnStats; trace?:string; outcome:string; providerSearches?:number; providerAvailable?:number; recent?:number; returned:number; included:number; hosts:string[]; wiki?:number; guides?:number; skills?:number; community?:number; sources?:WebSource[]};
+  answeredAt?: string;
   feedback?: string;
+  receipt?: string;
   failure?: string;
   pending?: boolean;
   enterGear?: boolean;
@@ -70,6 +94,7 @@ type Session = {
   messages: Msg[];
   draft: string;
   prefilled?: boolean;
+  starters?: Starters;
   context: Context[];
   stage?: string;
   gear: string[];
@@ -112,19 +137,45 @@ function parse(text: string) {
   return rows;
 }
 
-function ReplyText({ text }: { text: string }) {
-  const lines = text.trim().split(/\r?\n/);
+function ReplyText({ text, sources=[], writing=false,expected }: {expected?:number; text: string; sources?:WebSource[]; writing?:boolean }) {
+  const view=citationView(text,sources);
+  const lines = view.body.trim().split(/\r?\n/);
   const blocks = [];
+  const links = view.entries.map(e=>e.ref);
+
+  const domains = new Set(links.flatMap(link => link ? [link.host] : [])).size;
+  function references(value:string){
+    if(!sources.length)return value;
+    return value.split(/(\[\d{1,3}\])/g).map((part,i)=>{
+      if(i%2===0)return part;
+      const n=Number(part.slice(1,-1));
+      const ref=links[n-1];
+      if(!ref)return null;
+
+      return <a key={i} className={s.citation} href={ref.url} target="_blank" rel="noopener noreferrer nofollow"
+        title={view.entries[n-1].source.title} aria-label={`Source ${n}: ${view.entries[n-1].source.title} (opens in a new tab)`}>[{n}]</a>;
+    });
+  }
   const inline = (value: string) =>
     value
       .split(/(\*\*[^*]+\*\*)/g)
       .map((part, i) =>
-        i % 2 ? <strong key={i}>{part.slice(2, -2)}</strong> : part,
+        i % 2 ? <strong key={i}>{references(part.slice(2, -2))}</strong> : references(part),
       );
   for (let i = 0; i < lines.length; i++) {
     const line = lines[i].trim();
     if (!line) continue;
-    if (/^[-*•]\s/.test(line)) {
+    if (/^\d+[.)]\s/.test(line)) {
+      const steps=[];
+      const start=parseInt(line,10);
+      while(i<lines.length && /^\d+[.)]\s/.test(lines[i].trim())){
+        steps.push(<li key={i}>{inline(lines[i].trim().replace(/^\d+[.)]\s+/,""))}</li>);
+        i++;
+        while(i<lines.length && !lines[i].trim())i++;
+      }
+      i--;
+      blocks.push(<ol key={i} start={start}>{steps}</ol>);
+    } else if (/^[-*•]\s/.test(line)) {
       const items = [];
       while (i < lines.length && /^[-*•]\s/.test(lines[i].trim())) {
         items.push(<li key={i}>{inline(lines[i].trim().slice(2))}</li>);
@@ -134,7 +185,7 @@ function ReplyText({ text }: { text: string }) {
       blocks.push(<ul key={i}>{items}</ul>);
     } else if (/^#{1,6}\s/.test(line)) {
       blocks.push(
-        <p key={i}>
+        <p key={i} role="heading" aria-level={3}>
           <strong>{inline(line.replace(/^#+\s+/, ""))}</strong>
         </p>,
       );
@@ -142,7 +193,15 @@ function ReplyText({ text }: { text: string }) {
       blocks.push(<p key={i}>{inline(line)}</p>);
     }
   }
-  return <div className={s.reply}>{blocks}</div>;
+  return <div className={s.reply} data-writing={writing||undefined} aria-busy={writing}>{blocks}
+    {!writing && (view.unavailable>0 || (expected!=null && expected!==view.cited)) && <small>Some references are unavailable. Refresh the page to load the latest source list.</small>}
+    {!writing && links.some(Boolean) && <details className={s.researchLinks}>
+      <summary>Web sources · {links.filter(Boolean).length} from {domains} {domains === 1 ? "site" : "sites"} · {view.cited} cited</summary>
+      {links.map((ref,i)=>ref && <a key={i} href={ref.url} target="_blank" rel="noopener noreferrer nofollow">
+        <span>[{i+1}]</span><span>{view.entries[i].source.title}<small>{ref.host} · {ref.tier} · {i<view.cited?"Cited in answer":"Background"}</small></span><span aria-hidden="true">↗</span>
+      </a>)}
+    </details>}
+  </div>;
 }
 
 function RelatedQuestions({
@@ -308,6 +367,12 @@ export function AssistantLink() {
   );
 }
 
+// An entry can hydrate before the shared drawer in a separate Suspense boundary.
+let pendingAsk: RequestContext | undefined;
+export function requestAssistant(detail: RequestContext) {
+  const event = new CustomEvent("exile:ask", { detail, cancelable: true });
+  if (window.dispatchEvent(event)) pendingAsk = detail;
+}
 export function Ask({
   context = [],
   starters,
@@ -324,31 +389,27 @@ export function Ask({
   patch?: string;
   label?: string;
 }) {
+  const topic: RequestContext = {
+    context,
+    starters,
+    stage,
+    patch,
+    draft:
+      question ||
+      starters?.questions[0] ||
+      (context.length
+        ? "What should I know about " +
+          context.map((x) => x.name).join(" and ") +
+          "?"
+        : ""),
+  };
   return (
     <button
       type="button"
       aria-haspopup="dialog"
       className={s.primary}
-      onClick={() =>
-        window.dispatchEvent(
-          new CustomEvent("exile:ask", {
-            detail: {
-              context,
-              starters,
-              stage,
-              patch,
-              draft:
-                question ||
-                starters?.questions[0] ||
-                (context.length
-                  ? "What should I know about " +
-                    context.map((x) => x.name).join(" and ") +
-                    "?"
-                  : ""),
-            },
-          }),
-        )
-      }
+      data-ai-topic={JSON.stringify(topic)}
+      onClick={() => requestAssistant(topic)}
     >
       ✦　{label}
     </button>
@@ -356,6 +417,8 @@ export function Ask({
 }
 
 type RequestContext = Pick<Session, "context" | "draft" | "stage" | "patch"> & {
+  resume?: boolean;
+  reopen?: boolean;
   starters?: Starters;
 };
 type ChatProps = {
@@ -372,6 +435,10 @@ function Thinking({ stage }: { stage: string }) {
     return () => window.clearInterval(timer);
   }, []);
   const label = stage === "Checking response…" ? "Checking response"
+    : stage === "Checking current Path of Exile 2 sources…" ? "Searching the web"
+    : stage === "Checking web sources…" ? "Reviewing search results"
+    : stage === "Checking PoE 2 Wiki…" ? "Checking PoE 2 Wiki"
+    : stage === "Cross-checking web results with game data…" ? "Checking web results"
     : stage === "Generating answer…" || stage === "Retrying answer…" ? "Preparing your answer"
     : "Thinking";
   return (
@@ -396,6 +463,7 @@ export function Chat({ settings, floating }: ChatProps) {
   const dialog = useRef<HTMLDialogElement>(null);
   const [request, setRequest] = useState<RequestContext | null | undefined>();
   const [activity, report] = useState<Activity>("");
+  const [interactive, setInteractive] = useState(false);
   const [panel, mount] = useState<HTMLDialogElement | null>(null);
   function open(page: RequestContext | null) {
     const element = dialog.current;
@@ -405,11 +473,85 @@ export function Chat({ settings, floating }: ChatProps) {
     mount(element);
     if (!element.open) element.showModal();
   }
-  useEffect(() => {
-    const ask = (event: Event) =>
+  function openPage() {
+    if (!floating || activity) return open(null);
+    const buttons = Array.from(
+      document.querySelectorAll<HTMLButtonElement>("button[data-ai-topic]"),
+    );
+    const button =
+      buttons.find((b) => {
+        const rect = b.getBoundingClientRect();
+        return rect.height && rect.top >= 0 && rect.top < innerHeight;
+      }) ?? buttons[0];
+    const topic: RequestContext | undefined = button?.dataset.aiTopic
+      ? JSON.parse(button.dataset.aiTopic)
+      : undefined;
+    const starters = pageQuestions(location.pathname);
+    const mode = { resume: true, reopen: !!panel };
+    open(
+      topic
+        ? { ...topic, ...mode }
+        : starters
+          ? { context: [], starters, draft: starters.questions[0], ...mode }
+          : null,
+    );
+  }
+  useLayoutEffect(() => {
+    const ask = (event: Event) => {
+      event.preventDefault();
+      pendingAsk = undefined;
       open((event as CustomEvent<RequestContext>).detail);
+    };
+    if (pendingAsk)
+      queueMicrotask(() => {
+        if (dialog.current && pendingAsk) requestAssistant(pendingAsk);
+      });
     window.addEventListener("exile:ask", ask);
-    return () => window.removeEventListener("exile:ask", ask);
+    // The root layout may hydrate before the streamed page. Wait for its
+    // visible heading so the launcher can read the right topic on first click.
+    const observer = new MutationObserver(ready);
+    function ready() {
+      if (!document.querySelector("main h1")?.getClientRects().length) return;
+      observer.disconnect();
+      setInteractive(true);
+    }
+    observer.observe(document.body, {
+      childList: true,
+      subtree: true,
+      attributes: true,
+      attributeFilter: ["hidden", "style"],
+    });
+    const fallback = window.setTimeout(() => {
+      observer.disconnect();
+      setInteractive(true);
+    }, 5000);
+    queueMicrotask(ready);
+    return () => {
+      clearTimeout(fallback);
+      observer.disconnect();
+      window.removeEventListener("exile:ask", ask);
+    };
+  }, []);
+  const fromHeader = useEffectEvent((e: MouseEvent) => {
+    if (
+      floating &&
+      e.target instanceof Element &&
+      e.target.closest("[data-open-assistant]") &&
+      !e.defaultPrevented &&
+      !e.metaKey &&
+      !e.ctrlKey &&
+      !e.altKey &&
+      !e.shiftKey &&
+      e.button === 0
+    ) {
+      e.preventDefault();
+      openPage();
+    }
+  });
+  useLayoutEffect(() => {
+    const click = (event: MouseEvent) => fromHeader(event);
+    document.addEventListener("click", click);
+    return () => document.removeEventListener("click", click);
   }, []);
   return (
     <>
@@ -419,7 +561,8 @@ export function Chat({ settings, floating }: ChatProps) {
         aria-label={activity ? "Open AI Assistant · " + activity : "Open AI Assistant"}
         data-activity={activity ? (activity.endsWith("…") ? "working" : "ready") : undefined}
         className={s.launcher}
-        onClick={() => open(null)}
+        disabled={!interactive}
+        onClick={openPage}
       >
         <Eye size={23} />
         <span>{activity || "AI Assistant"}</span>
@@ -487,8 +630,6 @@ function ChatWorkspace({
   const transferKey = "exile.open:" + storageKey;
   const minimized = () => floating && !panel?.open;
   const close = panel ? () => panel.close() : undefined;
-  const initial = request;
-  const starters = request?.starters;
   const [all, set] = useState<Session[]>([fresh()]),
     [index, select] = useState(0),
     [ready, init] = useState(false),
@@ -504,6 +645,27 @@ function ChatWorkspace({
     [confirmClear, setConfirmClear] = useState(false),
     [jump, offer] = useState(false);
   const [newReply, trackReply] = useState<Msg>();
+  const [reveal,setReveal]=useState<{reply:Msg;end:number}>();
+  const animating=!!reveal && reveal.reply===newReply && !preview && all[index]?.messages.at(-1)===reveal.reply;
+  const activeReveal=animating?reveal?.reply:undefined;
+  useEffect(()=>{
+    if(reveal && !animating)queueMicrotask(()=>setReveal(current=>current===reveal?undefined:current));
+  },[reveal,animating]);
+  useEffect(()=>{
+    if(!activeReveal)return;
+    const stops=revealStops(activeReveal.content);
+    const start=performance.now();
+    const finish=()=>setReveal(current=>current?.reply===activeReveal?undefined:current);
+    const timer=window.setInterval(()=>{
+      const end=revealEnd(stops,performance.now()-start);
+      if(!end || document.hidden){
+        clearInterval(timer);
+        finish();
+      }else setReveal(current=>current?.reply===activeReveal && current.end<end?{reply:activeReveal,end}:current);
+    },42);
+    document.addEventListener("visibilitychange",finish);
+    return ()=>{clearInterval(timer);document.removeEventListener("visibilitychange",finish);};
+  },[activeReveal]);
   const limitDialog = useRef<HTMLDialogElement>(null);
   const limitTitle = useId();
   const input = useRef<HTMLTextAreaElement>(null),
@@ -518,10 +680,8 @@ function ChatWorkspace({
       x.gear.some((item) => item.trim()) ||
       (x.draft.trim() && !x.prefilled),
     );
-  const pagePrompts =
-    initial && initial.context.every((c) => context.some((x) => x.id === c.id))
-      ? starters
-      : undefined;
+  const pagePrompts = current.starters;
+  const initial = pagePrompts || context.length > 0;
 
   const update = (data: Partial<Session>) =>
     set((old) =>
@@ -654,16 +814,47 @@ function ChatWorkspace({
   }, [owner, floating, storageKey, transferKey]);
 
   const applyRequest = useEffectEvent((page: RequestContext) => {
-    if (busy) return;
-    update({
+    if (busy || file) return;
+    // A general launcher reopens the active conversation. A specific question
+    // must never inherit another topic's messages, edited draft or equipment.
+    if (page.reopen && (current.prefilled || keep(current))) return;
+    if (
+      page.resume &&
+      (current.messages.length ||
+        current.gear.some((v) => v.trim()) ||
+        (!current.starters && !context.length && keep(current)))
+    )
+      return;
+    const sameTopic =
+      current.stage === page.stage &&
+      (current.patch ?? null) === (page.patch ?? null) &&
+      current.context.length === page.context.length &&
+      current.context.every((c, i) => c.id === page.context[i].id) &&
+      (page.context.length > 0 ||
+        (current.starters?.title === page.starters?.title &&
+          current.draft === page.draft));
+    if (page.resume && sameTopic) return;
+    const edited = !!draft.trim() && !current.prefilled;
+    const next = {
       context: page.context,
       stage: page.stage,
       patch: page.patch,
-      ...(draft.trim() && !current.prefilled
-        ? {}
-        : { draft: page.draft, prefilled: true }),
-    });
-    view(false);
+      starters: page.starters,
+      draft: page.draft,
+      prefilled: true,
+    };
+    if (
+      keep(current) &&
+      (!sameTopic ||
+        edited ||
+        current.gear.some((v) => v.trim()) ||
+        (current.snapshot && current.snapshot !== settings.snapshot))
+    ) {
+      if (sameTopic && draft === page.draft) return;
+      set([{ ...fresh(), ...next }, ...all.filter(keep)]);
+      select(0);
+    } else update(next);
+    clear();
   });
   useLayoutEffect(() => {
     if (!ready) return;
@@ -694,7 +885,7 @@ function ChatWorkspace({
   }, [ready, all, index, storageKey, owner]);
   useEffect(() => {
     if (!jump && log.current) log.current.scrollTop = log.current.scrollHeight;
-  }, [messages, jump, preview, panel]);
+  }, [messages, jump, preview, panel, reveal]);
   useEffect(() => {
     if (!file) return;
     const u = URL.createObjectURL(file);
@@ -784,6 +975,15 @@ function ChatWorkspace({
     offer(false);
     const previous = messages.at(-1);
     const question = messages.at(-2);
+    const askAgain = question?.role === "user" && question.content === text && !items;
+    // Keep the context preceding the first attempt, even after several retries.
+    let historyEnd = messages.length;
+    while (askAgain && historyEnd >= 2 &&
+      messages[historyEnd - 1].role === "assistant" &&
+      messages[historyEnd - 2].role === "user" &&
+      !messages[historyEnd - 2].items && messages[historyEnd - 2].content === text) {
+      historyEnd -= 2;
+    }
     const retrying =
       previous?.role === "assistant" &&
       (previous.failure ||
@@ -804,10 +1004,14 @@ function ChatWorkspace({
           : conversationPatch(messages),
       ) ?? null;
     const activeContext = changedSnapshot ? [] : context;
-    const answer: Msg = { role: "assistant", content: "", pending: true };
+    const attempt = process.env.NODE_ENV==="development" && globalThis.crypto?.randomUUID?.().slice(0,8) || undefined;
+    const answer: Msg = { role: "assistant", content: "", pending: true, attempt };
     const paint = () => {
       const reply = { ...answer };
       trackReply(reply);
+      const animate=!reply.pending && !reply.failure && !reply.degraded && reply.content.length>65 &&
+        !minimized() && !document.hidden && !window.matchMedia?.("(prefers-reduced-motion: reduce)")?.matches;
+      setReveal(animate?{reply,end:revealStops(reply.content)[0]??reply.content.length}:undefined);
       update({
         snapshot: settings.snapshot,
         patch,
@@ -821,18 +1025,21 @@ function ChatWorkspace({
     try {
       const r = await fetch("/api/chat", {
         method: "POST",
+        cache: "no-store",
         signal: ctl.signal,
-        headers: { "Content-Type": "application/json" },
+        headers: { "Content-Type": "application/json", ...(attempt ? {"X-Chat-Attempt":attempt} : {}) },
         body: JSON.stringify({
           messages: [
             ...recentContext(
-              next.slice(0, -1).filter((x) => x.content.trim() && !x.failure),
+              (askAgain ? messages.slice(0, historyEnd) : next.slice(0, -1))
+                .filter((x) => x.content.trim() && !x.failure),
               2,
               { user: 700, assistant: 1200 },
             ),
             { role: "user", content: compactText(text, 6000) },
           ],
           context: activeContext.map((c) => c.id),
+          askAgain,
           snapshot: settings.snapshot,
           patch,
           stage: changedSnapshot ? undefined : current.stage,
@@ -859,6 +1066,12 @@ function ChatWorkspace({
         for (const line of lines) {
           const { type, data } = JSON.parse(line);
           if (type === "status" && typeof data === "string") status(data);
+          if (type === "research") answer.research = data;
+          if (type === "follow" && Array.isArray(data)) {
+            answer.follow = data;
+            answer.followWithHistory = true;
+          }
+          if (type === "receipt" && typeof data==="string") answer.receipt=data;
           if (type === "answer") {
             status("Writing…");
             answer.content += data;
@@ -877,6 +1090,7 @@ function ChatWorkspace({
       if (!completed || !answer.content.trim())
         throw Error("No complete answer was received. Please retry.");
       delete answer.pending;
+      answer.answeredAt = new Date().toISOString();
       paint();
     } catch (e) {
       delete answer.pending;
@@ -983,7 +1197,15 @@ function ChatWorkspace({
         <button
           disabled={!!busy}
           onClick={() => {
-            set([fresh(), ...all.filter(keep)]);
+            const topic = request?.starters
+              ? {
+                  context: request.context,
+                  stage: request.stage,
+                  patch: request.patch,
+                  starters: request.starters,
+                }
+              : {};
+            set([{ ...fresh(), ...topic }, ...all.filter(keep)]);
             select(0);
             clear();
           }}
@@ -1145,6 +1367,7 @@ function ChatWorkspace({
             <button onClick={() => view(false)}>Example · Close ×</button>
           )}
           {(preview ? example : messages).map((m, i) => {
+            const writing=activeReveal===m;
             const needsEnglish =
               m.role === "assistant" && hasNonLatinText(m.content);
             return m.role === "user" ? (
@@ -1158,13 +1381,54 @@ function ChatWorkspace({
                   {!preview && m.pending && i === messages.length - 1 && busy && !file && (
                     <Thinking stage={busy} />
                   )}
+                  {process.env.NODE_ENV==="development" && m.attempt && (m.pending || m.failure || m.degraded) &&
+                    <small>Request {m.attempt}</small>}
                   {needsEnglish ? (
                     <p>
                       This earlier reply was saved in another language. Retry
                       the latest question for an English answer.
                     </p>
                   ) : (
-                    m.content && <ReplyText text={m.content} />
+                    m.content && <ReplyText text={stripEvidenceTags(writing?m.content.slice(0,reveal?.end):m.content)} expected={m.research?.totalCited} sources={m.research?.sources} writing={writing} />
+                  )}
+                  {writing && <button className={s.showReply} onClick={()=>setReveal(undefined)}>Show full answer</button>}
+                  {!writing && m.content && !m.degraded && !needsEnglish && m.research && (
+                    <small>
+                      {m.research.outcome === "combined" ? (m.research.included>0 ? `${m.research.included} ${m.research.included === 1 ? "source" : "sources"} available` :
+                         m.research.returned ? "No eligible source links" : m.research.providerSearches ? "Web search returned no links" : "Web search not confirmed") :
+                       m.research.outcome === "cached" ? `Recent web results · ${m.research.included} reused · ${m.research.hosts.join(", ")}` : m.research.outcome === "included"
+                        ? `Web search · ${m.research.included} of ${m.research.returned} results sent to the assistant · ${m.research.hosts.join(", ")}`
+                        : m.research.outcome === "no_public_sources" ? "No matching public sources found" :
+                        m.research.outcome === "supplemental" ? "Checked public game sources" : m.research.outcome === "filtered" ? `Web search · 0 of ${m.research.returned} results passed the checks`
+                        : m.research.outcome === "empty" ? "Web search · No sources returned"
+                        : m.research.outcome === "timeout" ? "Web search timed out"
+                        : "Web search unavailable"}
+                      {m.research.outcome !== "combined" && m.research.outcome !== "included" && m.research.outcome !== "cached" && m.research.included>0 && ` · ${m.research.included} search results retained`}
+                      {!!m.research.recent && ` · ${m.research.recent} recent search result(s) available (last 10 min)`}
+                      {!!m.research.guides && ` · ${m.research.guides} build ${m.research.guides===1?"guide":"guides"}`}
+                      {!!m.research.skills && ` · PoE2DB · ${m.research.skills} skill ${m.research.skills===1?"page":"pages"}`}
+                      {!!m.research.community && ` · ${m.research.community} community ${m.research.community===1?"source":"sources"}`}
+                      {!!m.research.wiki && ` · PoE 2 Wiki · ${m.research.wiki} additional ${m.research.wiki===1?"page":"pages"}`}
+                      {process.env.NODE_ENV==="development" && !preview &&
+                        (!m.attempt || m.attempt !== newReply?.attempt) && <span> · Previous answer</span>}
+                      {m.answeredAt && <time dateTime={m.answeredAt}> · {new Date(m.answeredAt).toLocaleString("en-US")}</time>}
+                      {process.env.NODE_ENV==="development" && m.research.trace && ` · Request ${m.research.trace}`}
+                    </small>
+                  )}
+                  {process.env.NODE_ENV==="development" && !writing && m.research?.turnStats && (
+                    <details className={s.researchLinks}>
+                      <summary>Request details · {m.research.turnStats.modelCalls ?? "—"} model call(s) · {(m.research.turnStats.elapsedMs/1000).toFixed(2)} s</summary>
+                      <div>Search · {m.research.turnStats.searchState} · {m.research.providerSearches ?? "—"} call(s)</div>
+                      <div>Provider links · {m.research.outcome==="cached" ? "cached" : m.research.returned} returned · {m.research.providerAvailable ?? Math.max(0,m.research.included-(m.research.turnStats.archiveFound??0)-(m.research.turnStats.forumFound??0))} available · {m.research.turnStats.providerSourcesCited} cited</div>
+                       {m.research.turnStats.forumFound != null && <div>Forum reader · {m.research.turnStats.forumFound} found · {m.research.turnStats.forumCited} cited</div>}
+                       {m.research.turnStats.independentFound!=null && <div>Independent articles · {m.research.turnStats.independentFound} available · {m.research.turnStats.independentCited} cited</div>}
+                       {m.research.turnStats.feedbackFound!=null && <div>New community index · {m.research.turnStats.feedbackFound} found · {m.research.turnStats.feedbackCited} cited</div>}
+                       {m.research.turnStats.archiveFound != null && <div>Archived reports · {m.research.turnStats.archiveFound} found · {m.research.turnStats.archiveCited} cited</div>}
+                      {m.research.turnStats.mappingErrors != null && <div>Citations · {m.research.turnStats.filteredMarkers} filtered · {m.research.turnStats.mappingErrors} unmatched or conflicting</div>}
+                      {m.research.turnStats.claimChecks && <div>Excerpt checks · {m.research.turnStats.claimChecks.matched} matched · {m.research.turnStats.claimChecks.unknown} inconclusive · {m.research.turnStats.claimChecks.removed} removed</div>}
+                      <div>Citation links · {m.research.turnStats.firstPass} · {m.research.turnStats.tokens ?? "—"} tokens</div>
+                      {m.research.turnStats.stepsFilled != null && <div>Default troubleshooting steps · {m.research.turnStats.stepsFilled}</div>}
+                    </details>
                   )}
                   {m.enterGear && (
                     <button
@@ -1203,8 +1467,15 @@ function ChatWorkspace({
                       </button>
                     )}
                   {m.rows && <Table rows={m.rows} preview={preview} />}
-                  {!preview && m.content && !needsEnglish && (
+                  {!writing && !preview && m.content && !needsEnglish && (
                     <>
+                      {!busy && !file && !m.degraded && m.research && i === messages.length - 1 &&
+                        messages[i - 1]?.role === "user" && !messages[i - 1].items && (
+                          <button type="button" title="Send this question again using fresh sources. Counts as a new question."
+                            onClick={() => void send(messages[i - 1].content)}>
+                            Ask again
+                          </button>
+                        )}
                       <button
                         aria-label="Copy"
                         onClick={() => navigator.clipboard.writeText(m.content)}
@@ -1213,7 +1484,11 @@ function ChatWorkspace({
                       </button>
                       <button
                         aria-pressed={!!m.feedback}
-                        onClick={() =>
+                        onClick={() => {
+                          if(m.receipt) void fetch("/api/feedback",{
+                            method:"POST",headers:{"Content-Type":"application/json"},
+                            body:JSON.stringify({id:m.receipt,helpful:!m.feedback}),keepalive:true
+                          }).catch(()=>{});
                           update({
                             messages: messages.map((v, j) =>
                               j === i
@@ -1223,8 +1498,8 @@ function ChatWorkspace({
                                   }
                                 : v,
                             ),
-                          })
-                        }
+                          });
+                        }}
                       >
                         Helpful
                       </button>
@@ -1232,7 +1507,7 @@ function ChatWorkspace({
                   )}
                   {!preview &&
                     ready &&
-                    (m === newReply || m.follow) &&
+                    !writing && (m === newReply || m.follow) &&
                     settings.ai &&
                     !busy &&
                     !m.failure &&
@@ -1279,7 +1554,8 @@ function ChatWorkspace({
               onClick={() =>
                 update({
                   context: context.filter((v) => v.id !== c.id),
-                  ...(pagePrompts?.questions.includes(draft)
+                  starters: undefined, stage: undefined, patch: undefined,
+                  ...(current.prefilled || pagePrompts?.questions.includes(draft)
                     ? { draft: "" }
                     : {}),
                 })

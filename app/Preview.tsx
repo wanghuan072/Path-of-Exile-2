@@ -1,5 +1,6 @@
 "use client";
 import { createPortal } from "react-dom";
+import { entryQuestions } from "./chat-starters";
 import { ask, type Picked } from "./Loadout";
 import { useState, useEffect, useId, useRef, type ReactNode } from "react";
 import s from "./Preview.module.css";
@@ -7,6 +8,7 @@ import s from "./Preview.module.css";
 export function Preview({
   name,
   gear,
+  unique,
   intro,
   item,
   more,
@@ -15,6 +17,7 @@ export function Preview({
   className,
 }: {
   name: string;
+  unique?: boolean;
   gear?: { base: string };
   intro: string;
   item?: Picked;
@@ -205,11 +208,14 @@ export function Preview({
                   type="button"
                   onClick={() => {
                     dialog.current?.close();
-                    setTimeout(
-                      () =>
-                        ask("How should I use " + name + " in my build?", item),
-                      50,
+                    const starters = entryQuestions(
+                      name,
+                      item?.kind ?? "",
+                      item?.type,
+                      location.pathname,
+                      unique,
                     );
+                    ask(starters.questions[0], item, starters);
                   }}
                 >
                   <span aria-hidden="true">✦</span> Ask AI
