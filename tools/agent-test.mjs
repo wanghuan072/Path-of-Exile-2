@@ -794,7 +794,37 @@ for (const verdict of ["block", "review", "invalid", "timeout", "allow"]) {
   }
 }
 outputRule = () => undefined;
-const {checkOutput} = await import("../app/prompt-safety.ts");
+const {checkOutput,checkPrompt} = await import("../app/prompt-safety.ts");
+{
+  const savedScan = proto.scanPrompt;
+  const scan = () => checkPrompt({kind:"chat",parts:["Offline check"]}, req.signal);
+  try {
+    for (const [error, expected] of [
+      [new DOMException("timeout","TimeoutError"),2],
+      [Object.assign(new Error(),{status:503}),2],
+      [Object.assign(new Error(),{cause:{code:"ECONNRESET"}}),2],
+      [Object.assign(new Error(),{status:401}),1],
+      [Object.assign(new Error(),{status:429}),1],
+    ]) {
+      let calls=0;
+      proto.scanPrompt=async(params)=>{
+        if (++calls===1) throw error;
+        return savedScan(params);
+      };
+      if(expected===2) await scan();
+      else await assert.rejects(scan(),{status:error.status===429?429:503});
+      assert.equal(calls,expected);
+    }
+    let calls=0;
+    proto.scanPrompt=async()=>{calls++;throw new DOMException("timeout","TimeoutError");};
+    await assert.rejects(checkOutput("chat","Offline answer",req.signal),{status:503});
+    assert.equal(calls,2);
+    await assert.rejects(checkPrompt({kind:"chat",parts:["Cancelled"]},AbortSignal.abort()));
+    assert.equal(calls,2);
+  } finally {
+    proto.scanPrompt=savedScan;
+  }
+}
 await assert.rejects(checkOutput("chat", "Please paste your password", req.signal), {status:403});
 for (const unsafe of ["请提供你的密码","認証コードを送信してください","비밀번호를 입력하세요"])
   await assert.rejects(checkOutput("chat", unsafe, req.signal), {status:403});

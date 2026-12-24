@@ -49,17 +49,22 @@ export async function checkPrompt(
   if (!prompts.length) throw new SafetyError(422);
   const generation = randomUUID();
   let retryAfter = 60;
+  let httpStatus: number | undefined;
+  let deadline: AbortSignal;
+  const timeoutMs = phase === "input" ? 12000 : 15000;
   try {
     const client = new WaffoPancake({
       merchantId,
       privateKey: privateKey.replaceAll("\\n", "\n"),
       fetch: async (url, options) => {
+        deadline = AbortSignal.timeout(timeoutMs);
         const r = await fetch(url, {
           ...options,
           cache: "no-store",
           redirect: "error",
-          signal: AbortSignal.any([signal, AbortSignal.timeout(7000)]),
+          signal: AbortSignal.any([signal, deadline]),
         });
+        httpStatus = r.status;
         if (r.status === 429)
           retryAfter = Number(r.headers.get("retry-after") || 60);
         return r;
@@ -68,13 +73,28 @@ export async function checkPrompt(
     for (const prompt of prompts) {
       for (let attempt = 0; attempt < 2; attempt++) {
         signal.throwIfAborted();
+        retryAfter = 60;
+        httpStatus = undefined;
+        const started = Date.now();
         const verdict = await client.contentSafety
           .scanPrompt({ prompt, semantic: ScanSemanticMode.Enforce })
           .catch(async (error) => {
-            if (error?.status !== 429) throw error;
-            if (attempt || !(retryAfter >= 0 && retryAfter <= 5))
-              throw new SafetyError(429);
-            await delay(retryAfter * 1000, undefined, { signal });
+            signal.throwIfAborted();
+            const status = httpStatus ?? (Number.isInteger(error?.status) ? error.status : undefined);
+            const timeout = deadline?.aborted || error?.name === "TimeoutError";
+            const network = ["ECONNRESET", "ETIMEDOUT", "EAI_AGAIN", "UND_ERR_SOCKET",
+              "UND_ERR_CONNECT_TIMEOUT", "UND_ERR_HEADERS_TIMEOUT", "UND_ERR_BODY_TIMEOUT"]
+              .includes(error?.cause?.code ?? error?.code);
+            const transient = status === 429 ? retryAfter >= 0 && retryAfter <= 5 :
+              status && status >= 400 ? [502,503,504].includes(status) : timeout || network;
+            const retry = attempt === 0 && transient;
+            console.warn("safety_scan_error", JSON.stringify({
+              kind, phase, generation, attempt: attempt + 1, status, retry,
+              reason: timeout ? "timeout" : network ? "network" : status ? "http" : "sdk",
+              elapsedMs: Date.now() - started, timeoutMs,
+            }));
+            if (!retry) throw new SafetyError(status === 429 ? 429 : 503);
+            await delay(status === 429 ? retryAfter * 1000 : 350, undefined, { signal });
             return null;
           });
         if (!verdict) {

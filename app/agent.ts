@@ -1066,8 +1066,8 @@ export function chat(
               return;
             }
             if (err instanceof SafetyError) {
-              if (err.status >= 500)
-                await recordChatOutcome(settings.chatModel!, "generation");
+              // The moderation service has its own availability. Its failures
+              // must not pause a healthy model for subsequent players.
               if (!req.signal.aborted)
                 c.enqueue(
                   new TextEncoder().encode(
