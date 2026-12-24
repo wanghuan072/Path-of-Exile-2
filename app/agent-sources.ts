@@ -493,9 +493,17 @@ export function linkAnswer(
     if (!row || typeof row !== "object") continue;
     const { url, name, title, index } = row as Record<string, unknown>;
     const inspected = inspectReference(url);
-    const wrongPatch = plan && [name, title, (row as {snippet?:unknown}).snippet]
+    const rawSnippet=(row as {snippet?:unknown}).snippet;
+    // Reference pages often append a changelog after a current definition.
+    // Discard that suffix before both screening and claim matching; never
+    // reinterpret a dated heading or promote text found only in history.
+    const snippet=typeof rawSnippet==="string" && typeof inspected!=="string" &&
+      ["poe2wiki.net","poe2db.tw"].includes(inspected.host) && plan?.currentRules && !plan.comparison
+      ? rawSnippet.split(/(?:^|\n|(?<=[.!?。])\s+)(?:version history|patch history|change ?log|版本历史|更新历史)(?=\s|[:：]|$)/i)[0].trim()
+      : rawSnippet;
+    const wrongPatch = plan && [name, title, snippet==="" ? rawSnippet : snippet]
       .some(v => typeof v === "string" && !usableSource(v, plan.targets));
-    const evidence=[name,title,(row as {snippet?:unknown}).snippet].filter(v=>typeof v==="string").join(" ");
+    const evidence=[name,title,snippet].filter(v=>typeof v==="string").join(" ");
     const offTopic = plan?.incoming && typeof inspected !== "string" &&
       ((inspected.host==="poebuilds.cc" && !/\b(?:damage taken|survival|defences|mitigation)\b/i.test(evidence)) || offensiveOnly(evidence));
     const body = (row as {snippet?:unknown}).snippet;
@@ -524,7 +532,6 @@ export function linkAnswer(
       count(reason ?? "invalid_url");
       continue;
     }
-    const snippet = (row as { snippet?: unknown }).snippet;
     if (typeof snippet === "string" && snippet.trim()) {
       const excerpts = snippets.get(link.url) ?? [];
       const excerpt = snippet.trim().slice(0, 1800);

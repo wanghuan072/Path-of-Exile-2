@@ -30,3 +30,7 @@ assert.deepEqual(screenCards("Analyze this screenshot","Check your support gems.
 assert.deepEqual(screenCards("What boss is this?","Watch for the second slam."),["/database/bosses"]);
 assert.deepEqual(screenCards("My passive tree","My main skill is Lightning Arrow."),["/skill-tree","/database/skill-gems?q=Lightning%20Arrow"]);
 assert.equal(cardHref({...card("External","screen"),path:"https://example.org"}),"/database");
+
+const passives=cardIndex([{...card("Crystal Wall","passives"),path:"/skill-tree?node=321"},card("Armour","modifiers"),card("Evasion","modifiers")]);
+assert.deepEqual([...matchCards(passives,["Crystal Wall is a keystone.","This does not add Armour or Evasion."],"What is this passive?").values()].flat().map(cardHref),["/skill-tree?node=321"]);
+assert.equal(cardHref({...card("x","passives"),path:"//invalid.example"}),"/skill-tree");

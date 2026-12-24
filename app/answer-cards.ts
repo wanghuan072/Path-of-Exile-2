@@ -1,6 +1,6 @@
 import { screenPath, screenshotContext } from "./screenshot-context";
 export const cardKinds = {
-  screen:"Explore",
+  screen:"Explore",passives:"Passive tree",
   "skill-gems":"Skill gem", "support-gems":"Support gem",
   modifiers:"Related modifiers", items:"Equipment", currency:"Currency", classes:"Class",
   "bosses/campaign":"Campaign boss", "bosses/endgame":"Endgame boss",
@@ -8,9 +8,12 @@ export const cardKinds = {
 export type CardKind = keyof typeof cardKinds;
 export type AnswerCard = {
   name:string; kind:CardKind; src:string; detail:string;
+  entity?:string;
+  frame?:{x:number;y:number;w:number;h:number};
   aliases?:string[]; path?:string;
 };
 export function cardHref(card: AnswerCard) {
+  if(card.kind==="passives")return card.path && /^\/skill-tree\?node=\d+$/.test(card.path)?card.path:"/skill-tree";
   if(card.kind==="screen")return screenPath(card.path);
   return card.kind==="classes" ? card.path! :
     "/database/"+card.kind+"?q="+encodeURIComponent(card.name);
@@ -49,6 +52,7 @@ export function cardIndex(cards:AnswerCard[]) {
 export function matchCards(index:ReturnType<typeof cardIndex>, lines:string[], imageQuestion?:string){
   const seen=new Set<string>();
   const matches=new Map<number,AnswerCard[]>();
+  const passiveIntent=/\b(?:passive|keystone|notable|skill tree|passives)\b|天赋|被动|基石/i.test((imageQuestion??"")+" "+lines.slice(0,4).join(" "));
   const screen=imageQuestion===undefined ? undefined :
     screenshotContext(imageQuestion)??screenshotContext(lines.slice(0,3).join(" "));
   const first=lines.findIndex(line=>line.trim().length>0);
@@ -69,6 +73,8 @@ export function matchCards(index:ReturnType<typeof cardIndex>, lines:string[], i
         if(!lower.startsWith(label.toLowerCase(),start))continue;
         if(/[a-z0-9]/i.test(label.at(-1)!) && /[a-z0-9]/i.test(lower[next]??""))continue;
         if(card.kind!=="modifiers" && !label.includes(" ") && text.slice(start,next)!==label)continue;
+        if(card.kind==="passives" && !passiveIntent && !/\b(?:passive|keystone|notable|allocate)\b|天赋|被动/i.test(line))continue;
+        if(card.kind==="modifiers" && /(?:\b(?:not|never|no|without|neither|doesn’t|doesn't|isn't|cannot)\b|不会|不提供|没有)[^.!?。！？]{0,95}$/i.test(lower.slice(0,start)))continue;
         if(card.kind==="skill-gems" || card.kind==="support-gems"){
           const after=lower.slice(next).trimStart();
           if(/^(?:magnitude|effect|duration|resistance|chance|notable|cluster|passive|node)\b/.test(after))continue;
@@ -85,6 +91,9 @@ export function matchCards(index:ReturnType<typeof cardIndex>, lines:string[], i
         break;
       }
     }
+  }
+  if(screen?.path==="/skill-tree" && [...matches.values()].some(group=>group.some(c=>c.kind==="passives"))){
+    matches.set(first,(matches.get(first)??[]).filter(c=>c.kind!=="screen"));
   }
   return matches;
 }

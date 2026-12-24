@@ -63,3 +63,5 @@ next-env.d.ts
 
 .vercel
 .env*
+
+/public/ocr/

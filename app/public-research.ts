@@ -105,9 +105,9 @@ export function discoverRows(xml:string,term:string,stats:Stats){
   return rows.slice(0,3);
 }
 
-export async function publicPages(terms:string[],signal:AbortSignal,stats:Stats){
-  const known=terms.filter(n=>researchLabels.includes(n) && /^[A-Za-z][a-zA-Z0-9 '’-]{2,55}$/.test(n));
-  const names=[...new Set([...specificTopics(known),...known])].slice(0,2);
+export async function publicPages(terms:string[],signal:AbortSignal,stats:Stats,verifiedLabels:string[]=[]){
+  const known=terms.filter(n=>(researchLabels.includes(n)||verifiedLabels.includes(n)) && /^[A-Za-z][a-zA-Z0-9 '’-]{2,55}$/.test(n));
+  const names=[...new Set([...known.filter(n=>verifiedLabels.includes(n)),...specificTopics(known),...known])].slice(0,2);
   if(!names.length)return [];
   const tasks:Promise<{kind:"wiki"|"way"|"web";rows:RecordPage[]}>[]=[];
   for(const label of names){

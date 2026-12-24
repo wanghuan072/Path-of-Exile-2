@@ -1240,6 +1240,27 @@ check("select current guides before filling evidence slots",()=>{
   assert.ok(usableSource("0.5.5f Patch Notes",["0.5"]));
   assert.ok(!usableSource("抢先体验攻略",live.targets));
 });
+const {matchLabels}=await import("../app/screenshot-context.ts");
+check("only whole unique catalogue titles are OCR hints",()=>{
+  const rows=[{name:"Ancient Ward",entity:"node:52",aliases:["古老屏障"]},{name:"Orb Test",entity:"item:3"},{name:"Orb Test",entity:"item:4"}];
+  assert.deepEqual(matchLabels("Player: Ancient Ward\nme@example.org\nOrb Test",rows),[]);
+  assert.deepEqual(matchLabels("ANCIENT WARD\n古老屏障\nx@y.z",rows),["node:52"]);
+});
+check("reference history cannot displace a current rule or prove an obsolete one",()=>{
+  const line="Ice Shot fires an arrow that deals cold damage.";
+  const wiki={name:"Ice Shot",index:1,url:"https://www.poe2wiki.net/wiki/Ice_Shot",snippet:line+" Version history: Patch 0.5.4c removed this stat."};
+  const run=row=>linkAnswer(line.slice(0,-1)+" [1].",[row],[],new Map(),[],[],live);
+  assert.equal(run(wiki).cited,1);
+  assert.equal(run({...wiki,name:"Patch 0.5.4c"}).cited,0);
+  assert.equal(run({...wiki,snippet:"Version history: Patch 0.5.4c. "+line}).cited,0);
+});
+check("passive values bind to the exact condition, sign and subject only",()=>{
+  const e={name:"Ancient Ward",kind:"passives",props:{},body:"Take 20% less Damage while stationary"};
+  const facts={screenshot:true,entries:[e]};
+  assert.equal(checkNumbers("Ancient Ward: Take 10% less Damage while stationary",facts).body,"Ancient Ward: Take 20% less Damage while stationary");
+  for(const s of ["Take 10% less Damage","Ancient Ward: Take 10% less Damage while moving","My Ancient Ward: Take 10% less Damage while stationary"])
+    assert.equal(checkNumbers(s,facts).audit.checked,0);
+});
 check("stale provider IDs cannot point at surviving pages",()=>{
   const rows=["0.5.4c","1.0.1"].map((p,i)=>({name:"Patch "+p,index:i+1,url:"https://poe2db.tw/us/"+(i?"Ice_Shot":"Arc"),snippet:"Ice Shot fires an arrow."}));
   const linked=linkAnswer("Ice Shot fires an arrow [1].",rows,[],new Map(),[],[],live);

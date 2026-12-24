@@ -1,6 +1,6 @@
 // Only public, fixed destinations. Never turn player text or OCR into a URL.
 const screens = [
-  { match:/\b(?:passive(?: skill)? tree|skill tree|passive points?|passive nodes?|ascendancy nodes?)\b|天赋树|技能树|被动树|天赋点|被动天赋/i,
+  { match:/\b(?:passive(?: skill)? tree|skill tree|passive points?|passive nodes?|passives?|keystone|notable|ascendancy nodes?)\b|天赋树|技能树|被动树|天赋点|被动天赋/i,
     name:"Passive skill tree", path:"/skill-tree", src:"/images/passives.webp", detail:"Plan your route and compare point costs",
     focus:"Trace a visible connection from an identifiable landmark. Distinguish allocated paths from previews. Never infer class, sockets, allocation or effects from colour alone. Compare a reversible route before spending points. If labels are too small, ask for a hovered node and the main skill." },
   { match:/\b(?:boss(?:es)?|encounter|boss fight)\b|首领|头目/i,
@@ -21,4 +21,26 @@ export function screenshotContext(question:string){
 }
 export function screenPath(path?:string){
   return screens.find(screen=>screen.path===path)?.path??"/database";
+}
+
+// Match whole labels only. Discard free text, ambiguous names, chat and account labels.
+export type PublicLabel={name:string;entity?:string;aliases?:string[]};
+export function matchLabels(text:string,rows:PublicLabel[]){
+  const clean=(s:string)=>s.normalize("NFKC").toLowerCase().replace(/’/g,"'").replace(/\s+/g," ").trim();
+  const ids=new Map<string,string|null>();
+  for(const row of rows)if(row.entity){
+    for(const label of [row.name,...row.aliases??[]]){
+      const key=clean(label);
+      if(!/^(?:[a-z][a-z0-9' –-]{3,60}|[\u3400-\u9fff]{2,24})$/.test(key))continue;
+      if(/^(?:attack|spell|speed|damage|life|mana|fire|cold|armour|strength|intelligence|dexterity|evasion|level|support|warrior|ranger|witch|shadow|monk)$/i.test(key))continue;
+      ids.set(key,ids.has(key)&&ids.get(key)!==row.entity ? null : row.entity);
+    }
+  }
+  const matches=new Set<string>();
+  for(const line of text.split(/\r?\n/)){
+    const id=ids.get(clean(line).replace(/^[^a-z0-9\u3400-\u9fff@:]+|[^a-z0-9\u3400-\u9fff@:]+$/g,""));
+    if(id)matches.add(id);
+    if(matches.size===3)break;
+  }
+  return [...matches];
 }

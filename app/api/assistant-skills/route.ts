@@ -1,4 +1,5 @@
 import { modifierSearchText } from "../../modifier-search";
+import { treeReference } from "../../tree-reference";
 import { db } from "../../db";
 import { artworkLookup } from "../../EntityArtwork";
 import { campaignEncounters, library } from "../../library-data";
@@ -30,11 +31,20 @@ export function GET(request: Request) {
       const aliases=entry.aliases?.filter(a=>/^[\u3400-\u9fff]{3,24}$/.test(a));
       const detail=kind==="classes" || kind==="items" ? entry.type :
         kind==="currency" ? (entry.type==="SoulCore"?"Soul Core":"") : tags;
-      cards.push({kind,name,src,detail,aliases:aliases?.length?aliases:undefined,
+      cards.push({kind,name,src,detail,entity:entry.id,aliases:aliases?.length?aliases:undefined,
         path:kind==="classes"?entry.href:undefined});
     }
   }
   if(full){
+    const tree=treeReference(catalog.commit);
+    for(const e of catalog.list("passives")){
+      if(e.node==null || !["Keystone","Notable"].includes(e.type) || !e.body)continue;
+      const frame=tree?.icons[e.node];
+      cards.push({kind:"passives",name:e.name,entity:e.id,path:"/skill-tree?node="+e.node,
+        src:frame && tree?.artwork ? tree.artwork : "/images/passives.webp",
+        frame,detail:e.type+" · "+e.body.split("\n")[0].slice(0,100),
+        aliases:e.aliases?.filter(a=>/^[\u3400-\u9fff]{2,24}$/.test(a))});
+    }
     // Match mechanics to modifier searches, not similarly named skills.
     const topics: [string,string,string[]][] = [
       ["Fire Resistance","helmet",["火焰抗性","火抗"]],

@@ -60,6 +60,7 @@ const schema = z.object({
     .regex(/^[a-z0-9][a-z0-9 '’-]{1,62}$/i)
     .nullable()
     .optional(),
+  imageIds: z.array(z.string().max(300)).max(3).optional(),
   context: z.array(z.string().max(300)).max(3).default([]),
   stage: z.string().max(60).optional(),
   snapshot: z.string().max(64),
@@ -454,6 +455,14 @@ export function chat(
     if (patch) return value === patch;
     return value ? fitsVersion(value, plan.targets) : plan.currentRules;
   };
+  // Client OCR is an untrusted hint. Only local canonical game entries can
+  // contribute to research, never client labels, arbitrary URLs or raw OCR.
+  const pictured=imageUrl && plan.currentRules && !plan.comparison
+    ? [...new Set(x.imageIds)].flatMap(id=>{
+        const entry=a.byId.get(id);
+        return entry && ["passives","items","skill-gems","support-gems","currency"].includes(entry.kind)
+          && patchMatches(entry) && entry.name.length<=80 && !/https?:|@|[\r\n]/i.test(entry.name) ? [entry] : [];
+      }) : [];
   const levelQuery = /(?:\b(?:gem |skill )?(?:level|lvl?|niveau|nivel|stufe)|等级|等級|レベル|레벨)\s*[:：]?\s*(\d+)(?!\d)/i.exec(q.content)
     ?? /(\d+)\s*(?:级|級|レベル|레벨)/.exec(q.content);
   function relevantLevels(entry: Entry) {
@@ -661,6 +670,7 @@ export function chat(
     ...new Map(
       [
         ...currentMatches.filter(e => e.id.startsWith("player-tool:")),
+        ...pictured,
         ...exact,
         ...context,
         ...supportSkills,
@@ -691,6 +701,7 @@ export function chat(
     return [
       ...new Map(
         [
+          ...pictured,
           ...rates,
           ...entries.filter(e => e.id.startsWith("player-tool:")),
           ...exact.filter((e) => evidence.has(e.id)),
@@ -783,7 +794,7 @@ export function chat(
   const quality = beginQuality();
   console.info(
     "chat_started",
-    JSON.stringify({ trace, screenshot: Boolean(imageUrl), searchRoute: route, release: plan.current, patch: plan.latest, comparison:plan.comparison,
+    JSON.stringify({ trace, screenshot: Boolean(imageUrl), imageMatches:pictured.length, searchRoute: route, release: plan.current, patch: plan.latest, comparison:plan.comparison,
       backgroundVersion:plan.background, researchCurrent:plan.researchCurrent, incoming:plan.incoming, askAgain: !!x.askAgain }),
   );
   return new Response(
@@ -892,6 +903,7 @@ export function chat(
           const crafting = plan.currentRules && !rows && a.playerTools ? craftAdvice(clipboard, a.playerTools, a.id) : undefined;
           const localData = {
             crafting,
+            screenshotHints:pictured.length ? pictured.map(e=>e.name) : undefined,
             entries: rankedEvidence()
               .filter(e=>!imageUrl || e.kind!=="patches" || plan.notesOnly || plan.comparison)
               .filter(e=>!crafting?.stop || !e.id.startsWith("player-tool:"))
@@ -914,7 +926,7 @@ export function chat(
             requestedPatch: requestedVersion,
             latestLocalPatch: plan.latest,
           };
-          const imageTopics = imageUrl ? rankedEvidence().filter(e=>followUpEvidence.has(e.id)) : [];
+          const imageTopics = imageUrl ? [...pictured,...rankedEvidence().filter(e=>followUpEvidence.has(e.id))] : [];
           const result = await answerTurn(
             settings,
             q.content,
@@ -928,7 +940,7 @@ export function chat(
             plan,
             !plan.researchCurrent
               ? []
-              : (plan.incoming ? exact : [...exact, ...possibleSkills, ...context, ...imageTopics]).map((e) => e.name),
+              : (plan.incoming ? exact : [...imageTopics, ...exact, ...possibleSkills, ...context]).map((e) => e.name),
             !plan.researchCurrent || plan.incoming ? [] : [...exact,...context,...imageTopics].filter(e=>e.kind==="skill-gems"||e.kind==="support-gems").map(e=>e.name).concat(possibleSkills.map(e=>e.name)),
             imageUrl,
             // Verify entities first named in the vision response locally.
@@ -938,12 +950,12 @@ export function chat(
               for(const line of draft.split(/\n/).filter(line=>/\d/.test(line)).slice(0,8)){
                 const claim=line.slice(0,400);
                 for(const e of a.search(claim,searchOptions)){
-                  if((e.kind==="skill-gems" || e.props.Rarity==="Base") &&
+                  if((e.kind==="skill-gems" || e.kind==="passives" || e.props.Rarity==="Base") &&
                     patchMatches(e) && namesEntry(claim,e))records.set(e.id,e);
                 }
               }
               return [...records.values()].slice(0,8).map(e=>({
-                name:e.name,kind:e.kind,aliases:e.aliases,props:e.props,levels:e.levels?.slice(0,40)
+                name:e.name,kind:e.kind,body:e.body,aliases:e.aliases,props:e.props,levels:e.levels?.slice(0,40)
               }));
             } : undefined,
           );

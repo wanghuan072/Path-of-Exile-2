@@ -177,7 +177,7 @@ function useAnswerCards(body:string,writing:boolean,imageQuestion?:string) {
   useEffect(()=>{
     if(writing || index)return;
     let active=true;
-    indexRequest ??= fetch("/api/assistant-skills?catalog=2&v=3").then(async response=>{
+    indexRequest ??= fetch("/api/assistant-skills?catalog=2&v=4").then(async response=>{
       if(!response.ok)throw Error();
       return cardIndex(await response.json());
     });
@@ -193,7 +193,11 @@ function useAnswerCards(body:string,writing:boolean,imageQuestion?:string) {
 function AnswerCards({cards}:{cards:AnswerCard[]}) {
   return <div className={s.skillCards}>{cards.map(card=>
     <a key={cardHref(card)} href={cardHref(card)} data-kind={card.kind}>
-      <span aria-hidden style={{backgroundImage:"url("+card.src+")"}} />
+      {card.frame ? <span aria-hidden style={{overflow:"hidden",display:"flex",alignItems:"center",justifyContent:"center"}}>
+        <i style={{backgroundImage:"url("+card.src+")",backgroundRepeat:"no-repeat",
+          backgroundPosition:"-"+card.frame.x+"px -"+card.frame.y+"px",backgroundSize:"auto",
+          transformOrigin:"center",flexShrink:0,width:card.frame.w,height:card.frame.h,transform:"scale("+40/Math.max(card.frame.w,card.frame.h)+")"}}/>
+      </span> : <span aria-hidden style={{backgroundImage:"url("+card.src+")"}} />}
       <b><small>{cardKinds[card.kind]}</small>{card.name}
         {card.detail && <small>{card.detail}</small>}
       </b>
@@ -1032,11 +1036,14 @@ function ChatWorkspace({
   useEffect(() => {
     if (!jump && log.current) log.current.scrollTop = messages.length || preview ? log.current.scrollHeight : 0;
   }, [messages, jump, preview, panel, reveal]);
+  const labels=useRef<{file:File;ids:Promise<string[]>}|null>(null);
   useEffect(() => {
     if (!file) return;
+    const controller=new AbortController();
+    labels.current={file,ids:import("./image-labels").then(m=>m.identify(file,controller.signal)).catch(()=>[])};
     const u = URL.createObjectURL(file);
     queueMicrotask(() => image(u));
-    return () => URL.revokeObjectURL(u);
+    return () => {controller.abort();labels.current=null;URL.revokeObjectURL(u);};
   }, [file]);
   function clear() {
     warn("");
@@ -1156,7 +1163,12 @@ function ChatWorkspace({
     paint();
     if (!preserveDraft) update({ draft: "" });
     try {
+      const imageIds=file && labels.current?.file===file
+        ? await Promise.race([labels.current.ids,new Promise<string[]>(resolve=>setTimeout(()=>resolve([]),4500))])
+        : undefined;
+      ctl.signal.throwIfAborted();
       const payload = JSON.stringify({
+          imageIds,
           messages: [
             ...recentContext(
               (askAgain ? messages.slice(0, historyEnd) : next.slice(0, -1))

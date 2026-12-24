@@ -13,6 +13,7 @@ export type Facts = {
   entries?: {
     name: string;
     aliases?: string[];
+    body?: string;
     kind: string;
     props: Record<string, string | number>;
     levels?: Record<string, string | number>[];
@@ -58,7 +59,39 @@ export function checkNumbers(body: string, facts: Facts) {
   const gates = facts.modifierLevelRequirements ?? [];
   const audit = { checked: 0, rejected: 0 };
   const replacements = new Set<string>();
+  // Only correct complete named passive rules. The stat, sign, direction,
+  // subject and every qualifier must match. Never treat a character roll as a rule.
+  const passiveRules=new Map<string,Set<string>>();
+  const key=(s:string)=>s.toLowerCase().replace(/\s+/g," ").replace(/\b\d+(?:\.\d+)?(?=%)/g,"#");
+  if(facts.screenshot)for(const e of facts.entries??[]){
+    if(e.kind!=="passives" || !e.body || !e.name)continue;
+    for(const effect of e.body.split("\n")){
+      if(!/\d%/.test(effect) || effect.length>200 || /[<>{}\[\]]/.test(effect))continue;
+      const label=effect.trim().replace(/\.$/,"");
+      const k=key(e.name+": "+label);
+      const group=passiveRules.get(k)??new Set<string>();
+      group.add(label);
+      passiveRules.set(k,group);
+    }
+  }
   const lines = body.split("\n").map((line) => {
+    if(passiveRules.size && line.includes("%")){
+      const plain=line.replace(/\*\*|[“”"]/g,"").replace(/^\s*[-•]\s+/,"").trim().replace(/\.$/,"");
+      const named=plain.match(/^(.{2,70}?)(?: grants |: )(.+)$/i);
+      const rule=named && passiveRules.get(key(named[1]+": "+named[2]));
+      if(named && rule?.size===1){
+        const [correct]=rule;
+        const values=correct.match(/\b\d+(?:\.\d+)?%/g)??[];
+        let pos=0;
+        line=line.replace(/\b\d+(?:\.\d+)?%/g,v=>{
+          const expected=values[pos++];
+          if(!expected)return v;
+          audit.checked++;
+          if(v!==expected)audit.rejected++;
+          return expected;
+        });
+      }
+    }
     // Only closed, explicitly labelled arithmetic. Do not infer a game rule
     // from a player's stats or equate relative changes with percentage points.
     const equation = line.normalize("NFKC").replace(/[−–]/g,"-").trim()

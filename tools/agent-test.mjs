@@ -1121,7 +1121,8 @@ globalThis.fetch=async(url,options)=>{
   return Response.json({choices:[{finish_reason:"stop",message:{content:"The item has 38 Life. Compare the other modifiers before replacing your boots. Check your resistances on the character panel with each pair equipped."}}]});
 };
 const analyzeScreenshot=async()=> (await vision(new Request(req.url,{method:"POST",body:imageForm}),{})).text();
-const screenshotInput=question=>JSON.stringify({snapshot,context:[ranger.id],messages:[
+const hint=repository.list("passives").find(e=>e.type==="Keystone"&&e.body.includes("%"));
+const screenshotInput=question=>JSON.stringify({snapshot,imageIds:[hint.id,"untrusted@example.org"],context:[ranger.id],messages:[
   {role:"user",content:"My email is personal@example.org"},
   {role:"assistant",content:"Private reply"},
   {role:"user",content:"I play Ranger with a bow."},
@@ -1133,10 +1134,14 @@ for(const question of ["Analyze this screenshot","这件装备值得换吗？"])
   const start=checked.length;
   const wire=await analyzeScreenshot();
   assert.match(wire,/The item has 38 Life/);
-  const instructions=pictureCalls.at(-1).messages[0].content;
-  assert.match(instructions,/concrete legible label/);
-  if(question.includes("装备"))assert.match(instructions,/visible rolls/);
   const body=pictureCalls.at(-1);
+  const instructions=body.messages[0].content;
+  assert.match(instructions,/concrete legible label/);
+  const details=JSON.parse(pictureCalls.at(-1).messages.find(m=>typeof m.content==="string" && m.content.startsWith("Game details")).content.split("context only: ")[1]);
+  assert.deepEqual(details.screenshotHints,[hint.name]);
+  assert.ok(details.entries.some(e=>e.name===hint.name));
+  assert.doesNotMatch(JSON.stringify(body),/untrusted@example/);
+  if(question.includes("装备"))assert.match(instructions,/visible rolls/);
   assert.equal(body.web_search_options?.search_source,"lite");
   assert.equal(body.messages.at(-1).content[0].text,question);
   assert.match(body.messages.at(-1).content[1].image_url.url,/^data:image\/png;base64,/);

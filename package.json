@@ -6,9 +6,10 @@
     "test:ai-context": "node tools/check-ai-context.mjs",
     "test:agent:offline": "node tools/agent-regression.mjs",
     "dev": "next dev",
-    "prebuild": "node tools/check-content.mjs && node tools/seo-dates.mjs",
+    "predev": "node tools/prepare-ocr.mjs",
+    "prebuild": "node tools/prepare-ocr.mjs && node tools/check-content.mjs && node tools/seo-dates.mjs",
     "test:content": "node tools/check-content.mjs --self-test",
-    "seo:dates":"node tools/seo-dates.mjs",
+    "seo:dates": "node tools/seo-dates.mjs",
     "build": "node tools/site-artwork.mjs --check && next build",
     "artwork:pack": "node tools/site-artwork.mjs --pack",
     "artwork:check": "node tools/site-artwork.mjs",
@@ -45,6 +46,8 @@
   },
   "dependencies": {
     "@fontsource/cinzel": "^5.3.1",
+    "@tesseract.js-data/chi_sim": "^1.0.0",
+    "@tesseract.js-data/eng": "^1.0.0",
     "@waffo/pancake-ts": "0.30.0",
     "better-auth": "^1.7.30",
     "lucide-react": "^1.92.0",
@@ -54,6 +57,7 @@
     "react-dom": "19.3.1",
     "sharp": "^0.35.6",
     "stream-json": "^3.9.0",
+    "tesseract.js": "^6.0.1",
     "zod": "^4.6.7"
   },
   "devDependencies": {
