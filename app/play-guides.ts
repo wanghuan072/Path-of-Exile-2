@@ -87,6 +87,31 @@ export const researchLabels = [...new Set([
   "Ignited Ground", "Shock", "Electrocute", "Armour Break", "Stun Threshold",
   "Weapon Sets", "Strongboxes", "Shrines", "Pinnacle Bosses", "Map Bosses",
 ])];
+// Generic catalogue tags can locate a thread, but cannot establish that
+// somebody experienced the same problem. Only use the actual post as evidence.
+export function specificTopics(topics: string[]) {
+  return topics.filter(name =>
+    !/^(?:Resistances|Defences|Damage taken|Crafting|Levell?ing|Support Gems|Skill Tree|Atlas|Damage over Time)$/i.test(name));
+}
+export function relevantReport(question: string, body: string, topics: string[]) {
+  const specific = specificTopics(topics);
+  const words = (s: string) => " " + s.toLowerCase().replace(/[^a-z0-9\u4e00-\u9fff]+/g," ") + " ";
+  const post = words(body);
+  if (specific.length && !specific.some(name =>
+    [name, ...(aliases[name] ?? [])].some(term =>
+      /[\u4e00-\u9fff]/.test(term) ? body.includes(term) : post.includes(words(term)))))
+    return false;
+  for (const family of [
+    [/\bfire\b|火焰|火抗/i, /\bcold\b|冰霜|冰抗/i, /\blightning\b|闪电|閃電|电抗/i, /\bchaos\b|混沌/i, /\bphysical\b|物理/i],
+    [/\bps[45]\b|playstation/i, /\bxbox\b/i, /\bpc\b|\bsteam\b/i],
+  ]) {
+    const requested = family.filter(pattern => pattern.test(question));
+    if (requested.length && family.some(pattern => pattern.test(body)) &&
+        !requested.some(pattern => pattern.test(body))) return false;
+  }
+  return true;
+}
+
 export function fieldTopics(question: string) {
   const text = " " + question.toLowerCase().replace(/[^a-z0-9\u4e00-\u9fff]+/g, " ") + " ";
   const matches = (label: string) => /[\u4e00-\u9fff]/.test(label)

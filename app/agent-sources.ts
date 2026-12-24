@@ -15,13 +15,14 @@ import {
 import { hasNonLatinText } from "./player-language";
 type SearchMessage = {
   search_results?: unknown;
+  search_info?: { search_results?: unknown };
   annotations?: unknown;
   content?: unknown;
 };
 function citationRows(value: unknown) {
   if (!Array.isArray(value)) return;
   return value.slice(0, 64).flatMap((entry) => {
-    if (entry?.type !== "url_citation") return [];
+    if (entry?.type !== "url_citation" && !(entry?.type == null && entry?.url_citation)) return [];
     const citation = entry.url_citation ?? entry;
     return [
       {
@@ -54,6 +55,11 @@ export class SearchSources {
     const before = this.rows.length;
     for (const [path, group] of Object.entries({
       message: choice?.message?.search_results,
+      messageInfo: choice?.message?.search_info?.search_results,
+      deltaInfo: choice?.delta?.search_info?.search_results,
+      rootInfo: (frame as SearchMessage)?.search_info?.search_results,
+      rootAnnotations: citationRows((frame as SearchMessage)?.annotations),
+      choiceAnnotations: citationRows((choice as SearchMessage)?.annotations),
       delta: choice?.delta?.search_results,
       choice: choice?.search_results,
       root: frame?.search_results,
@@ -83,13 +89,16 @@ export class SearchSources {
         : undefined,
     })) {
       if (group === undefined) continue;
-      if (!Array.isArray(group)) {
+      // Some gateways wrap the native rows. Never parse assistant prose or
+      // synthesize a result index from its position in a returned array.
+      const rows = Array.isArray(group) ? group : (group as {results?: unknown})?.results;
+      if (!Array.isArray(rows)) {
         this.invalidFields++;
         continue;
       }
-      this.paths[path] = (this.paths[path] ?? 0) + group.length;
-      this.truncated += Math.max(0, group.length - 64);
-      for (const row of group.slice(0, 64)) {
+      this.paths[path] = (this.paths[path] ?? 0) + rows.length;
+      this.truncated += Math.max(0, rows.length - 64);
+      for (const row of rows.slice(0, 64)) {
         if (typeof row?.url !== "string" || !row.url.trim()) {
           this.missingUrl++;
           continue;
@@ -167,12 +176,12 @@ function reportedSetup(claim: string, snippet: string) {
     const normalize=(s:string)=>s.normalize("NFKC").trim().replace(/[.。]$/,"").toLowerCase();
     return reported[1].length>=10 && normalize(reported[1])===normalize(snippet);
   }
-  const attribution = /^(?:a|one) (?:player|forum user|redditor) (?:reported|noticed|observed|described) (?:that )?/i;
+  const attribution = /^(?:a|one) (?:player|forum user|redditor) (?:reported|noticed|observed|described|said)(?:: | (?:that )?)/i;
   if (!attribution.test(claim) ||
       !/\b(?:lost|died|survived|failed|saw|noticed|experienced|encountered|couldn't|could not|was unable|stopped|disappeared|crashed|froze|worked|returned|recovered|switched|tried)\b/i.test(claim) ||
       /\b(?:always|confirmed|guaranteed|fixed|everyone|all players|must|should|caused by)\b/i.test(claim)) return false;
   const normalize = (s: string) => s.toLowerCase().trim().replace(/’/g,"'").replace(/couldn't/g,"could not")
-    .replace(attribution, "").replace(/^(?:i|they) /, "")
+    .replace(attribution, "").replace(/^["“]|["”]$/g,"").replace(/^(?:i|they) /, "")
     .replace(/\b(?:my|their)\b/g, "their").replace(/\s+/g, " ").replace(/[.]$/, "");
   const body = normalize(claim);
   return body.split(" ").length >= 5 && body === normalize(snippet);
@@ -191,7 +200,12 @@ function sentenceKey(s: string) {
     .replace(/\b(?:grants|provides|gives) (?=[+-]?\d)/g,"grants ")
     .replace(/\b(?:per second|each second)\b/g,"per second")
     .replace(/\b(?:when|while) (?:you are|you're) /g,(part)=>part.replace("you're","you are"))
-    .replace(/\b(?:sec|secs|seconds)\b/g,"seconds");
+    .replace(/\b(?:sec|secs|seconds)\b/g,"seconds")
+    // Only canonicalize a closed subject and predicate, retaining all
+    // conditions, signs and qualifiers outside the matched phrase.
+    .replace(/\b(fire|cold|lightning|chaos|elemental) resistance (?:is capped at|has a cap of) ([+-]?\d+(?:\.\d+)?%)/g,"$1 resistance cap is $2")
+    .replace(/\b(?:the )?cap (?:on|for) (fire|cold|lightning|chaos|elemental) resistance is /g,"$1 resistance cap is ")
+    .replace(/\b(grants|adds|gives|provides) ([+-]?\d+(?:\.\d+)?%) to /g,"grants $2 to ");
 }
 function passages(s: string) {
   return s.split(/(?<=[.!?])\s+|[。！？\n]/).map(v=>v.trim()).filter(Boolean);
@@ -226,6 +240,10 @@ export function linkAnswer(
   articles: GamePage[] = [],
   subjects: {name:string;aliases?:string[]}[] = [],
   plan?: VersionPlan,
+  { reportMatches, searchWithoutRows }: {
+    reportMatches?: (body:string) => boolean;
+    searchWithoutRows?: boolean;
+  } = {},
 ) {
   const pages = new Map<string, { url: string; title: string }>();
   const snippets = new Map<string, string[]>();
@@ -251,7 +269,10 @@ export function linkAnswer(
     const offTopic = plan?.incoming && typeof inspected !== "string" &&
       (inspected.host==="poebuilds.cc" || offensiveOnly([name,title,(row as {snippet?:unknown}).snippet]
         .filter(v=>typeof v==="string").join(" ")));
-    const result = wrongPatch ? "wrong_patch" : offTopic ? "off_topic" : typeof inspected !== "string" && inspected.host.endsWith("nga.cn") &&
+    const body = (row as {snippet?:unknown}).snippet;
+    const mismatch = reportMatches && typeof inspected !== "string" &&
+      inspected.tier === "community" && typeof body === "string" && !reportMatches(body);
+    const result = wrongPatch ? "wrong_patch" : offTopic ? "off_topic" : mismatch ? "community_topic" : typeof inspected !== "string" && inspected.host.endsWith("nga.cn") &&
       !/(?:\bpoe\s*2\b|path of exile\s*2|流放之路\s*2|流亡黯道\s*2)/i.test(
         [name, title, (row as {snippet?:unknown}).snippet].filter(v=>typeof v === "string").join(" "))
       ? "community_topic" : inspected;
@@ -451,8 +472,11 @@ export function linkAnswer(
   const blocked = new Set(audit.filter(row=>row.reason && !["unknown_domain","vault_path","editorial_path","guide_path"].includes(row.reason)).map(row=>row.index));
   const enriched = normalized.replace(/[^\n。！？]+?(?:[.!?](?=\s|$)|[。！？]|(?=\n|$))/g,
     (sentence) => {
+      // A confirmed search with no metadata can still have numeric markers.
+      // Keep the orphan in diagnostics. Only credit an exact independent match.
       if (/https?:|[\[\]【】]/i.test(sentence.replace(/\[(\d+)\]/g,(raw,n)=>
-        !blocked.has(+n) && !conflicts.has(+n) && ids.get(+n)===null ? "" : raw))) return sentence;
+        !blocked.has(+n) && !conflicts.has(+n) &&
+        (ids.get(+n)===null || (searchWithoutRows && !rows.length)) ? "" : raw))) return sentence;
       const clean = sentence.replace(/\[\d+\]/g,"").trim().replace(/^[-•]\s+/,"").replace(/\s+([.。])$/,"$1");
       if (!clean || clean.length>420 || /[?!！？]$/.test(clean)) return sentence;
       const key=sentenceKey(clean);
@@ -686,12 +710,28 @@ export function linkAnswer(
     candidate.channel.add(candidate.url);
     return marker;
   });
-  const view = citationView(reviewed, ordered);
+  // Never present a failed community attribution as an established report.
+  // Keep unrelated advice and claims with validated community markers intact.
+  let disclosed = reportCited.size > 0;
+  const guarded = reviewed.replace(/[^\n。！？]+?(?:[.!?](?=\s|$)|[。！？]|(?=\n|$))/g, sentence => {
+    if (!/^\s*(?:[-•]\s*)?(?:(?:yes[,!]\s*)?you(?:'re|’re| are) not alone\b|(?:one|a|other|many|several|some) (?:players?|forum users?|redditors?) (?:have |also )?(?:reported|noticed|observed|described|said|experienced)\b)/i.test(sentence)) return sentence;
+    if ([...sentence.matchAll(/\[(\d+)\]/g)].some(m => {
+      const url = candidates[Number(m[1])-1]?.url;
+      return url && (reportUrls.has(url) || referenceLink(url)?.tier === "community");
+    })) return sentence;
+    count("unverified_report");
+    if (disclosed) return " ";
+    disclosed = true;
+    return " I couldn't confirm a matching player report.";
+  });
+  const view = citationView(guarded, ordered);
   const answer = readableParagraphs(view.body.trim());
   if (!answer) throw Error("Empty answer after removing unsupported links.");
   const sources = view.entries.map((e) => e.source);
   for (const [i, source] of sources.slice(0, view.cited).entries())
     cited.set(source.url, i + 1);
+  for (const channel of [providerCited, independentCited, reportCited])
+    for (const url of channel) if (!cited.has(url)) channel.delete(url);
   // No raw URL, user query, page title or snippet goes into logs.
   const indexTrace = audit.map(({ index, domain, reason, url }) => ({
     index,

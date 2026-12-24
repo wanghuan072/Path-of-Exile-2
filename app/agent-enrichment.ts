@@ -1,5 +1,5 @@
 import { lookupWiki, wikiBatch, liveSkill, wikiSearchTerms } from "./wiki-search";
-import { fieldGuides, liveGuides } from "./play-guides";
+import { fieldGuides, fieldTopics, liveGuides, relevantReport, specificTopics } from "./play-guides";
 import {
   archivedReports,
   feedbackReports,
@@ -51,7 +51,8 @@ export async function playerReports(
   );
   const feedback = problem ? feedbackReports(terms, question, stats) : [];
   const deadline = AbortSignal.any([signal, AbortSignal.timeout(2900)]);
-  const live = await forumReports(terms, problem, deadline, stats).catch(() => {
+  const focus = fieldTopics(question);
+  const live = await forumReports(terms, problem, deadline, stats, specificTopics(focus)).catch(() => {
     stats.unavailable = 1;
     return [] as Awaited<ReturnType<typeof forumReports>>;
   });
@@ -67,6 +68,10 @@ export async function playerReports(
   ];
   for (const page of candidates) {
     if (!page) continue;
+    if (!relevantReport(question, page.body, focus)) {
+      stats.subjectMismatch = (stats.subjectMismatch ?? 0) + 1;
+      continue;
+    }
     if (plan?.incoming && offensiveOnly(page.name+" "+page.body)) {
       stats.offTopic=(stats.offTopic??0)+1;
       continue;
@@ -321,16 +326,23 @@ export async function independentPages(
   await Promise.all([
     process.env.AI_WIKI_ENABLED !== "0" &&
       read("wiki", async () => {
-        const direct = await wikiBatch(subjects, deadline, question);
+        const direct = await wikiBatch(subjects, deadline, question).catch(() => {
+          stats.wikiBatchFailed = 1;
+          return [];
+        });
         stats.wikiDirect = direct.length;
         // Only search a public catalogue title. The player's question is used
         // locally for passage ranking and is never added to a Wiki URL.
-        if (direct.length) return direct;
+        const covered = new Set(direct.map(page => page.name));
         // Prefer a named multi-word subject but allow a single, unambiguous
         // catalogue label. Do not pass the question or derived words as a query.
+        const priority = specificTopics(fieldTopics(question));
+        if (direct.length && !priority.some(name=>subjects.includes(name) && !covered.has(name)))
+          return direct;
         const subject = subjects
-          .filter(name => name.length >= 4 && question.toLowerCase().includes(name.toLowerCase()))
-          .sort((a,b) => b.length - a.length)[0];
+          .filter(name => !covered.has(name) && name.length >= 4 &&
+            (priority.includes(name) || question.toLowerCase().includes(name.toLowerCase())))
+          .sort((a,b) => Number(priority.includes(b))-Number(priority.includes(a)) || b.length - a.length)[0];
         if (!subject || deadline.aborted) return direct;
         const found = await lookupWiki(subject, deadline, question).catch(() => []);
         const phrase = subject.toLowerCase();

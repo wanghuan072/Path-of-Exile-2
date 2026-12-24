@@ -1,7 +1,7 @@
 import { coolingDown, searchHealthKey, recordChatOutcome } from "./billing/store";
 import { checkNumbers, type Facts } from "./numeric-review";
 import type { VersionPlan } from "./agent-version";
-import { fieldTopics } from "./play-guides";
+import { fieldTopics, relevantReport } from "./play-guides";
 import {
   independentPages,
   playerReports,
@@ -95,7 +95,7 @@ export async function answerTurn(
         plan.instruction,
         plan.incoming && search && plugin ? "Search for the player's symptom, incoming mechanics, counters and matching first-hand reports in the target release. Exclude offensive build rankings. Seek a separate primary source for the rule. Do not turn the character's own damage into an enemy attack." : "",
         search && plugin
-          ? "Search the full latest question with its conditions, PoE 2 and the target version. Never search history or personal details. Check the exact subject and relevant alternative, including acquisition, exceptions and patch fixes. Look for hands-on accounts with the same setup. Cite original numeric result IDs like [1]."
+          ? "Search the full latest question with its conditions, PoE 2 and the target version. Never search history or personal details. Prefer pages about the specific mechanic or symptom. Use native web citations with original numeric result IDs like [1] immediately after the fact they establish. If a result lacks a source ID, use a matching D or C passage instead when available. Never guess IDs."
           : search
             ? "Use only supplied public passages and game facts. Cite only supplied IDs. Do not imply a live search."
             : "Use supplied game facts and conversation only. No web citations or claims of live search.",
@@ -105,9 +105,11 @@ export async function answerTurn(
         local.crafting ? "Follow the checked crafting state. If blocked, ask for the missing detail before recommending any spend. Otherwise give eligible steps, material cost per attempt and removal risks. An omen limits a side, not the exact outcome." : "",
         search ? "Cite the passage supporting each factual claim just before punctuation. Keep conditions with outcomes. Use complementary sources when they add information. A matching title alone is insufficient. Separate advice from sourced facts. No invented or renumbered IDs, URLs or bibliography." : "",
         search ? "Prefer direct game records, official posts and primary sources over search summaries, stores or service providers. Use one verifiable fact per sentence. Keep the subject, condition, direction, sign and unit with each value. Separate a calculated example from the cited rule. Distinguish a trigger from its outcome, and a limit from the actual value." : "",
-        pages.length ? "For each relevant supplied article, use its own [D1] style ID next to the exact point it supports, even when search also finds a guide. Check the specific skill and support separately. Do not infer eligibility, profit or alternatives from an effect alone." : "",
+        pages.length ? "Use relevant independent articles alongside native results, each with its own [D1] style ID. Cite guides for a concrete tactic or qualitative explanation only. For exact stats use database or official passages with the same subject, conditions and units. Treat numbers in the question as the player's observations, not facts to attribute to a guide." : "",
         reports.length ? "When a report matches, describe what one player tried or observed and cite its [C1] style ID. Preserve the setup and outcome in a short attributed sentence. Then suggest how to distinguish competing causes on this player's setup. Never promote anecdotes to confirmed mechanics, consensus or current fixes." : "",
         answerStyle(question),
+        "Write like an experienced teammate. Skip the recap, canned headings, tangents and phrases like 'supplied reference' or 'the evidence shows'. For troubleshooting, separate the likely causes by what the player can see. Give a specific check, what each result means and the cheapest next action. If needed ask for one decisive missing detail. Avoid imaginary numerical examples.",
+        search ? "Never claim others had the same problem without a cited first-hand account describing the same symptom and conditions. Shared keywords or the same broad mechanic do not qualify. If no account matches, say you cannot confirm a wider pattern and move on to diagnosis." : "",
         "Lead with what the player can do or what is known. If they ask whether others see it, answer that directly using matching reports or say the pattern is unclear. Explain uncertainty once without describing retrieval or verification. Give a low-cost check with different next steps for each outcome. Avoid repeating a conclusion, invented controls, unrelated stats or costly upgrades before diagnosis.",
         followInstructions,
         "Suggest two follow-ups about specific decisions still unresolved in this answer. Keep the same goal, mechanics and progression. No generic build or levelling questions, links, citations or personal details.",
@@ -134,6 +136,7 @@ export async function answerTurn(
               JSON.stringify(
                 pages.map(({ name, origin, body }, i) => ({
                   citation: "[D" + (i + 1) + "]",
+                  evidenceType: referenceLink(pages[i].url)?.tier,
                   name,
                   origin,
                   body,
@@ -205,6 +208,9 @@ export async function answerTurn(
     const verified = await verifiedSearchRows(sources.rows, signal);
     const [body,next=""] = draft.split(/^[ \t]*(?:\*\*)?NEXT_QUESTIONS:(?:\*\*)?/im);
     const checked = checkNumbers(body, local);
+    const count = payload?.usage?.tool_usage?.web_search_call;
+    const providerSearches =
+      Number.isSafeInteger(count) && count >= 0 ? count : undefined;
     const linked = linkAnswer(
       checked.body,
       verified.rows,
@@ -213,10 +219,11 @@ export async function answerTurn(
       pages,
       local.entries,
       plan,
+      {
+        reportMatches: snippet => relevantReport(question, snippet, topics),
+        searchWithoutRows: !!providerSearches && sources.state === "absent",
+      },
     );
-    const count = payload?.usage?.tool_usage?.web_search_call;
-    const providerSearches =
-      Number.isSafeInteger(count) && count >= 0 ? count : undefined;
     const hosts = [
       ...new Set(linked.sources.map((p) => new URL(p.url).hostname)),
     ];
@@ -237,7 +244,7 @@ export async function answerTurn(
     if (sources.invalidFields) rejected.invalid_fields = sources.invalidFields;
     const filteredMarkers = rejected.filtered_marker ?? 0;
     const mappingErrors = linked.missing - filteredMarkers;
-    const validation = linked.missing || linked.claimChecks.removed
+    const validation = linked.missing || linked.claimChecks.removed || rejected.unverified_report
       ? linked.cited
         ? "partial"
         : "failed"
@@ -282,6 +289,8 @@ export async function answerTurn(
         searchState,
         providerSearches,
         sourceField: sources.state,
+        sourcePaths: sources.paths,
+        independentOnly: !linked.providerAvailable && research.included > 0,
         returned: research.returned,
         included: linked.providerAvailable,
         cited: linked.providerCited,

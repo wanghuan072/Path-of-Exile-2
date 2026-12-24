@@ -793,7 +793,7 @@ check("a community thread only supports the relevant attributed report", () => {
   );
   assert.equal(
     v.answer,
-    "A player reported arrows remaining on the ground [1]. A player reported losing all armour.",
+    "A player reported arrows remaining on the ground [1].",
   );
   assert.equal(v.forumCited, 1);
   assert.equal(v.claimChecks.removed, 1);
@@ -940,7 +940,40 @@ check("forum context stays within the author's post", () => {
   assert.equal(threadObservation("Winter Trap",post(subject+" "+action),["Winter Trap"]),subject+" "+action);
   assert.equal(threadObservation("Winter Trap",post(subject)+post(action),["Winter Trap"]),"");
 });
-const {fieldTopics, fieldPassage} = await import("../app/play-guides.ts");
+const {fieldTopics, fieldPassage, relevantReport} = await import("../app/play-guides.ts");
+check("structured search envelopes preserve returned IDs, never read links from prose",()=>{
+  const s=new SearchSources();
+  s.collect({choices:[{message:{content:"https://poe2db.tw/us/Arc"}}]});
+  assert.equal(s.rows.length,0);
+  s.collect({choices:[{message:{search_info:{search_results:{results:[{...page,index:7}]}}}}]});
+  s.collect({annotations:[{type:"url_citation",url_citation:{...page,index:9}}]});
+  assert.deepEqual(s.rows.map(row=>row.index),[7,9]);
+  assert.equal(linkAnswer("Ice Nova creates a ring of cold damage around the caster [7].",s.rows).cited,1);
+});
+check("community evidence must cover the mechanic and compatible setup",()=>{
+  for(const [q,post,expected] of [
+    ["Why does bleed kill me?","I tested bleeding on my character.",true],
+    ["Why does bleed kill me?","My poison resistance changed.",false],
+    ["冰冻怎么处理","I was frozen in maps.",true],
+    ["fire resistance","My cold resistance disappeared.",false],
+    ["PS5 stash","My stash was missing on Xbox.",false],
+    ["PS5 stash","I moved from PC to PlayStation.",true],
+  ])assert.equal(relevantReport(q,post,fieldTopics(q)),expected,q);
+  const mismatch=linkAnswer("Other players reported the same issue [4]. Check your equipment.",
+    [{index:4,url:"https://www.pathofexile.com/forum/view-thread/123456",snippet:"I lost my cold resistance."}],
+    [],new Map(),[],[],undefined,{reportMatches:s=>relevantReport("poison",s,["Poison"])});
+  assert.equal(mismatch.cited,0);
+  assert.equal(mismatch.rejected.community_topic,1);
+  assert.doesNotMatch(mismatch.answer,/Other players reported/);
+  assert.match(mismatch.answer,/Check your equipment/);
+});
+check("stat paraphrases retain the same element, cap and conditions",()=>{
+  const row={index:8,url:"https://poe2db.tw/us/Resistances",snippet:"Cold resistance is capped at 75%."};
+  const q="The cap on cold resistance is 75%";
+  assert.equal(linkAnswer(q+" [8].",[row]).cited,1);
+  assert.equal(linkAnswer(q.replace("cold","fire")+" [8].",[row]).cited,0);
+  assert.equal(linkAnswer(q+" [8].",[{...row,snippet:"Cold resistance is capped at 75% only while stationary."}]).cited,0);
+});
 const {publicQuestion} = await import("../app/game-search.ts");
 const {modifierEvidence} = await import("../app/build-rules.ts");
 const {default: paths} = await import("../data/game-field-guides.json", {with:{type:"json"}});
@@ -1212,6 +1245,16 @@ check("uncited exact records can be credited without borrowing adjacent IDs",()=
   const r=linkAnswer(arcPage.body+" "+page.snippet,[{...page,index:31}],[],new Map(),[arcPage]);
   assert.equal(r.cited,2);
   assert.deepEqual(r.sources.map(p=>p.url),[arcPage.url,page.url]);
+});
+check("absent native results preserve misses and only credit exact independent facts",()=>{
+  for(const [suffix,count] of [["",1],[" unless stunned",0]]) {
+    const result=linkAnswer(arcPage.body.slice(0,-1)+suffix+" [19].",[],[],new Map(),
+      [arcPage],[],undefined,{searchWithoutRows:true});
+    assert.equal(result.missing,1);
+    assert.equal(result.providerCited,0);
+    assert.equal(result.independentCited,count);
+    assert.equal(result.cited,count);
+  }
 });
 check("firsthand community setup remains attributed and conditional",()=>{
   const report={origin:"forum",name:"Weapon swap",body:"I lost my shield after switching weapons.",

@@ -164,6 +164,7 @@ export async function forumReports(
   diagnosing: boolean,
   signal: AbortSignal,
   stats: ForumStats = {},
+  focus: string[] = [],
 ): Promise<ReportPage[]> {
   const terms = names
     .filter((n) => /^[a-z][a-z0-9 '’-]{2,60}$/i.test(n))
@@ -174,9 +175,10 @@ export async function forumReports(
   const keys = new Set(terms.flatMap(topicForms));
   const match = (topic: string) => topicForms(topic).some(t => keys.has(t));
   const matching = index(stats).filter(r => r.topics.some(match));
+  const focused = (title: string) => focus.length && forumRelevance(title,focus.map(t=>t.toLowerCase())) > 0;
   const indexed = matching.filter(r => r.board === board);
   stats.indexMatches = indexed.length;
-  const first = indexed.length ? "" : await forum(boardPath, signal, stats);
+  const first = indexed.some(r=>!focus.length || focused(r.topics.join(" "))) ? "" : await forum(boardPath, signal, stats);
   const hits: { name: string; id: string; score: number }[] = [];
   for (const row of indexed) {
     const score = row.topics.filter(match).length;
@@ -244,11 +246,15 @@ export async function forumReports(
   const historical = new Set<string>();
   if (board === "2214") for (const hit of hits) historical.add(hit.id);
   for (const row of matching) {
-    if (hits.length >= 2) break;
+    if (hits.length >= 2 && !focused(row.topics.join(" "))) continue;
     if (row.board === board || hits.some(h => h.id === row.id)) continue;
-    hits.push({ id: row.id, name: "Forum discussion · " + row.topics.join(" · "), score: 1 });
+    hits.push({ id: row.id, name: "Forum discussion · " + row.topics.join(" · "), score: row.topics.filter(match).length });
     if (row.board === "2214") historical.add(row.id);
     count(stats, "otherBoard");
+  }
+  if (focus.length) {
+    for (const hit of hits) if (focused(hit.name)) hit.score += terms.length + 1;
+    hits.sort((a,b)=>b.score-a.score);
   }
   stats.matches = hits.length;
   const results = await Promise.allSettled(
