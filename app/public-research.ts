@@ -13,7 +13,12 @@ function mentions(text:string,name:string){
 
 // These rows come from the scheduled import, not a new network request.
 // Rank individual changes rather than returning the enclosing patch section.
-export function patchPassages(names:string[],plan:VersionPlan):RecordPage[]{
+export function patchPassages(names:string[],plan:VersionPlan,imageQuestion?:string):RecordPage[]{
+  if(imageQuestion!==undefined){
+    names=names.filter(name=>mentions(imageQuestion,name) &&
+      !/^(?:passive( skill)? tree|skills?|equipment|gear|items?|build|passives?|damage|defences|character|bosses?)$/i.test(name));
+  }
+  if(!names.length)return [];
   const specific=specificTopics(names);
   const focus=specific.length?specific:names;
   const hits:{score:number;name:string;body:string;url:string}[]=[];

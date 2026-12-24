@@ -24,7 +24,7 @@ registerHooks({
           "./build-rules",
           "./market-data",
           "./knowledge",
-          "./public-research", "./play-guides",
+          "./screenshot-context", "./public-research", "./play-guides",
           "./community-search",
           "./wiki-search",
           "./exchange-data",
@@ -1133,6 +1133,9 @@ for(const question of ["Analyze this screenshot","这件装备值得换吗？"])
   const start=checked.length;
   const wire=await analyzeScreenshot();
   assert.match(wire,/The item has 38 Life/);
+  const instructions=pictureCalls.at(-1).messages[0].content;
+  assert.match(instructions,/concrete legible label/);
+  if(question.includes("装备"))assert.match(instructions,/visible rolls/);
   const body=pictureCalls.at(-1);
   assert.equal(body.web_search_options?.search_source,"lite");
   assert.equal(body.messages.at(-1).content[0].text,question);

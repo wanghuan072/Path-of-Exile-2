@@ -9,6 +9,7 @@ type Gate = {
   group: string | number;
 };
 export type Facts = {
+  screenshot?:boolean;
   entries?: {
     name: string;
     aliases?: string[];
@@ -211,6 +212,10 @@ export function checkNumbers(body: string, facts: Facts) {
       ) ?? [];
     if (
       named.length === 1 &&
+      // A displayed value can include gear, quality and active buffs.
+      // Require a base claim before comparing screenshot stats to raw data.
+      (!facts.screenshot || (/\b(?:base|unmodified|before modifiers)\b|基础|基礎|基本|기본/i.test(line) &&
+        !/\b(?:your|my|shown|displayed|tooltip|screenshot|shows)\b|截图|截圖|面板|显示|顯示|表示|표시/i.test(line))) &&
       !/\b(?:if|modified|equipped|increased|reduced|supported|with supports|quality|after|added|bonus)\b/i.test(
         text,
       )

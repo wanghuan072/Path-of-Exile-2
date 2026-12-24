@@ -240,11 +240,23 @@ function sentenceKey(s: string) {
     .replace(/\b(?:the )?cap (?:on|for) (fire|cold|lightning|chaos|elemental) resistance is /g,"$1 resistance cap is ")
     .replace(/\b(grants|adds|gives|provides) ([+-]?\d+(?:\.\d+)?%) to /g,"grants $2 to ");
 }
-// Keep version provenance with the record. Project only explicit old/new
-// pairs, never a balance conclusion or a claim about a different unit.
+// Require a named subject and the complete quoted effect. Keep both
+// the cap and any condition. Never promote an isolated percentage.
+function quotedEffect(line:string){
+  const clean=line.replace(/[“”]/g,'"');
+  const match=clean.match(/^The "([A-Z][\p{L} '’-]{2,60})" (?:notable passive skill|notable|passive skill|keystone) now grants "([^"]{4,190})"(?: \(previously [+-]?\d+(?:\.\d+)?%\))?\.$/u)
+    ?? clean.match(/^Added a passive cluster [^".]{1,160} with the notable "([A-Z][\p{L} '’-]{2,60})" granting: "([^"]{4,190})"\.$/u);
+  if(!match || !/^[+-]?\d+(?:\.\d+)?% /.test(match[2]) ||
+    /[\[\]{}<>]|https?:|[.!?](?:\s|$)/i.test(match[2]))return [];
+  return [match[1]+" grants "+match[2]+"."];
+}
 export function patchRules(body:string,title=""){
   const version=title.match(/^Patch (\d+\.\d+\.\d+[a-z]?)\b/i)?.[1];
   return passages(body).flatMap(line=>{
+    if(version){
+      const effects=quotedEffect(line);
+      if(effects.length)return effects;
+    }
     const m=line.match(/^(?:The base duration of ([a-z '’-]{3,55}) is now|([a-z '’-]{3,55}) now has a base duration of) (\d+(?:\.\d+)?) seconds? \(previously (\d+(?:\.\d+)?)(?: seconds?)?\)\.$/i);
     if(!m){
       const stat=line.match(/^([A-Z][a-zA-Z '’-]{2,60}) now has a base ([a-z ]{3,38}) of (\d+(?:\.\d+)?%) \(previously (\d+(?:\.\d+)?%)\)\.$/i);

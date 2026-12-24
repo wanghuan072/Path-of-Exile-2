@@ -172,7 +172,7 @@ function ReplyFeedback({receipt, value, onSaved}: {
 }
 
 let indexRequest: Promise<ReturnType<typeof cardIndex>> | undefined;
-function useAnswerCards(body:string,writing:boolean) {
+function useAnswerCards(body:string,writing:boolean,imageQuestion?:string) {
   const [index,setIndex]=useState<ReturnType<typeof cardIndex>>();
   useEffect(()=>{
     if(writing || index)return;
@@ -187,7 +187,7 @@ function useAnswerCards(body:string,writing:boolean) {
     });
     return ()=>{active=false;};
   },[writing,index]);
-  return useMemo(()=>!writing && index ? matchCards(index,body.trim().split(/\r?\n/)) : undefined,[body,index,writing]);
+  return useMemo(()=>!writing && index ? matchCards(index,body.trim().split(/\r?\n/),imageQuestion) : undefined,[body,index,writing,imageQuestion]);
 }
 
 function AnswerCards({cards}:{cards:AnswerCard[]}) {
@@ -201,10 +201,10 @@ function AnswerCards({cards}:{cards:AnswerCard[]}) {
     </a>)}</div>;
 }
 
-function ReplyText({ text, sources=[], writing=false,expected }: {expected?:number; text: string; sources?:WebSource[]; writing?:boolean }) {
+function ReplyText({ text, sources=[], writing=false,expected,imageQuestion }: {imageQuestion?:string;expected?:number; text: string; sources?:WebSource[]; writing?:boolean }) {
   const view=citationView(text,sources);
   const lines = view.body.trim().split(/\r?\n/);
-  const cards=useAnswerCards(view.body,writing);
+  const cards=useAnswerCards(view.body,writing,imageQuestion);
   const blocks = [];
   let pending:AnswerCard[]=[];
   const links = view.entries.map(e=>e.ref);
@@ -1528,7 +1528,7 @@ function ChatWorkspace({
                   )}
                   {process.env.NODE_ENV==="development" && m.attempt && (m.pending || m.failure || m.degraded) &&
                     <small>Request {m.attempt}</small>}
-                  {m.content && <ReplyText text={stripEvidenceTags(writing?m.content.slice(0,reveal?.end):m.content)} expected={m.research?.totalCited} sources={m.research?.sources} writing={writing} />}
+                  {m.content && <ReplyText imageQuestion={!preview && messages[i-1]?.screenshot ? messages[i-1].content : undefined} text={stripEvidenceTags(writing?m.content.slice(0,reveal?.end):m.content)} expected={m.research?.totalCited} sources={m.research?.sources} writing={writing} />}
                   {writing && <button className={s.showReply} onClick={()=>setReveal(undefined)}>Show full answer</button>}
                   {!writing && m.content && !m.degraded && m.research && (
                     <details className={s.lookupNotes}><summary>Search details</summary><small>

@@ -15,7 +15,7 @@ registerHooks({
           "./answer-plan",
           "./player-language",
           "./wiki-search",
-          "./public-research", "./play-guides",
+          "./screenshot-context", "./public-research", "./play-guides",
           "./community-search",
           "./agent-archive",
           "./forum-index",
@@ -1475,6 +1475,30 @@ check("patch suffixes, incomplete transitions and duplicate repairs preserve ver
   }
   for(const text of ["In patch 1.0.1, the base duration of Frost Wall changed from 6 seconds.","In patch 1.0.0, the base duration of Ice Wall changed from 6 seconds."])
     assert.equal(bindRules(text,docs,live,audit),text);
+});
+const {reviewDefaults:reviewPatchValues,patchRules:extractRules}=await import("../app/agent-sources.ts");
+check("quoted effects retain the subject, conditions, cap, citation and sign",()=>{
+  const doc={...primaryPatch,body:'Added a passive cluster near the starting area with the notable "Example Echo" granting: "6% increased Cast Speed per Spell Echoed recently, up to 30%".'};
+  const audit={checked:0,rejected:0};
+  const msg="Example Echo grants 9% increased Cast Speed per Spell Echoed recently, up to 40% [D2].";
+  const fixed=bindRules(msg,[doc],live,audit);
+  assert.equal(fixed,"Example Echo grants 6% increased Cast Speed per Spell Echoed recently, up to 30% [D1].");
+  assert.equal(linkAnswer(fixed,[],[],new Map(),[doc],[],live).cited,1);
+  reviewPatchValues(fixed,[doc],audit);
+  assert.equal(audit.checked,2);
+  for(const s of ["Example Echo grants 9% increased Cast Speed.","Your Example Echo grants 9% increased Cast Speed per Spell Echoed recently, up to 40%.",msg.replace("9%","-9%")])
+    assert.equal(bindRules(s,[doc],live,audit),s);
+  const line='The "Example Shield" notable passive skill now grants "+2% to Maximum Resistances when Hit" (previously +1%).';
+  assert.deepEqual(extractRules(line,doc.name),["Example Shield grants +2% to Maximum Resistances when Hit."]);
+  assert.deepEqual(extractRules(line,""),[]);
+  assert.deepEqual(extractRules(line.replace(" (previously +1%)"," only while moving"),doc.name),[]);
+});
+check("observed costs are distinct from unmodified gem costs",()=>{
+  const facts={screenshot:true,entries:[{name:"Sample Spell",kind:"skill-gems",props:{},levels:[{level:3,Mana:8}]}]};
+  for(const line of ["Your level 3 Sample Spell costs 15 mana.","The tooltip shows a base mana cost of 15 for level 3 Sample Spell."])
+    assert.equal(checkNumbers(line,facts).audit.checked,0);
+  assert.equal(checkNumbers("Level 3 Sample Spell costs 15 mana before modifiers.",facts).audit.rejected,1);
+  assert.deepEqual(patchPassages(["Passive Tree","Arc"],live,"Help with my passive tree and archery"),[]);
 });
 check("official patch index is version bound",()=>{
   assert.deepEqual(patchPassages(["Armour"],{targets:["99.8"]}),[]);

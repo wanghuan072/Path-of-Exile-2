@@ -284,6 +284,7 @@ export async function independentPages(
   signal: AbortSignal,
   stats: ForumStats,
   plan?: VersionPlan,
+  focusImage=false,
 ) {
   const mechanics = fieldTopics(question).filter(t=>names.includes(t) &&
     /^(?:Ignite|Poison|Bleeding|Block|Armour|Evasion|Energy Shield|Resistances|Maximum Resistances|Life Leech|Stun|Ailment Threshold|Armour Break|Critical Hit Chance|Electrocute)$/i.test(t));
@@ -338,7 +339,7 @@ export async function independentPages(
     }
   }
   await Promise.all([
-    plan && read("patch",async()=>patchPassages(subjects,plan)),
+    plan && read("patch",async()=>patchPassages(subjects,plan,focusImage ? question : undefined)),
     plan?.researchCurrent && publicPages(subjects,deadline,stats).then(groups=>
       Promise.all(groups.map(({kind,rows})=>{
         if(kind==="wiki")for(const row of rows)relatedTitles.add(row.name);

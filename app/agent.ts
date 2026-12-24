@@ -265,8 +265,12 @@ export async function vision(req: Request, turn?: {release?: () => Promise<void>
       file.type !== "image/" + meta.format
     )
       return reply({ error: "Invalid image." }, 400);
-    const data = await s
-      .rotate()
+    const oriented = s.rotate();
+    // Preserve small UI labels on wide screenshots within the image budget.
+    const wide = turn && Math.max(meta.width, meta.height)>2048
+      ? await oriented.clone().resize({width:2560,height:2560,fit:'inside',withoutEnlargement:true}).png().toBuffer()
+      : undefined;
+    const data = wide && wide.length<=4*1024*1024 ? wide : await oriented
       .resize({ width: 2048, height: 2048, fit: "inside", withoutEnlargement: true })
       .png()
       .toBuffer();
@@ -888,7 +892,9 @@ export function chat(
           const crafting = plan.currentRules && !rows && a.playerTools ? craftAdvice(clipboard, a.playerTools, a.id) : undefined;
           const localData = {
             crafting,
-            entries: rankedEvidence().filter(e=>!crafting?.stop || !e.id.startsWith("player-tool:"))
+            entries: rankedEvidence()
+              .filter(e=>!imageUrl || e.kind!=="patches" || plan.notesOnly || plan.comparison)
+              .filter(e=>!crafting?.stop || !e.id.startsWith("player-tool:"))
               .filter(e=>!plan.incoming || namesEntry(q.content,e) ||
                 (!["skill-gems","support-gems","builds"].includes(e.kind) && !offensiveOnly(e.name+" "+e.body)))
               .slice(0, 6).map(modelEvidence),
@@ -925,6 +931,21 @@ export function chat(
               : (plan.incoming ? exact : [...exact, ...possibleSkills, ...context, ...imageTopics]).map((e) => e.name),
             !plan.researchCurrent || plan.incoming ? [] : [...exact,...context,...imageTopics].filter(e=>e.kind==="skill-gems"||e.kind==="support-gems").map(e=>e.name).concat(possibleSkills.map(e=>e.name)),
             imageUrl,
+            // Verify entities first named in the vision response locally.
+            // No image-derived text goes to a second service or into a URL.
+            imageUrl && plan.currentRules && !plan.comparison ? draft => {
+              const records = new Map<string,Entry>();
+              for(const line of draft.split(/\n/).filter(line=>/\d/.test(line)).slice(0,8)){
+                const claim=line.slice(0,400);
+                for(const e of a.search(claim,searchOptions)){
+                  if((e.kind==="skill-gems" || e.props.Rarity==="Base") &&
+                    patchMatches(e) && namesEntry(claim,e))records.set(e.id,e);
+                }
+              }
+              return [...records.values()].slice(0,8).map(e=>({
+                name:e.name,kind:e.kind,aliases:e.aliases,props:e.props,levels:e.levels?.slice(0,40)
+              }));
+            } : undefined,
           );
           if (quality) quality.stage = "output";
           send("status", "Checking response…");

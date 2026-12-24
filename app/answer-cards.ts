@@ -1,4 +1,6 @@
+import { screenPath, screenshotContext } from "./screenshot-context";
 export const cardKinds = {
+  screen:"Explore",
   "skill-gems":"Skill gem", "support-gems":"Support gem",
   modifiers:"Related modifiers", items:"Equipment", currency:"Currency", classes:"Class",
   "bosses/campaign":"Campaign boss", "bosses/endgame":"Endgame boss",
@@ -9,6 +11,7 @@ export type AnswerCard = {
   aliases?:string[]; path?:string;
 };
 export function cardHref(card: AnswerCard) {
+  if(card.kind==="screen")return screenPath(card.path);
   return card.kind==="classes" ? card.path! :
     "/database/"+card.kind+"?q="+encodeURIComponent(card.name);
 }
@@ -43,9 +46,17 @@ export function cardIndex(cards:AnswerCard[]) {
   return buckets;
 }
 
-export function matchCards(index:ReturnType<typeof cardIndex>, lines:string[]){
+export function matchCards(index:ReturnType<typeof cardIndex>, lines:string[], imageQuestion?:string){
   const seen=new Set<string>();
   const matches=new Map<number,AnswerCard[]>();
+  const screen=imageQuestion===undefined ? undefined :
+    screenshotContext(imageQuestion)??screenshotContext(lines.slice(0,3).join(" "));
+  const first=lines.findIndex(line=>line.trim().length>0);
+  if(screen && first>=0){
+    const {name,path,src,detail}=screen;
+    matches.set(first,[{name,path,src,detail,kind:"screen"}]);
+    seen.add(path);
+  }
   for(const [i,line] of lines.entries()){
     const text=normalize(line.replace(/\*\*/g,"").replace(/https?:\/\/\S+/gi,""));
     const lower=text.toLowerCase();
@@ -58,6 +69,12 @@ export function matchCards(index:ReturnType<typeof cardIndex>, lines:string[]){
         if(!lower.startsWith(label.toLowerCase(),start))continue;
         if(/[a-z0-9]/i.test(label.at(-1)!) && /[a-z0-9]/i.test(lower[next]??""))continue;
         if(card.kind!=="modifiers" && !label.includes(" ") && text.slice(start,next)!==label)continue;
+        if(card.kind==="skill-gems" || card.kind==="support-gems"){
+          const after=lower.slice(next).trimStart();
+          if(/^(?:magnitude|effect|duration|resistance|chance|notable|cluster|passive|node)\b/.test(after))continue;
+          if(screen?.path==="/skill-tree" && !/\b(?:gem|socketed|cast|main skill|use|using|support)\b|宝石|主技能|施放/i.test(text))continue;
+        }
+        if(screen && card.kind==="classes" && /\b(?:starting area|start of|cluster|patch)\b/i.test(text))continue;
         end=next;
         const href=cardHref(card);
         if(!seen.has(href)){

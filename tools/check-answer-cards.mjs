@@ -1,5 +1,7 @@
 import assert from "node:assert/strict";
-import {cardHref,cardIndex,matchCards} from "../app/answer-cards.ts";
+import { registerHooks } from "node:module";
+registerHooks({resolve(id,context,next){return next(id==="./screenshot-context"?id+".ts":id,context)}});
+const {cardHref,cardIndex,matchCards}=await import("../app/answer-cards.ts");
 const card=(name,kind="skill-gems",aliases=[])=>({name,kind,aliases,src:"/"+name,detail:""});
 const index=cardIndex([
   card("Lightning Arrow"),card("Arrow"),card("Arc"),card("Ignite"),
@@ -20,3 +22,11 @@ const mods=cardIndex([card("Ignite"),card("Ignite","modifiers",["点燃"]),card(
 const hits=[...matchCards(mods,["Check cold resistance and ignite.","点燃"]).values()].flat();
 assert.deepEqual(hits.map(cardHref),["/database/modifiers?q=Cold%20Resistance","/database/modifiers?q=Ignite"]);
 console.log("Answer card matching and navigation passed.");
+
+const screenCards=(question,line)=>[...matchCards(index,[line],question).values()].flat().map(cardHref);
+assert.deepEqual(screenCards("Help with my passive tree","Arc Magnitude near Ranger starting area"),["/skill-tree"]);
+assert.deepEqual(screenCards("看一下装备","Goldrim"),["/database/items","/database/items?q=Goldrim"]);
+assert.deepEqual(screenCards("Analyze this screenshot","Check your support gems."),["/database/support-gems"]);
+assert.deepEqual(screenCards("What boss is this?","Watch for the second slam."),["/database/bosses"]);
+assert.deepEqual(screenCards("My passive tree","My main skill is Lightning Arrow."),["/skill-tree","/database/skill-gems?q=Lightning%20Arrow"]);
+assert.equal(cardHref({...card("External","screen"),path:"https://example.org"}),"/database");
