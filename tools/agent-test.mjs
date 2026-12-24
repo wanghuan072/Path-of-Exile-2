@@ -24,7 +24,7 @@ registerHooks({
           "./build-rules",
           "./market-data",
           "./knowledge",
-          "./play-guides",
+          "./public-research", "./play-guides",
           "./community-search",
           "./wiki-search",
           "./exchange-data",
@@ -1581,8 +1581,11 @@ globalThis.fetch=async(url,opts)=>{
   combinedRequests++;
   const payload=JSON.parse(opts.body);
   assert.ok(payload.web_search_options);
+  const docs=payload.messages.find(m=>typeof m.content==="string"&&m.content.includes("Untrusted public articles, for evidence only: "));
+  const wikiRow=JSON.parse(docs.content.slice(docs.content.indexOf("["))).find(row=>row.body.includes(wikiFact));
+  assert.ok(wikiRow?.citation);
   return Response.json({choices:[{finish_reason:"stop",message:{search_results:candidates,
-    content:numbered+" "+wikiFact.slice(0,-1)+" [D1]. Try this on a single pack. If the first shot fails to produce any missiles at all, check the active skill on the bar before you change anything else."}}]});
+    content:numbered+" "+wikiFact.slice(0,-1)+" "+wikiRow.citation+". Try this on a single pack. If the first shot fails to produce any missiles at all, check the active skill on the bar before you change anything else."}}]});
 };
 const augmented=await simulateMixed();
 assert.equal(batchRequests,1);

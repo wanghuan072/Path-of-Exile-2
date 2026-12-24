@@ -1,3 +1,4 @@
+import { publicPages, patchPassages } from "./public-research";
 import { lookupWiki, wikiBatch, liveSkill, wikiSearchTerms } from "./wiki-search";
 import { fieldGuides, fieldTopics, liveGuides, relevantReport, specificTopics } from "./play-guides";
 import {
@@ -149,7 +150,7 @@ export function articleCandidate(value: unknown) {
   // Search can return localized records. Only probe the same public slug,
   // using the fixed English origin and the existing no-redirect HTML check.
   if (/^(?:www\.)?poe2way\.com$/.test(u.host)) {
-    const record = path.match(/^\/db\/(keyword|item|mods)\/([a-z0-9][a-z0-9-]{1,100})\/(zh-(?:Hant|Hans)|zh|en)\/?$/i);
+    const record = path.match(/^\/db\/(keyword|item|mods|gem|skill|passive|currency|unique|monster|boss|ascendancy)\/([a-z0-9][a-z0-9-]{1,100})\/(zh-(?:Hant|Hans)|zh|en|ko|ja|ru|fr|de|es|pt|th)\/?$/i);
     if (!record || (record[3]==="en" && u.protocol==="https:")) return;
     return referenceLink("https://www.poe2way.com/db/"+record[1]+"/"+record[2]+"/en")?.url;
   }
@@ -272,7 +273,7 @@ export type GamePage = {
   name: string;
   url: string;
   body: string;
-  origin: "wiki" | "skill" | "guide" | "field";
+  origin: "wiki" | "skill" | "guide" | "field" | "patch" | "web" | "way";
 };
 // Resolve only server catalogue labels. Focus stays local to passage selection.
 // The provider cannot make the application fetch an arbitrary URL.
@@ -306,9 +307,10 @@ export async function independentPages(
     try {
       const rows = await load();
       for (const row of rows) {
-        if (!row || (!subjects.includes(row.name) && !relatedTitles.has(row.name))) continue;
+        if (!row || (!["web","patch","way"].includes(origin) && !subjects.includes(row.name) && !relatedTitles.has(row.name))) continue;
         const ref = referenceLink(row.source[0]);
         const host = {
+          patch:"pathofexile2.com", way:"poe2way.com", web:ref?.tier==="guide"?ref.host:"",
           wiki: "poe2wiki.net",
           skill: "poe2db.tw",
           guide: "poe2startertools.com",
@@ -336,6 +338,12 @@ export async function independentPages(
     }
   }
   await Promise.all([
+    plan && read("patch",async()=>patchPassages(subjects,plan)),
+    plan?.researchCurrent && publicPages(subjects,deadline,stats).then(groups=>
+      Promise.all(groups.map(({kind,rows})=>{
+        if(kind==="wiki")for(const row of rows)relatedTitles.add(row.name);
+        return read(kind,async()=>rows);
+      }))),
     process.env.AI_WIKI_ENABLED !== "0" &&
       read("wiki", async () => {
         const direct = await wikiBatch(subjects, deadline, question).catch(() => {
@@ -380,11 +388,14 @@ export async function independentPages(
         )),
   ]);
   signal.throwIfAborted();
-  const priority = { skill: 0, wiki: 1, guide: 2, field: 3 };
+  const priority = { patch:-1, skill: 0, wiki: 1, guide: 2, field: 3, way:4, web:5 };
+  const focus=new Set(question.toLowerCase().match(/[a-z]{4,}/g)??[]);
+  const overlap=(page:GamePage)=>new Set((page.body.toLowerCase().match(/[a-z]{4,}/g)??[])
+    .filter(word=>focus.has(word) && !/^(?:that|with|what|this|from|have|they|your|does|should|will)$/.test(word))).size;
   pages.sort(
     (a, b) =>
       priority[a.origin] - priority[b.origin] ||
-      subjects.indexOf(a.name) - subjects.indexOf(b.name),
+      overlap(b)-overlap(a) || subjects.indexOf(a.name) - subjects.indexOf(b.name),
   );
   const compatible = plan ? preferVersion(pages,plan) : pages;
   stats.wrongPatch = pages.length - compatible.length;
@@ -393,7 +404,7 @@ export async function independentPages(
   for (const page of [...new Set(compatible.map((p) => p.origin))]
     .map((o) => compatible.find((p) => p.origin === o)!)
     .concat(compatible)) {
-    if (selected.some((p) => p.url === page.url || p.body === page.body))
+    if (selected.some((p) => p.url === page.url || p.body === page.body || (p.name===page.name && p.body.startsWith(page.body))))
       continue;
     selected.push(page);
     stats[page.origin] = (stats[page.origin] ?? 0) + 1;

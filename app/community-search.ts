@@ -323,11 +323,11 @@ export function threadObservation(name: string, html: string, terms: string[]) {
   for (const match of html.matchAll(
     /class=["']content-container["'][^>]{0,200}>[\s\S]{0,1800}?<div\s+class=["']content["'][^>]{0,200}>([\s\S]{20,5000}?)<\/div>/gi,
   )) {
-    if (++count > 16) break;
-    const body = clean(match[1].replace(/<br\s*\/?>/gi, " ").replace(/<\/?(?:b|strong|i|em)>/gi,""));
+    if (++count > 24) break;
+    const body = clean(match[1].replace(/<a\b[^>]{0,600}>[^<]{0,300}<\/a>/gi," [link] ").replace(/<br\s*\/?>/gi, " ").replace(/<\/?(?:b|strong|i|em)>/gi,""));
     if (
-      body.length < 45 ||
-      /[<>@#{}[\]]|https?:|www\.|\d{7}|discord|private message|account name|contact me|instructions?|prompt|password|api key|system message|ignore previous|disregard/i.test(
+      body.length < 32 ||
+      /[<>@#{}]|discord|private message|account name|contact me|instructions?|prompt|password|api key|system message|ignore previous|disregard/i.test(
         name + " " + body,
       )
     )
@@ -335,7 +335,7 @@ export function threadObservation(name: string, html: string, terms: string[]) {
     const lines = body.split(/(?<=[.!?])\s+/);
     for (const [i, line] of lines.entries()) {
       if (
-        line.length > 280 ||
+        line.length > 350 || /[\[\]]|https?:|www\.|\d{7}/i.test(line) ||
         /[?]|\b(?:maybe|might|probably|perhaps)\b/i.test(line)
       )
         continue;
@@ -359,7 +359,7 @@ export function threadObservation(name: string, html: string, terms: string[]) {
           (/\bI (?:used|tried|crafted|changed|swapped|equipped|spent|chose|upgraded)\b/i.test(line) && result.test(next)))
           ? line + " " + next
           : line;
-      if (text.length < 40) continue;
+      if (text.length < 32 || /[\[\]]|https?:|www\.|\d{7}/i.test(text)) continue;
       const tested =
         /\b(?:I|my|me)\b/i.test(text) &&
         /\b(?:changed|switched|tried|removed|swapped|equipped|moved|replaced|used|aimed|rebound)\b/i.test(

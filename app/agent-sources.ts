@@ -189,6 +189,11 @@ function reportedSetup(claim: string, snippet: string) {
       /\b(?:always|confirmed|guaranteed|fixed|everyone|all players|must|should|caused by)\b/i.test(claim)) return false;
   const normalize = (s: string) => s.toLowerCase().trim().replace(/’/g,"'").replace(/couldn't/g,"could not")
     .replace(attribution, "").replace(/^["“]|["”]$/g,"").replace(/^(?:i|they) /, "")
+    .replace(/\b(?:swapped|switched|changed) to\b/g,"switched to")
+    .replace(/\b(?:was unable to|could not)\b/g,"could not")
+    .replace(/\b(?:didn't|did not)\b/g,"did not")
+    .replace(/\bafter (?:i|they) (switched|equipped|removed|changed|used)\b/g,(_,verb:string)=>
+      "after "+({switched:"switching",equipped:"equipping",removed:"removing",changed:"changing",used:"using"} as Record<string,string>)[verb])
     .replace(/\b(?:my|their)\b/g, "their").replace(/\s+/g, " ").replace(/[.]$/, "");
   const body = normalize(claim);
   return body.split(" ").length >= 5 && body === normalize(snippet);
@@ -200,6 +205,10 @@ function sentenceKey(s: string) {
   return s.normalize("NFKC").toLowerCase().replace(/\*\*/g,"").trim()
     .replace(/[.。]$/,"").replace(/\s+/g," ").replace(/’/g,"'")
     .replace(/\bcan't\b/g,"cannot").replace(/\bdoesn't\b/g,"does not")
+    .replace(/, and /g," and ")
+    .replace(/\b(?:lasts for|has a duration of) (\d+(?:\.\d+)?) seconds?\b/g,"lasts $1 seconds")
+    .replace(/\b(?:increased|raised) from (\d+(?:\.\d+)?)(%| seconds?) to (\d+(?:\.\d+)?)\2$/g,
+      (s,a,unit,b)=> Number(a)<Number(b)?"changed from "+a+unit+" to "+b+unit:s)
     .replace(/\bup to\b/g,"at most").replace(/\barmor\b/g,"armour")
     .replace(/\bmeters?\b/g,"metres").replace(/\s+%/g,"%")
     .replace(/\b(?:damage over time|dot)\b/g,"damage over time")
@@ -225,6 +234,20 @@ function sentenceKey(s: string) {
     .replace(/\b(fire|cold|lightning|chaos|elemental) resistance (?:is capped at|has a cap of) ([+-]?\d+(?:\.\d+)?%)/g,"$1 resistance cap is $2")
     .replace(/\b(?:the )?cap (?:on|for) (fire|cold|lightning|chaos|elemental) resistance is /g,"$1 resistance cap is ")
     .replace(/\b(grants|adds|gives|provides) ([+-]?\d+(?:\.\d+)?%) to /g,"grants $2 to ");
+}
+// Keep version provenance with the record. Project only explicit old/new
+// pairs, never a balance conclusion or a claim about a different unit.
+export function patchRules(body:string){
+  return passages(body).flatMap(line=>{
+    const m=line.match(/^(?:The base duration of ([a-z '’-]{3,55}) is now|([a-z '’-]{3,55}) now has a base duration of) (\d+(?:\.\d+)?) seconds? \(previously (\d+(?:\.\d+)?)(?: seconds?)?\)\.$/i);
+    if(!m)return [];
+    const subject=m[1]??m[2];
+    return [
+      subject+" lasts "+m[3]+" seconds by default.",
+      "The base duration of "+subject+" changed from "+m[4]+" seconds to "+m[3]+" seconds.",
+      subject+"'s base duration changed from "+m[4]+" seconds to "+m[3]+" seconds.",
+    ];
+  });
 }
 // Project only unconditional clauses from named glossary records. Do not
 // infer a character's current stats from a default or an absolute limit.
@@ -353,9 +376,9 @@ export function linkAnswer(
     const inspected = inspectReference(url);
     const wrongPatch = plan && [name, title, (row as {snippet?:unknown}).snippet]
       .some(v => typeof v === "string" && !usableSource(v, plan.targets));
+    const evidence=[name,title,(row as {snippet?:unknown}).snippet].filter(v=>typeof v==="string").join(" ");
     const offTopic = plan?.incoming && typeof inspected !== "string" &&
-      (inspected.host==="poebuilds.cc" || offensiveOnly([name,title,(row as {snippet?:unknown}).snippet]
-        .filter(v=>typeof v==="string").join(" ")));
+      ((inspected.host==="poebuilds.cc" && !/\b(?:damage taken|survival|defences|mitigation)\b/i.test(evidence)) || offensiveOnly(evidence));
     const body = (row as {snippet?:unknown}).snippet;
     const mismatch = reportMatches && typeof inspected !== "string" &&
       inspected.tier === "community" && typeof body === "string" && !reportMatches(body);
@@ -435,6 +458,7 @@ export function linkAnswer(
       !ref ||
       ref.host !==
         {
+          patch:"pathofexile2.com", way:"poe2way.com", web:ref.tier==="guide"?ref.host:"",
           wiki: "poe2wiki.net",
           guide: "poe2startertools.com",
           field: "pathofexile2wiki.wiki",
@@ -550,7 +574,11 @@ export function linkAnswer(
         exact.set(key,id);
     }
   }
-  independent.forEach((url,i)=>indexEvidence("D"+(i+1),url,articles[i].body));
+  independent.forEach((url,i)=>{
+    const article=articles[i];
+    indexEvidence("D"+(i+1),url,article.body);
+    if(article.origin==="patch")indexEvidence("D"+(i+1),url,patchRules(article.body).join("\n"));
+  });
   community.forEach((url,i)=>indexEvidence("C"+(i+1),url,reports[i].body,true));
   independent.forEach((url,i)=>{
     const article=articles[i];
@@ -625,7 +653,7 @@ export function linkAnswer(
   const labels = [
     ...new Set(
       articles
-        .filter((a) => a.origin !== "guide" && a.origin !== "field")
+        .filter((a) => a.origin==="skill" || a.origin==="wiki")
         .map((a) => a.name.toLowerCase()),
     ),
   ].sort((a, b) => b.length - a.length);
@@ -701,7 +729,7 @@ export function linkAnswer(
     if (values.length) claimChecks.percentChecked++;
     let compatibleValues=false;
     const matched = candidate.excerpts.some((excerpt) =>
-      [...passages(excerpt), ...(tier==="database" && referenceLink(source.url)?.host==="poe2db.tw" &&
+      [...passages(excerpt), ...(tier==="official"?patchRules(excerpt):[]), ...(tier==="database" && referenceLink(source.url)?.host==="poe2db.tw" &&
         new URL(source.url).pathname==="/us/"+source.title.replaceAll(" ","_") ? [...glossaryFacts(source.title,excerpt),...boundRules(excerpt)] : [])].some((line) => {
         const snippet = line.trim();
         if (scope && (!usableSource(snippet,scope) || !usableSource(source.title,scope))) return false;
@@ -725,6 +753,7 @@ export function linkAnswer(
         }
         if (translatedMatch(claim,snippet,tier)) return true;
         if (primary && sameMeaning && sentenceKey(claim).length>=12 && /\p{L}/u.test(claim)) return true;
+        if (!sameMeaning && /\bfrom\s+\d+(?:\.\d+)?(?:\s+[a-z]+)?\s+to\s+\d/i.test(claim)) return false;
         if (tier==="guide" && sameMeaning && !exactStat && !hardFact &&
             !/\d|\b(?:patch|nerf|buff|bug|hotfix|guaranteed|always|never)\b/i.test(claim) &&
             sentenceKey(claim).split(/\s+/).length>=5) return true;
@@ -865,6 +894,8 @@ export function linkAnswer(
     providerAvailable,
     providerCited: providerCited.size,
     independentCited: independentCited.size,
+    citedByChannel: Object.fromEntries([...new Set(articles.map(p=>p.origin))].map(origin=>[origin,
+      new Set(articles.filter(p=>p.origin===origin && independentCited.has(p.url)).map(p=>p.url)).size])),
     claimChecks,
     feedbackCited: reports.filter(
       (r) => r.origin === "feedback" && reportCited.has(r.url),

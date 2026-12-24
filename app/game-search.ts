@@ -265,7 +265,7 @@ const domains = [
   "wikily.gg",
   ...Array.from(guidePaths.keys()),
   ...editorialHosts,
-  "nga.cn",
+  "steamcommunity.com", "nga.cn",
 ];
 
 // Validate again when rendering saved chats. Never turn model-authored URLs into links.
@@ -288,7 +288,19 @@ export function inspectReference(value: unknown) {
   const rank = domains.findIndex(
     (domain) => host === domain || host.endsWith("." + domain),
   );
-  if (rank < 0) return "unknown_domain";
+  // Unknown publishers can contribute only scoped editorial excerpts. These
+  // are never fetch targets, client links, official records or numeric proof.
+  if (rank < 0) {
+    const scoped=/^\/(?:[a-z0-9-]{1,50}\/){0,4}(?:poe-?2|path-of-exile-2)(?:-|\/)(?:[a-z0-9-]{1,70}\/){0,3}[a-z0-9-]{5,120}(?:\.html)?\/?$/i;
+    if(!/^[a-z][a-z0-9-]{1,50}\.[a-z]{2,12}$/.test(host) ||
+       /(?:xn--|example|localhost|\.local$|\.test$|\.invalid$|\.internal$|\.onion$|\b(?:rmt|boost|shop|sell|buy|gold))/i.test(host) ||
+       !scoped.test(url.pathname) ||
+       /(?:^|[-/])(?:login|redirect|go|auth|account|user|out|profile|download|order|shop|store|sell|buy|boost|boosting|rmt|checkout|marketplace|trade|coupon|gold|api|admin|services)(?:[-/.]|$)/i.test(url.pathname) ||
+       [...url.searchParams.keys()].some(k=>!/^utm_(source|medium|campaign|content|term)$/i.test(k)))
+      return "unknown_domain";
+    url.search=""; url.hash="";
+    return {host,rank:domains.length,url:url.href,tier:"guide" as const};
+  }
   let path: string;
   try {
     path = decodeURIComponent(url.pathname);
@@ -304,7 +316,7 @@ export function inspectReference(value: unknown) {
     const vaultArticle = /^\/(?:(?:poe-?2|path-of-exile-2)\/)?(?:skills?|items?|builds?|classes|guides?|gems?|mechanics|bosses|currency|uniques|passives|crafting|quests|articles?|news|wiki|atlas|maps|support-gems|skill-gems)\/[a-z0-9_-]+(?:\/[a-z0-9_-]+){0,2}\/?$/i.test(articlePath);
     const scoped = /(?:^|[-_/])(?:poe-?2|path-of-exile-2)(?:[-_/]|$)/i.test(path);
     const wayRecord = domain === "poe2way.com" &&
-      /^\/db\/(?:keyword|item|mods)\/[a-z0-9][a-z0-9-]{1,100}\/en\/?$/i.test(path);
+      /^\/db\/(?:keyword|item|mods|gem|skill|passive|currency|unique|monster|boss|ascendancy)\/[a-z0-9][a-z0-9-]{1,100}\/en\/?$/i.test(path);
     const dedicated = wayRecord || (["poe2way.com","poe2.com.cn"].includes(domain) &&
       /^\/(?:guides?|builds?|news|wiki|mechanics|articles?)\//i.test(articlePath));
     if (host !== domain || (vault ? !vaultArticle : !(scoped || dedicated)) ||
@@ -316,6 +328,11 @@ export function inspectReference(value: unknown) {
         /(?:^|[\/_-])(?:login|redirect|store|profile|api|search|admin|download|buy|sell|checkout|boosting|shop|ads|user|services|trade|rmt|out|go|signup|register)(?:[\/_.-]|$)/i.test(path) ||
         [...url.searchParams.keys()].some(k => !/^(utm_(source|medium|campaign|content|term)|gclid|fbclid)$/i.test(k)))
       return vault ? "vault_path" : "editorial_path";
+  }
+  if (domain==="steamcommunity.com"){
+    if(host!==domain || !/^\/app\/2694490\/discussions\/\d+\/\d+\/?$/.test(path) || url.search)return "community_path";
+    url.hash="";
+    return {host,rank,url:url.href,tier:"community" as const};
   }
   if (domain === "nga.cn") {
     if (!["nga.cn","bbs.nga.cn"].includes(host) || path !== "/read.php" ||

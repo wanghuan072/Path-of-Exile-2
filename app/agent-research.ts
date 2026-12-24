@@ -15,7 +15,7 @@ import {
   completedText,
   ProviderFailure,
 } from "./agent-provider";
-import { SearchSources, linkAnswer, reviewDefaults, glossaryFacts } from "./agent-sources";
+import { SearchSources, linkAnswer, reviewDefaults, glossaryFacts, patchRules } from "./agent-sources";
 import { cleanEnglish, englishQuestion, hasNonLatinText } from "./player-language";
 import { setSearching } from "./ai-usage";
 import type { Quality } from "./billing/store";
@@ -143,6 +143,7 @@ export async function answerTurn(
                 pages.map(({ name, origin, body }, i) => ({
                   citation: "[D" + (i + 1) + "]",
                   evidenceType: referenceLink(pages[i].url)?.tier,
+                  ...(origin==="patch" && patchRules(body).length ? {rules:patchRules(body)} : {}),
                   ...(origin==="skill" && glossaryFacts(name,body).length ? {rules:glossaryFacts(name,body)} : {}),
                   name,
                   origin,
@@ -313,6 +314,7 @@ export async function answerTurn(
         mappingErrors,
         claimChecks: linked.claimChecks,
         independentStats,
+        citedByChannel: linked.citedByChannel,
         independentFound: pages.length,
         independentCited: linked.independentCited,
         forumStats,

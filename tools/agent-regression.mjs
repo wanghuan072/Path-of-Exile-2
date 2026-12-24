@@ -15,7 +15,7 @@ registerHooks({
           "./answer-plan",
           "./player-language",
           "./wiki-search",
-          "./play-guides",
+          "./public-research", "./play-guides",
           "./community-search",
           "./agent-archive",
           "./forum-index",
@@ -1405,6 +1405,42 @@ check("glossary clauses are tied to subject, unit and default scope",async()=>{
     assert.equal(linkAnswer(bad+" [D2].",[],[],new Map(),pages).cited,0);
   for(const wrong of ["Poison lasts 9 seconds by default","Poison deals Cold damage over time","Your cold resistance is 75%"])
     assert.equal(linkAnswer(wrong+" [D1][D2].",[],[],new Map(),pages).cited,0);
+});
+const {wikiIntro,patchPassages,discoverRows}=await import("../app/public-research.ts");
+check("scoped independent discovery rejects redirects, unrelated and truncated results",()=>{
+  const item=(url,body)=>"<item><title>PoE2 survival</title><link>"+url+"</link><description>"+body+"</description></item>";
+  const url="https://gamingjournal.net/guides/poe-2/armour-defence";
+  const text="Armour helps against incoming physical hits from nearby enemies.";
+  const stats={};
+  const hits=discoverRows(item(url,text)+item(url+"?redirect=bad",text)+item(url,text+"...")+item(url,text.replace("Armour","Block")),"Armour",stats);
+  assert.equal(hits.length,1);
+  assert.equal(stats.webReturned,4);
+  assert.equal(referenceLink(url)?.tier,"guide");
+  for(const bad of ["https://127.0.0.1/poe2/build-guide","https://shop.test/poe2/buy-coins",url.replace("armour","login"),url+"?next=secret"])
+    assert.equal(referenceLink(bad),undefined);
+});
+check("wiki intro stays bound to requested article and excludes navigation",()=>{
+  const html='<title>Energy Shield - Path of Exile 2 Wiki</title><div id="mw-content-text"><p><b>Energy Shield</b> protects Life from incoming attacks.</p><h2>History</h2><p>Energy Shield was different in earlier releases.</p>';
+  assert.equal(wikiIntro(html,"Armour"),"");
+  assert.equal(wikiIntro(html,"Energy Shield"),"Energy Shield protects Life from incoming attacks.");
+});
+check("official patch index is version bound",()=>{
+  assert.deepEqual(patchPassages(["Armour"],{targets:["99.8"]}),[]);
+});
+check("source IDs and wording variations preserve order, units, polarity and conditions",()=>{
+  const doc={name:"Patch 1.0.0",origin:"patch",url:"https://pathofexile2.com/en/community/post/1234",body:"The base duration of Frost Wall is now 6 seconds (previously 3 seconds)."};
+  const verify=s=>linkAnswer(s+" [D1].",[],[],new Map(),[doc]).cited;
+  assert.equal(verify("The base duration of Frost Wall increased from 3 seconds to 6 seconds"),1);
+  assert.equal(verify("The base duration of Frost Wall increased from 6 seconds to 3 seconds"),0);
+  assert.equal(verify("The base duration of Frost Wall increased from 3 seconds to 6 seconds when stunned"),0);
+  const report={name:"Weapon swap",origin:"forum",url:"https://www.pathofexile.com/forum/view-thread/123456",body:"I died after I switched to my second weapon."};
+  for(const [word,expected] of [["after",1],["before",0]])
+    assert.equal(linkAnswer("One player reported they died "+word+" switching to their second weapon [C1].",[],[report]).cited,expected);
+});
+check("publisher paths bind language, game, title and safety constraints",()=>{
+  assert.equal(referenceLink("https://steamcommunity.com/app/2694490/discussions/0/123456/")?.tier,"community");
+  assert.equal(referenceLink("https://steamcommunity.com/app/123/discussions/0/123456/"),undefined);
+  assert.equal(articleCandidate("https://www.poe2way.com/db/passive/test-node/ja"),"https://www.poe2way.com/db/passive/test-node/en");
 });
 let failed = 0;
 for (const [name, fn] of cases) {
