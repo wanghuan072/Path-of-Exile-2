@@ -329,8 +329,7 @@ export async function BillingPage({ kind }: { kind: string }) {
             to generate your answer and suggested follow-up questions. We use
             the Guangzhou endpoint in mainland China, including for players
             outside China. For game research, Tencent Cloud may also use web search to look up relevant public information. For independent lookups, our server may send public game terms to Bing and game reference sites. These lookups exclude your account, question text and chat history. Your request may therefore cross national borders.
-            When image extraction is available, images you submit are sent for
-            processing. The site does not retain original image uploads. Avoid
+            When you submit a screenshot, Tencent Cloud receives it for analysis or stat extraction. Analysis can use your question, relevant recent messages and public web searches for game terms. Crop out personal details before sending. The site does not retain original image uploads. Avoid
             submitting credentials, payment details or sensitive information in
             chat.
           </p>

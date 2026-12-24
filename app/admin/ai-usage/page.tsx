@@ -319,7 +319,7 @@ export default async function Usage({
                                 <small>按当日唯一账户匹配</small>
                               )}
                             </td>
-                            <td>{r.kind==="chat" && r.result==="success" ? <Rating value={r.rating} /> : "—"}</td>
+                            <td>{(r.kind==="chat" || r.rating!=null) && r.result==="success" ? <Rating value={r.rating} /> : "—"}</td>
                             <td>
                               {r.model || "—"}
                               <small>

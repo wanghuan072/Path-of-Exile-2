@@ -20,7 +20,7 @@ import {
   Gem,
   ScrollText,
   Expand,
-  Paperclip,
+  ImageIcon,
   History,
   MessageSquare,
   Minimize,
@@ -63,6 +63,7 @@ type TurnStats = {
   tokens?: number;
 };
 type Msg = {
+  screenshot?: boolean;
   attempt?: string;
   role: "user" | "assistant";
   content: string;
@@ -530,7 +531,8 @@ function Thinking({ stage }: { stage: string }) {
     const timer = window.setInterval(() => tick(Math.floor((Date.now() - start) / 1000)), 1000);
     return () => window.clearInterval(timer);
   }, []);
-  const label = stage === "Checking response…" ? "Checking response"
+  const label = stage === "Analyzing screenshot…" ? "Analyzing screenshot"
+    : stage === "Checking response…" ? "Checking response"
     : stage === "Checking current Path of Exile 2 sources…" ? "Searching the web"
     : stage === "Checking web sources…" ? "Reviewing search results"
     : stage === "Checking PoE 2 Wiki…" ? "Checking PoE 2 Wiki"
@@ -1050,7 +1052,7 @@ function ChatWorkspace({
     const timeout = window.setTimeout(() => ctl.abort("timeout"), 65000);
     try {
       const form = new FormData();
-      form.append("image", file);
+      form.append("image", file, "screenshot");
       const r = await fetch("/api/vision", {
           method: "POST",
           body: form,
@@ -1084,10 +1086,10 @@ function ChatWorkspace({
     }
   }
   async function send(selectedText?: string, items?: [Values, Values]) {
-    if (busy || abort.current || file) return;
+    if (busy || abort.current || (file && (selectedText || items))) return;
     const changedSnapshot =
       current.snapshot && current.snapshot !== settings.snapshot;
-    const text = selectedText || draft.trim();
+    const text = selectedText || draft.trim() || (file ? "Analyze this screenshot" : "");
     const preserveDraft = Boolean(
       items || (selectedText && draft.trim() && draft.trim() !== selectedText),
     );
@@ -1102,7 +1104,7 @@ function ChatWorkspace({
     offer(false);
     const previous = messages.at(-1);
     const question = messages.at(-2);
-    const askAgain = question?.role === "user" && question.content === text && !items;
+    const askAgain = !file && !question?.screenshot && question?.role === "user" && question.content === text && !items;
     // Keep the context preceding the first attempt, even after several retries.
     let historyEnd = messages.length;
     while (askAgain && historyEnd >= 2 &&
@@ -1117,10 +1119,10 @@ function ChatWorkspace({
         previous.degraded ||
         !previous.content.trim()) &&
       question?.role === "user" &&
-      question.content === text;
+      question.content === text && Boolean(question.screenshot) === Boolean(file);
     const next: Msg[] = [
       ...(retrying ? messages.slice(0, -2) : messages),
-      { role: "user", content: text, items },
+      { role: "user", content: text, items, screenshot: !!file },
     ];
     const patch =
       conversationPatch(
@@ -1152,12 +1154,7 @@ function ChatWorkspace({
     paint();
     if (!preserveDraft) update({ draft: "" });
     try {
-      const r = await fetch("/api/chat", {
-        method: "POST",
-        cache: "no-store",
-        signal: ctl.signal,
-        headers: { "Content-Type": "application/json", ...(attempt ? {"X-Chat-Attempt":attempt} : {}) },
-        body: JSON.stringify({
+      const payload = JSON.stringify({
           messages: [
             ...recentContext(
               (askAgain ? messages.slice(0, historyEnd) : next.slice(0, -1))
@@ -1173,14 +1170,29 @@ function ChatWorkspace({
           patch,
           stage: changedSnapshot ? undefined : current.stage,
           items,
-        }),
+        });
+      const form = file ? new FormData() : null;
+      if (file && form) {
+        status("Analyzing screenshot…");
+        form.set("image", file, "screenshot");
+        form.set("payload", payload);
+      }
+      const headers = new Headers();
+      if (!form) headers.set("Content-Type", "application/json");
+      if (attempt) headers.set("X-Chat-Attempt", attempt);
+      const r = await fetch("/api/chat", {
+        method: "POST",
+        cache: "no-store",
+        signal: ctl.signal,
+        headers,
+        body: form ?? payload,
       });
       ctl.signal.throwIfAborted();
       if (!r.ok) {
         const v = await r.json();
         ctl.signal.throwIfAborted();
         if (showAccessPrompt(v)) {
-          update({ ...current, draft: preserveDraft ? current.draft : text });
+          update({ ...current, draft: preserveDraft || file ? current.draft : text });
           return;
         }
         answer.rows = v.rows;
@@ -1219,6 +1231,7 @@ function ChatWorkspace({
         throw Error("No complete answer was received. Please retry.");
       delete answer.pending;
       answer.answeredAt = new Date().toISOString();
+      if (file && !answer.degraded) attach(undefined);
       paint();
     } catch (e) {
       delete answer.pending;
@@ -1233,7 +1246,7 @@ function ChatWorkspace({
             "Could not complete the request. Please try again.",
           );
       paint();
-      if (!preserveDraft) update({ draft: text });
+      if (!preserveDraft) update({ draft: file ? draft : text });
     } finally {
       window.clearTimeout(timeout);
       report(minimized() ? (answer.content ? "Reply ready" : "Check chat") : "");
@@ -1246,9 +1259,12 @@ function ChatWorkspace({
     if (
       !settings.vision ||
       !["image/png", "image/jpeg", "image/webp"].includes(f.type) ||
-      f.size > 5242880
+      !f.size || f.size > 4 * 1024 * 1024
     )
-      return warn("Choose PNG, JPEG or WebP up to 5 MB with vision enabled.");
+      return warn("Choose one PNG, JPEG or WebP up to 4 MB.");
+    warn("");
+    view(false);
+    image("");
     attach(f);
   }
   const workspace = (
@@ -1494,14 +1510,14 @@ function ChatWorkspace({
             const writing=activeReveal===m;
             return m.role === "user" ? (
               <div key={i} className={s.playerLine}>
-                <p className={s.bubble}>{m.content}</p>
+                <p className={s.bubble}>{m.screenshot && <span className={s.imageTag}><ImageIcon size={15}/> Screenshot</span>}{m.content}</p>
                 <span aria-hidden="true" />
               </div>
             ) : (
               <div key={i} className={s.answer}>
                 <Eye />
                 <div>
-                  {!preview && m.pending && i === messages.length - 1 && busy && !file && (
+                  {!preview && m.pending && i === messages.length - 1 && busy && (
                     <Thinking stage={busy} />
                   )}
                   {process.env.NODE_ENV==="development" && m.attempt && (m.pending || m.failure || m.degraded) &&
@@ -1561,7 +1577,7 @@ function ChatWorkspace({
                     (m.failure ||
                       m.degraded ||
                       !m.content.trim()) &&
-                    messages[i - 1]?.role === "user" && (
+                    messages[i - 1]?.role === "user" && !messages[i - 1]?.screenshot && (
                       <button
                         onClick={() =>
                           send(messages[i - 1].content, messages[i - 1].items)
@@ -1574,7 +1590,7 @@ function ChatWorkspace({
                   {!writing && !preview && m.content && (
                     <div className={s.replyActions}>
                       {!busy && !file && !m.degraded && m.research && i === messages.length - 1 &&
-                        messages[i - 1]?.role === "user" && !messages[i - 1].items && (
+                        messages[i - 1]?.role === "user" && !messages[i - 1].items && !messages[i - 1].screenshot && (
                           <button type="button" title="Send this question again using fresh sources. Counts as a new question."
                             onClick={() => void send(messages[i - 1].content)}>
                             Ask again
@@ -1657,33 +1673,30 @@ function ChatWorkspace({
             </button>
           ))}
           {file && (
-            <div>
-              <button
-                aria-label="Open preview"
-                onClick={() =>
-                  window.open(url, "_blank", "noopener,noreferrer")
-                }
-              >
-                <span
-                  className={s.thumb}
-                  style={{ backgroundImage: "url(" + url + ")" }}
-                />
+            <div className={s.attachment}>
+              <button type="button" aria-label="Open preview" disabled={!url}
+                onClick={() => window.open(url, "_blank", "noopener,noreferrer")}>
+                <span className={s.thumb} style={{ backgroundImage: "url(" + url + ")" }} />
               </button>
-              Send to third-party vision provider for extraction?{" "}
-              <button disabled={!!busy} onClick={readImage}>Read stats</button>
-              <button disabled={!!busy} onClick={() => attach(undefined)}>Remove</button>
+              <div>
+                <strong>Screenshot</strong>
+                <small>Remove personal details first. Tencent Cloud analyzes the image and can search for game information.</small>
+                <button type="button" disabled={!!busy} onClick={readImage}>Extract stats only</button>
+              </div>
+              <button type="button" aria-label="Remove screenshot" disabled={!!busy}
+                onClick={() => { attach(undefined); warn(""); input.current?.focus(); }}><X size={18}/></button>
             </div>
           )}
           <div className={s.input}>
             {settings.vision && (
-              <label title="Attach gear image">
-                <Paperclip size={20} />
+              <label title="Add screenshot · PNG, JPEG or WebP up to 4 MB">
+                <Plus size={22} aria-hidden="true"/>
                 <input
                   type="file"
                   disabled={!!busy}
-                  aria-label="Attach gear image"
+                  aria-label={file ? "Replace screenshot" : "Add screenshot"}
                   accept="image/png,image/jpeg,image/webp"
-                  onChange={(e) => pick(e.target.files?.[0])}
+                  onChange={(e) => { pick(e.target.files?.[0]); e.target.value=""; }}
                 />
               </label>
             )}
@@ -1694,10 +1707,10 @@ function ChatWorkspace({
               rows={1}
               maxLength={6000}
               id="question"
-              placeholder={busy && !file ? "Waiting for a reply…" : messages.length ? "Ask a follow-up…" : "Ask about your build, gear or a mechanic…"}
+              placeholder={busy ? "Waiting for a reply…" : file ? "Ask about this screenshot or send it as is…" : messages.length ? "Ask a follow-up…" : "Ask about your build, gear or a mechanic…"}
               readOnly={!!busy}
               value={draft}
-              onPaste={(e) => pick(e.clipboardData.files[0])}
+              onPaste={(e) => { if (settings.vision && e.clipboardData.files.length) { e.preventDefault(); pick(e.clipboardData.files[0]); } }}
               onChange={(e) => update({ draft: e.target.value })}
               onKeyDown={(e) => {
                 if (
@@ -1720,7 +1733,7 @@ function ChatWorkspace({
           </div>
           <div className={s.chatNotice}>
             <small role="status">
-              {(busy && (file ? "Reading image…" : "Stay on this page for your reply. Stop to edit.")) ||
+              {(busy && (file ? busy : "Stay on this page for your reply. Stop to edit.")) ||
                 error ||
                 (!settings.ai ? "AI offline · local search and calculations available"
                   : <>AI can make mistakes. Verify in-game. <a href="/legal/ai-disclaimer">AI details</a> · <a href="/legal/privacy-policy#ai">Waffo and Tencent Cloud data use</a></>)}

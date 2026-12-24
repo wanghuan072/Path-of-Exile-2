@@ -333,6 +333,8 @@ assert.equal(await sale(),true);
 console.log("PASS: concurrent budget admission, monthly limit, warning, one-call guard, settlement and checkout recovery");
 
 {
+  const {beginQuality,finishRequestUsage}=await import("../app/ai-usage.ts");
+  const {saveQuality,voteHelpful}=await import("../app/billing/store.ts");
   const { trackRequestUsage, countModelCall, recordModelRequest } =
     await import("../app/ai-usage.ts");
   const { requestLedger, usageCost, saveRequestUsage } =
@@ -368,6 +370,16 @@ console.log("PASS: concurrent budget admission, monthly limit, warning, one-call
   assert.equal(row.total_tokens, 21098);
   assert.equal(row.cost_units, 690880);
   assert.equal(row.cached_tokens, 8640);
+  await trackRequestUsage("photo-user","vision","hy4-flash",async()=>{
+    const quality=beginQuality();
+    quality.completed=true;
+    await finishRequestUsage(200);
+    await saveQuality(quality);
+    assert.equal(await voteHelpful(quality.id,1,"other-user"),false);
+    assert.equal(await voteHelpful(quality.id,1,"photo-user"),true);
+    assert.equal((await requestLedger({user:"photo-user"})).rows[0].rating,1);
+    return Response.json({});
+  });
   const blocked = (await requestLedger({ result: "blocked" })).rows[0];
   assert.equal(blocked.user_id, "qb");
   assert.equal(blocked.cost_units, 0);

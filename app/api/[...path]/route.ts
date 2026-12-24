@@ -168,9 +168,12 @@ async function handlePost(req: Request, k: string, trace?: string) {
   if (req.headers.get("sec-fetch-site") === "cross-site") return reply({}, 403);
   const size = Number(req.headers.get("content-length") || Infinity);
   if(k==="feedback" && size>256)return reply({},413);
-  if (size > (k === "vision" ? 5300000 : k === "related" ? 40000 : 800000))
+  const screenshot = k === "chat" && /^multipart\/form-data;/i.test(req.headers.get("content-type") ?? "");
+  if (size > (screenshot ? 4400000 : k === "vision" ? 5300000 : k === "related" ? 40000 : 800000))
     return reply({ error: "Request too large." }, 413);
   try {
+    if (screenshot) return await withAgentAccess(req, "vision", (release) =>
+      vision(req, {release, trace}), trace);
     if (k === "vision") return await withAgentAccess(req, k, () => vision(req));
     const input = await req.json();
     if(k==="feedback"){

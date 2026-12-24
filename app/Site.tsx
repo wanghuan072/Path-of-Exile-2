@@ -381,9 +381,9 @@ function Home() {
         (settings.ai ? "" : " AI generation is currently offline."),
     ],
     [
-      "Can I upload gear screenshots?",
+      "Can I ask about a game screenshot?",
       settings.vision
-        ? "Images are sent to a third-party model for extraction. Review the extracted stats in your message before sending."
+        ? "Use + to attach one PNG, JPEG or WebP up to 4 MB. Ask about it alongside your recent conversation. The assistant can check game data and search the web. Choose Extract stats only to read gear values without analysis. Crop out personal details first."
         : "Image uploads are disabled. Paste your item stats into the chat instead.",
     ],
     [

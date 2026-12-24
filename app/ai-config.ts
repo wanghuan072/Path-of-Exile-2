@@ -32,7 +32,9 @@ export function getAIConfig(
   }
   const chatModel =
     env.AI_MODEL?.trim() || (provider === "hunyuan" ? "hy4-flash" : undefined);
-  const visionModel = env.VISION_MODEL?.trim();
+  const vision = env.VISION_MODEL?.trim();
+  const visionModel = vision === "off" ? undefined : vision ||
+    (provider === "hunyuan" && (chatModel === "hy4" || chatModel === "hy4-flash") ? chatModel : undefined);
 
   return {
     endpoint: baseURL && baseURL.replace(/\/+$/, "") + "/chat/completions",

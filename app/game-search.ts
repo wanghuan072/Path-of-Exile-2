@@ -131,14 +131,14 @@ export function searchRoute(
 // Start a new public context after a private turn. Do not forward its reply
 // (which can paraphrase sensitive details), even if the reply looks harmless.
 export function publicHistory<T extends { role: string; content: string }>(
-  history: T[], question: string,
+  history: T[], question: string, screenshot = false,
 ) {
   const text = question.trim();
   const followUp =
     /^(?:それ|これ|その|では|じゃあ|なぜ|どうす|どちら|그건|이건|그럼|그것|왜요|어떻게|¿?(?:y eso|y si|por qué|qué pasa con)|et (?:ça|si|pour)|pourquoi|und (?:das|wenn)|warum|e se|а если|почему)(?:[\s?？。!]|$|は|요|ら|の|す|る)/iu.test(text) ||
     /^(?:(?:and|but|then|what about|how about|so|also)\b|那|还有|如果)|\b(?:they|them|those|that|these|this|instead|same|previous|above|other one|you suggested)\b|\bit\b(?!\s+worth\b)|这个|那个|上面|刚才|继续|它/i.test(text) ||
     /^(?:why|how|which one|what next|why not|for (?:bosses|mapping)|为什么|怎么选)[?!？。 ]*$/i.test(text);
-  if (!followUp) return [];
+  if (!followUp && !screenshot) return [];
   const safe: T[] = [];
   for (let i = history.length - 1; i >= Math.max(0, history.length - 4); i--) {
     const message = history[i];

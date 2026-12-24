@@ -100,7 +100,7 @@ function QualityPanel({
       "另有 " + fmt("wiki") + " 条百科补充资料",
     ],
     ["其他检索词元", fmt("search_tokens"), "含未成功交付的检索请求"],
-    ["生成与工具调用词元", fmt("answer_tokens"), "不含推荐问题和图片识别"],
+    ["生成与工具调用词元", fmt("answer_tokens"), "包含图片问答，不含单独提取属性"],
   ];
   return (
     <>

@@ -494,7 +494,7 @@ export async function saveQuality(q:Quality){
   if (q.completed && q.requestId) {
     await ensureLedger();
     await query(`INSERT INTO ai_feedback_links(receipt,request_id)
-      SELECT ?,id FROM ai_request_usage WHERE id=? AND kind='chat' AND result='success'`,[q.id,q.requestId]);
+      SELECT ?,id FROM ai_request_usage WHERE id=? AND kind IN ('chat','vision') AND result='success'`,[q.id,q.requestId]);
   }
   await ensureMetrics();
   await query("INSERT INTO ai_turn_metrics(id,validation,model_calls) VALUES(?,?,?)",[q.id,q.validation??"not_run",q.calls??0]);

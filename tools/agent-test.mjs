@@ -1102,6 +1102,70 @@ const heldStats = await vision(new Request(req.url, {method:"POST", body:imageFo
 assert.equal(heldStats.status, 422);
 assert.doesNotMatch(await heldStats.text(), /Life = 38/);
 outputRule = () => undefined;
+const multimodal = { AI_PROVIDER:"hunyuan", AI_API_KEY:"test" };
+assert.equal(getAIConfig(multimodal).visionModel,"hy4-flash");
+assert.equal(getAIConfig({...multimodal, AI_MODEL:"hy4"}).visionModel,"hy4");
+assert.equal(getAIConfig({...multimodal, VISION_MODEL:"off"}).visionEnabled,false);
+const oldVisionFetch=globalThis.fetch;
+let analyses=0;
+process.env.AI_WEB_SEARCH="lite";
+const pictureCalls=[];
+globalThis.fetch=async(url,options)=>{
+  if(!String(url).endsWith('/chat/completions')){
+    assert.doesNotMatch(String(url),/base64|personal|example\.org|screenshot/i);
+    return new Response("",{status:404});
+  }
+  const body=JSON.parse(options.body);
+  pictureCalls.push(body);
+  analyses++;
+  return Response.json({choices:[{finish_reason:"stop",message:{content:"The item has 38 Life. Compare the other modifiers before replacing your boots. Check your resistances on the character panel with each pair equipped."}}]});
+};
+const analyzeScreenshot=async()=> (await vision(new Request(req.url,{method:"POST",body:imageForm}),{})).text();
+const screenshotInput=question=>JSON.stringify({snapshot,context:[ranger.id],messages:[
+  {role:"user",content:"My email is personal@example.org"},
+  {role:"assistant",content:"Private reply"},
+  {role:"user",content:"I play Ranger with a bow."},
+  {role:"assistant",content:"Which boots do you use?"},
+  {role:"user",content:question}
+]});
+for(const question of ["Analyze this screenshot","这件装备值得换吗？"]){
+  imageForm.set("payload",screenshotInput(question));
+  const start=checked.length;
+  const wire=await analyzeScreenshot();
+  assert.match(wire,/The item has 38 Life/);
+  const body=pictureCalls.at(-1);
+  assert.equal(body.web_search_options?.search_source,"lite");
+  assert.equal(body.messages.at(-1).content[0].text,question);
+  assert.match(body.messages.at(-1).content[1].image_url.url,/^data:image\/png;base64,/);
+  assert.ok(body.messages.some(m=>m.content==="I play Ranger with a bow."));
+  assert.ok(body.messages.some(m=>m.content==="Which boots do you use?"));
+  assert.ok(body.messages.some(m=>typeof m.content==="string" && m.content.startsWith("Game details") && m.content.includes("Ranger")));
+  assert.doesNotMatch(JSON.stringify(body),/personal@example|Private reply/);
+  assert.ok(checked.slice(start).join(" ").includes(question));
+  assert.doesNotMatch(checked.slice(start).join(" ")+wire,/base64,/);
+}
+assert.equal(analyses,2);
+imageForm.set("payload",screenshotInput("my email is example@example.org"));
+await analyzeScreenshot();
+assert.equal(pictureCalls.at(-1).web_search_options,undefined);
+assert.equal(analyses,3);
+decision="block";
+assert.match(await analyzeScreenshot(),/"type":"error"/);
+assert.equal(analyses,3);
+decision="allow";
+outputRule=text=>text.includes("38 Life")?"review":undefined;
+const withheldImage=await analyzeScreenshot();
+assert.match(withheldImage,/"type":"error"/);
+assert.doesNotMatch(withheldImage,/38 Life/);
+outputRule=()=>undefined;
+imageForm.append("image",imageForm.get("image"));
+assert.equal((await vision(new Request(req.url,{method:"POST",body:imageForm}),{})).status,400);
+assert.equal(analyses,4);
+imageForm.delete("payload");
+imageForm.set("image",imageForm.get("image"));
+globalThis.fetch=oldVisionFetch;
+delete process.env.AI_WEB_SEARCH;
+console.log("PASS: screenshot with Lite, local facts, recent history, privacy, moderation, single dispatch and no duplicate images");
 const form = new FormData();
 form.set("image", new File(["not an image"], "bad.png", { type: "image/png" }));
 assert.equal(

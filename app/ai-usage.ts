@@ -114,7 +114,7 @@ const usageAccount = new AsyncLocalStorage<{
 }>();
 export function beginQuality() {
   const account = usageAccount.getStore();
-  if (!account || account.kind !== "chat") return;
+  if (!account || account.kind === "related") return;
   const quality: Quality = {
     id: randomUUID(),
     requestId: account.detail?.id,
@@ -172,7 +172,8 @@ export async function admitModel(input: object) {
   };
   const estimate =
     account.kind === "vision"
-      ? 8192
+      ? 8192 + (payload.web_search_options ? 6000 : 0) +
+        Math.ceil(Buffer.byteLength(JSON.stringify(input, (key,value)=>key==="image_url" ? undefined : value)) / 3)
       : Math.ceil(Buffer.byteLength(JSON.stringify(input)) / 3) +
         (payload.max_tokens ?? 2400) +
         (payload.web_search_options ? 6000 : 0);
