@@ -6,7 +6,7 @@ import {
   forumReports,
   type ForumStats,
 } from "./community-search";
-import { referenceLink } from "./game-search";
+import { referenceLink, troubleshooting } from "./game-search";
 import { hasNonLatinText } from "./player-language";
 import { preferVersion, type VersionPlan } from "./agent-version";
 
@@ -25,7 +25,8 @@ export async function playerReports(
   stats: ForumStats,
   plan?: VersionPlan,
 ): Promise<PlayerReport[]> {
-  const problem =
+  const problem = troubleshooting(question) ||
+    /\b(?:dying|deaths?|killed|keep losing|disappears?|suddenly|anyone else|no longer|unexpected|too (?:strong|weak))\b|暴毙|被秒|突然|消失|有人也|怎么回事|无法使用|無法使用/i.test(question) ||
     /\b(?:not|nothing|never|doesn['’]?t|won['’]?t|can['’]?t|fails?|failed|stopped|broken|bug|tried|fix|missing|stuck|incompatible|unable|freeze|tooltip|visual|crash(?:es|ing)?|wrong|issues?)\b|无法|没有|不触发|失效|不生效|没反应/i.test(
       question,
     );
@@ -97,7 +98,18 @@ export async function playerReports(
     if (!plan && reports.length === 4) break;
   }
   if (!plan) return reports;
-  const compatible = preferVersion(reports,plan);
+  // Prefer a concrete experiment about the named subject within the same
+  // version priority. Keep question text local and keep the original limit.
+  const ranked = reports.map((report,index)=>{
+    const text = (report.name+" "+report.body).toLowerCase();
+    const overlap = terms.filter(term => question.toLowerCase().includes(term.toLowerCase()) &&
+      text.includes(term.toLowerCase())).length;
+    const tested = /\b(?:tried|removed|switched|replaced|equipped|changed|tested|swapped)\b/.test(text) &&
+      /\b(?:after|then|worked|stopped|failed|still|again|fixed|lost|gained)\b/.test(text);
+    return {report,index,score:overlap*2+Number(tested)};
+  });
+  const compatible = preferVersion(ranked.sort((a,b)=>b.score-a.score || a.index-b.index)
+    .map(item=>item.report),plan);
   stats.wrongPatch = reports.length - compatible.length;
   return compatible.slice(0,4);
 }

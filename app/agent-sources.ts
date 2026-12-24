@@ -28,7 +28,7 @@ function citationRows(value: unknown) {
         index: citation.index ?? entry.index,
         url: citation.url,
         name: citation.title ?? citation.name,
-        snippet: citation.snippet,
+        snippet: citation.snippet ?? citation.excerpt,
       },
     ];
   });
@@ -96,11 +96,14 @@ export class SearchSources {
         }
 
         // Keep different IDs for the same URL and conflicting URLs for the same ID.
+        const snippet = typeof row.snippet==="string" && row.snippet.trim() ? row.snippet : [row.excerpt,row.description].find(
+          v=>typeof v==="string" && v.trim() && !/<[^>]+>|https?:\/\//i.test(v),
+        );
         const key = JSON.stringify([
           row.index,
           row.url,
           row.name ?? row.title,
-          row.snippet,
+          snippet,
         ]);
         if (this.seen.has(key)) {
           this.duplicates++;
@@ -111,7 +114,7 @@ export class SearchSources {
           continue;
         }
         this.seen.add(key);
-        this.rows.push(row);
+        this.rows.push(snippet && snippet!==row.snippet ? {...row,snippet} : row);
       }
     }
     return this.rows.length > before;
@@ -164,15 +167,33 @@ function reportedSetup(claim: string, snippet: string) {
     const normalize=(s:string)=>s.normalize("NFKC").trim().replace(/[.。]$/,"").toLowerCase();
     return reported[1].length>=10 && normalize(reported[1])===normalize(snippet);
   }
-  const attribution = /^(?:a|one) player reported (?:that )?/i;
+  const attribution = /^(?:a|one) (?:player|forum user|redditor) (?:reported|noticed|observed|described) (?:that )?/i;
   if (!attribution.test(claim) ||
-      !/\b(?:lost|died|survived|failed|saw|noticed|experienced|encountered|couldn't|could not|was unable)\b/i.test(claim) ||
+      !/\b(?:lost|died|survived|failed|saw|noticed|experienced|encountered|couldn't|could not|was unable|stopped|disappeared|crashed|froze|worked|returned|recovered|switched|tried)\b/i.test(claim) ||
       /\b(?:always|confirmed|guaranteed|fixed|everyone|all players|must|should|caused by)\b/i.test(claim)) return false;
-  const normalize = (s: string) => s.toLowerCase().trim()
+  const normalize = (s: string) => s.toLowerCase().trim().replace(/’/g,"'").replace(/couldn't/g,"could not")
     .replace(attribution, "").replace(/^(?:i|they) /, "")
     .replace(/\b(?:my|their)\b/g, "their").replace(/\s+/g, " ").replace(/[.]$/, "");
   const body = normalize(claim);
   return body.split(" ").length >= 5 && body === normalize(snippet);
+}
+
+// A missing citation can be supplied from an independently identified sentence.
+// No title similarity, result order, fuzzy number matching or model-authored URLs.
+function sentenceKey(s: string) {
+  return s.normalize("NFKC").toLowerCase().replace(/\*\*/g,"").trim()
+    .replace(/[.。]$/,"").replace(/\s+/g," ").replace(/’/g,"'")
+    .replace(/\bcan't\b/g,"cannot").replace(/\bdoesn't\b/g,"does not")
+    .replace(/\bup to\b/g,"at most").replace(/\barmor\b/g,"armour")
+    .replace(/\bmeters?\b/g,"metres").replace(/\s+%/g,"%");
+}
+function passages(s: string) {
+  return s.split(/(?<=[.!?])\s+|[。！？\n]/).map(v=>v.trim()).filter(Boolean);
+}
+function percentages(s: string) {
+  return [...s.normalize("NFKC").replace(/[−–]/g,"-")
+    .matchAll(/([+-]?)\s*(\d+(?:\.\d+)?)\s*%/g)]
+    .map(m => Number(m[1]+m[2]));
 }
 
 // Split dense prose only after citation numbering. Preserve Markdown lists,
@@ -317,6 +338,7 @@ export function linkAnswer(
     channel: Set<string>;
   }[] = [];
   const slots = new Map<string, number>();
+  let samePageChecks=0;
   const misses = new Map<number, number>();
   let missing = 0;
   function mark(
@@ -328,6 +350,15 @@ export function linkAnswer(
       missing++;
       count(reason);
       return "";
+    }
+    // A link-only result can use an independently retrieved copy of that
+    // exact canonical page. Never borrow a different page or override text.
+    if (!origin && !snippets.has(url)) {
+      const i=independent.indexOf(url);
+      const j=community.indexOf(url);
+      if (i>=0) origin={id:"D"+(i+1),body:articles[i].body,channel:independentCited};
+      else if (j>=0) origin={id:"C"+(j+1),body:reports[j].body,channel:reportCited};
+      if (origin) samePageChecks++;
     }
     const key = origin?.id ?? url;
     if (!slots.has(key)) {
@@ -383,8 +414,47 @@ export function linkAnswer(
       ? returnedUrls.get(articleKey(verified))
       : undefined;
   }
+  // Only index vetted passages. Preserve rejected markers for diagnostics, and
+  // leave conflicting IDs and explicit links untouched for the normal review.
+  const exact = new Map<string,string>();
+  const observations: {id:string; line:string}[] = [];
+  function indexEvidence(id:string, url:string|undefined, body:string, player=false) {
+    if (!url) return;
+    const tier = referenceLink(url)?.tier;
+    for (const line of passages(body)) {
+      if (line.length > 400 || line.length < 10) continue;
+      if (player || tier==="community") {
+        if (observations.length<120) observations.push({id,line});
+        continue;
+      }
+      const key=sentenceKey(line);
+      if (key.length>=18 && !exact.has(key) && !/^(?:it|this|they|that|these|those)\b/i.test(key))
+        exact.set(key,id);
+    }
+  }
+  independent.forEach((url,i)=>indexEvidence("D"+(i+1),url,articles[i].body));
+  community.forEach((url,i)=>indexEvidence("C"+(i+1),url,reports[i].body,true));
+  for (const [id,url] of ids) {
+    if (!url || conflicts.has(id)) continue;
+    for (const snippet of snippets.get(url) ?? []) indexEvidence(String(id),url,snippet);
+  }
+  let supplementalCandidates=0;
+  const blocked = new Set(audit.filter(row=>row.reason && !["unknown_domain","vault_path","editorial_path","guide_path"].includes(row.reason)).map(row=>row.index));
+  const enriched = normalized.replace(/[^\n。！？]+?(?:[.!?](?=\s|$)|[。！？]|(?=\n|$))/g,
+    (sentence) => {
+      if (/https?:|[\[\]【】]/i.test(sentence.replace(/\[(\d+)\]/g,(raw,n)=>
+        !blocked.has(+n) && !conflicts.has(+n) && ids.get(+n)===null ? "" : raw))) return sentence;
+      const clean = sentence.replace(/\[\d+\]/g,"").trim().replace(/^[-•]\s+/,"").replace(/\s+([.。])$/,"$1");
+      if (!clean || clean.length>420 || /[?!！？]$/.test(clean)) return sentence;
+      const key=sentenceKey(clean);
+      const id=exact.get(key) ?? (/^(?:(?:a|one) |有玩家|一名玩家|プレイヤー|한 플레이어|un |ein )/i.test(clean)
+        ? observations.find(o=>reportedSetup(clean.replace(/[.。]$/,""),o.line))?.id : undefined);
+      if (!id || (sentence.includes("[") && !/^[DC]/.test(id))) return sentence;
+      supplementalCandidates++;
+      return sentence.replace(/([.。]?)$/, " ["+id+"]$1");
+    });
   // One pass: a new display number must never be interpreted as a provider ID.
-  const mapped = normalized
+  const mapped = enriched
     .replace(
       /\[([^\]\n]{1,180})\]\((https?:\/\/[^\s)]+)\)|https?:\/\/[^\s<>]+|\[([CD]?\d+)\]/gi,
       (raw: string, label?: string, href?: string, key?: string) => {
@@ -433,7 +503,7 @@ export function linkAnswer(
         .map((a) => a.name.toLowerCase()),
     ),
   ].sort((a, b) => b.length - a.length);
-  const claimChecks = { matched: 0, unknown: 0, removed: 0 };
+  const claimChecks = { matched: 0, unknown: 0, removed: 0, supplementalCandidates, samePageChecks, percentChecked: 0, percentMismatch: 0 };
   const reportUrls = new Set(community);
   // Check the excerpt on the cited page only. Never substitute an adjacent ID.
   const reviewed = mapped.replace(/\[(\d{1,3})\]/g, (marker, num, offset) => {
@@ -496,13 +566,30 @@ export function linkAnswer(
     const required = conditions.filter(pattern => pattern.test(claim));
     const stated = plan ? versionScopes(claim) : [];
     const scope = stated.length ? stated : plan?.targets;
+    const values = percentages(claim);
+    if (values.length) claimChecks.percentChecked++;
+    let compatibleValues=false;
     const matched = candidate.excerpts.some((excerpt) =>
-      excerpt.split(/(?<=[.!?])\s+|[。！？\n]/).some((line) => {
+      passages(excerpt).some((line) => {
         const snippet = line.trim();
         if (scope && (!usableSource(snippet,scope) || !usableSource(source.title,scope))) return false;
+        if (tier === "community" && reportedSetup(claim, snippet)) {
+          compatibleValues=true;
+          return true;
+        }
+        if (values.length) {
+          const actual = percentages(snippet);
+          if (values.length!==actual.length || values.some((n,i)=>n!==actual[i])) return false;
+          // Matching digits alone cannot tie a stat to its damage type, cap,
+          // target or exception. Allow typography differences, not omitted qualifiers.
+          const statKey=(s:string)=>sentenceKey(s).replace(/[−–]/g,"-").replace(/\s+%/g,"%").replace(/^the /,"");
+          if (statKey(claim)!==statKey(snippet) && !translatedMatch(claim,snippet,tier)) return false;
+          compatibleValues=true;
+          if (tier==="official" || tier==="database") return true;
+        }
         if (translatedMatch(claim,snippet,tier)) return true;
-        if (tier === "community" && reportedSetup(claim, snippet)) return true;
         if (tier === "community" && (exactStat || /\d/.test(claim))) return false;
+        if (tier === "community" && !/^(?:(?:some|other|a|one) )?(?:players?|redditors?|community members?) (?:have )?(?:report(?:s|ed)?|observed|noticed|suggest(?:s|ed)?|suspect(?:s|ed)?)\b/i.test(claim)) return false;
         if (required.some(pattern => !pattern.test(snippet))) return false;
         // Preserve numerical ceilings and eligibility. "Up to N" is not
         // "always N", and a rule for an unmodified item may differ.
@@ -540,10 +627,9 @@ export function linkAnswer(
           return false;
         // An exact short description can have too few long words for
         // overlap scoring. Require the entire sentence, including subject.
-        const literal = (s: string) => s.trim().toLowerCase().replace(/[.]$/, "").replace(/\s+/g, " ");
         if ((tier === "database" || tier === "official") && topic &&
             !/\d/.test(claim) && claim.split(/\s+/).length >= 4 &&
-            literal(claim) === literal(snippet)) return true;
+            sentenceKey(claim) === sentenceKey(snippet)) return true;
         return validateCitations(claim + " [1]", [
           {
             title: source.title,
@@ -562,6 +648,7 @@ export function linkAnswer(
       (exactStat && tier === "guide")
     ) {
       claimChecks.removed++;
+      if (values.length && !compatibleValues && candidate.excerpts.length) claimChecks.percentMismatch++;
       if (!candidate.excerpts.length) claimChecks.unknown++;
       count(
         candidate.excerpts.length ? "unsupported_claim" : "missing_excerpt",

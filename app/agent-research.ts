@@ -97,8 +97,9 @@ export async function answerTurn(
         "For gear use the exact base and item level. A tier being eligible does not guarantee a roll. Never derive odds from partial weights. Distinguish weapon and skill DPS, market estimates and completed trades. Include league, units and time for estimates.",
         local.crafting ? "Follow the checked crafting state. If blocked, ask for the missing detail before recommending any spend. Otherwise give eligible steps, material cost per attempt and removal risks. An omen limits a side, not the exact outcome." : "",
         search ? "Cite the passage supporting each factual claim just before punctuation. Keep conditions with outcomes. Use complementary sources when they add information. A matching title alone is insufficient. Separate advice from sourced facts. No invented or renumbered IDs, URLs or bibliography." : "",
-        pages.length ? "Cite supplied articles by [D1] style IDs. Check the specific skill and support separately. Do not infer eligibility, profit or alternatives from an effect alone." : "",
-        reports.length ? "Use [C1] style IDs for relevant first-hand observations. Attribute the symptom to a player and keep platform differences clear. Never promote anecdotes to confirmed mechanics, consensus or current fixes." : "",
+        search ? "Prefer direct game records, official posts and primary sources over search summaries, stores or service providers. Use one verifiable fact per sentence. Keep the subject, condition, direction, sign and unit with each value. Separate a calculated example from the cited rule. Distinguish a trigger from its outcome, and a limit from the actual value." : "",
+        pages.length ? "For each relevant supplied article, use its own [D1] style ID next to the exact point it supports, even when search also finds a guide. Check the specific skill and support separately. Do not infer eligibility, profit or alternatives from an effect alone." : "",
+        reports.length ? "When a report matches, describe what one player tried or observed and cite its [C1] style ID. Preserve the setup and outcome in a short attributed sentence. Then suggest how to distinguish competing causes on this player's setup. Never promote anecdotes to confirmed mechanics, consensus or current fixes." : "",
         answerStyle(question),
         "Give a concrete next action and the result to look for when useful. Build on what the player tried. Skip generic introductions and repeated conclusions.",
         followInstructions,
@@ -195,7 +196,7 @@ export async function answerTurn(
     const draft = completedText(payload?.choices?.[0]);
     if (quality) quality.stage = "references";
     const verified = await verifiedSearchRows(sources.rows, signal);
-    const [body,next=""] = draft.split(/^NEXT_QUESTIONS:/m);
+    const [body,next=""] = draft.split(/^[ \t]*(?:\*\*)?NEXT_QUESTIONS:(?:\*\*)?/im);
     const checked = checkNumbers(body, local);
     const linked = linkAnswer(
       checked.body,

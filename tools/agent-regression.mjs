@@ -1186,6 +1186,71 @@ check("stale provider IDs cannot point at surviving pages",()=>{
   assert.equal(linked.cited,0);
   assert.equal(linked.rejected.filtered_marker,1);
 });
+check("editorial routes are reading-only guides, not alternate shops",()=>{
+  for(const path of ["poe2vault.com/en/mechanics/armour","www.poe2vault.com/poe2/bosses/the-arbiter",
+    "gamertagmythras.com/2026/12/path-of-exile-2-maps-guide/",
+    "conquestcapped.com/guides/poe-2/atlas-guide/"])
+    assert.equal(referenceLink("https://"+path)?.tier,"guide",path);
+  for(const path of ["poe2vault.com/tags/arc","poe2vault.com/guides/foo?redirect=x",
+    "conquestcapped.com/poe-2/currency","conquestcapped.com/blog/poe-2-buy-gold",
+    "gamertagmythras.com/unrelated-topic","gamertagmythras.com/poe2-shop",
+    "x.poe2vault.com/guides/a","poe2vault.com/items/%2fcheckout"])
+    assert.equal(referenceLink("https://"+path),undefined,path);
+});
+check("filtered links do not erase independent support or hide raw misses",()=>{
+  const row={index:3,url:"https://unknown.example/article"};
+  const answer=linkAnswer(arcPage.body.slice(0,-1)+" [3].",[row],[],new Map(),[arcPage]);
+  assert.equal(answer.missing,1);
+  assert.equal(answer.providerCited,0);
+  assert.equal(answer.independentCited,1);
+  assert.equal(answer.claimChecks.supplementalCandidates,1);
+  assert.equal(answer.answer,arcPage.body.slice(0,-1)+" [1].");
+  for(const part of [" [77]."," [3](https://unknown.example/article)."," [D2]."," unless stunned [3]."])
+    assert.equal(linkAnswer(arcPage.body.slice(0,-1)+part,[row],[],new Map(),[arcPage]).cited,0,part);
+});
+check("uncited exact records can be credited without borrowing adjacent IDs",()=>{
+  const r=linkAnswer(arcPage.body+" "+page.snippet,[{...page,index:31}],[],new Map(),[arcPage]);
+  assert.equal(r.cited,2);
+  assert.deepEqual(r.sources.map(p=>p.url),[arcPage.url,page.url]);
+});
+check("firsthand community setup remains attributed and conditional",()=>{
+  const report={origin:"forum",name:"Weapon swap",body:"I lost my shield after switching weapons.",
+    url:"https://www.pathofexile.com/forum/view-thread/123456"};
+  const claim="One forum user observed they lost their shield after switching weapons";
+  assert.equal(linkAnswer(claim+".",[],[report]).forumCited,1);
+  for(const bad of [claim.replace("after","before"),"Switching weapons always removes your shield","One forum user observed a confirmed bug"])
+    assert.equal(linkAnswer(bad+" [C1].",[],[report]).forumCited,0);
+});
+check("signed percentages preserve unit, subject, qualifiers and order",()=>{
+  const row={index:7,url:"https://poe2db.tw/us/Example",snippet:"Example grants +15% cold resistance."};
+  const good=linkAnswer("Example grants +15% cold resistance [7].",[row]);
+  assert.equal(good.cited,1);
+  assert.equal(good.claimChecks.percentChecked,1);
+  for(const claim of ["Example grants -15% cold resistance","Example grants +15% fire resistance","Example grants +50% cold resistance"])
+    assert.equal(linkAnswer(claim+" [7].",[row]).claimChecks.percentMismatch,1);
+  assert.equal(linkAnswer("Example grants 15% cold resistance [7].",[{...row,snippet:"Example grants up to 15% cold resistance."}]).cited,0);
+});
+check("percentage points and relative increases remain distinct",()=>{
+  assert.equal(checkNumbers("60% - 25 pp = 45%",{}).body,"60% - 25 pp = 35%");
+  assert.equal(checkNumbers("12.5% + 10 个百分点 = 22.5%",{}).audit.checked,1);
+  assert.equal(checkNumbers("60% + 25% = 75%",{}).audit.checked,0);
+  const facts={entries:[{name:"Test Bow",kind:"items",props:{Rarity:"Base",critical_strike_chance:550}}]};
+  assert.match(checkNumbers("Test Bow has 7% base critical hit chance.",facts).body,/5\.5%/);
+  assert.equal(checkNumbers("Test Bow has 7% modified critical hit chance.",facts).audit.checked,0);
+});
+check("a bare result uses only a separately read copy of the same article",()=>{
+  const claim="Arc fires lightning at a target [6].";
+  const linked=linkAnswer(claim,[{index:6,url:arcPage.url+"?utm_source=web"}],[],new Map(),[arcPage]);
+  assert.equal(linked.independentCited,1);
+  assert.equal(linked.providerCited,0);
+  assert.equal(linked.claimChecks.samePageChecks,1);
+  assert.equal(linkAnswer(claim,[{index:6,url:page.url}],[],new Map(),[arcPage]).cited,0);
+});
+check("provider excerpts stay attached to their own result",()=>{
+  const rows=new SearchSources();
+  rows.collect({search_results:[{index:11,url:page.url,excerpt:page.snippet}]});
+  assert.equal(linkAnswer("Ice Nova creates a ring of cold damage [11].",rows.rows).cited,1);
+});
 let failed = 0;
 for (const [name, fn] of cases) {
   try {

@@ -231,6 +231,7 @@ const guidePaths = new Map<string, RegExp>([
 // Only allow article pages. These are reading links, never new fetch targets.
 const editorialHosts = new Set([
   "gamerant.com", "hacktheminotaur.com", "poebuilds.net", "poe2way.com",
+  "gamertagmythras.com", "conquestcapped.com",
 ]);
 const domains = [
   "pathofexile.com",
@@ -296,15 +297,20 @@ export function inspectReference(value: unknown) {
   if (/%(?:2f|5c)/i.test(url.pathname) || /[\\%?#]/.test(path) || /\/(?:redirect|logout|login|out|oauth|auth|account|checkout|shop|marketplace|trade|go)(?:\/|$)/i.test(path))
     return "restricted_path";
   const domain = domains[rank];
-  if (editorialHosts.has(domain)) {
+  if (editorialHosts.has(domain) || domain === "poe2vault.com") {
+    const articlePath = path.replace(/^\/[a-z]{2}(?:-[a-z]{2})?(?=\/)/i, "");
+    const vault = domain === "poe2vault.com";
+    const vaultArticle = /^\/(?:(?:poe-?2|path-of-exile-2)\/)?(?:skills?|items?|builds?|classes|guides?|gems?|mechanics|bosses|currency|uniques|passives|crafting|quests|articles?|news|wiki|atlas|maps|support-gems|skill-gems)\/[a-z0-9_-]+(?:\/[a-z0-9_-]+){0,2}\/?$/i.test(articlePath);
     const scoped = /(?:^|[-_/])(?:poe-?2|path-of-exile-2)(?:[-_/]|$)/i.test(path);
     const dedicated = domain === "poe2way.com" &&
       /^\/(?:guides?|builds?|news|wiki|mechanics|articles?)\//i.test(path);
-    if (host !== domain || !(scoped || dedicated) ||
-        !/^\/(?:[a-z0-9_-]{1,60}\/){0,4}[a-z0-9][a-z0-9_-]{4,159}(?:\.html)?\/?$/i.test(path) ||
+    if (host !== domain || (vault ? !vaultArticle : !(scoped || dedicated)) ||
+        (domain === "conquestcapped.com" && !/^\/(?:blog|guides?|articles?|news)\//i.test(articlePath) && !/^\/(?:poe-?2|path-of-exile-2)\/(?:blog|guides?|articles?|news)\//i.test(articlePath)) ||
+        /(?:^|[\/_-])(?:cart|boost|boosts|order|orders|purchase|payment|sale|coupon|discount|gold|redirects?|affiliate|login|register)(?:[\/_.-]|$)/i.test(path) ||
+        (!vault && !/^\/(?:[a-z0-9_-]{1,60}\/){0,5}[a-z0-9][a-z0-9_-]{4,159}(?:\.html)?\/?$/i.test(path)) ||
         /(?:^|[\/_-])(?:login|redirect|store|profile|api|search|admin|download|buy|sell|checkout|boosting|shop|ads|user|services|trade|rmt|out|go|signup|register)(?:[\/_.-]|$)/i.test(path) ||
         [...url.searchParams.keys()].some(k => !/^(utm_(source|medium|campaign|content|term)|gclid|fbclid)$/i.test(k)))
-      return "editorial_path";
+      return vault ? "vault_path" : "editorial_path";
   }
   if (domain === "nga.cn") {
     if (!["nga.cn","bbs.nga.cn"].includes(host) || path !== "/read.php" ||
@@ -337,9 +343,6 @@ export function inspectReference(value: unknown) {
 
   // Ignore only the locale prefix for validation. Keep the actual article URL.
   const article = path.replace(/^\/(?:en|us|fr|de|es|it|pt|br|pl|ru|ja|ko|zh|tw|cn|th|tr)(?:-[a-z]{2})?(?=\/)/i, "");
-  if (domain === "poe2vault.com" &&
-      (host !== domain || !/^\/poe2\/(?:skills|items|builds|classes|guides|gems)\/[a-z0-9_-]+(?:\/[a-z0-9_-]+){0,2}\/?$/i.test(article)))
-    return "vault_path";
   if (domain === "poe2startertools.com" &&
       (host !== domain || !/^\/(?:builds|guides)\/poe2-[a-z0-9-]+\/?$/i.test(article)))
     return "starter_path";

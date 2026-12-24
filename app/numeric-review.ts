@@ -58,6 +58,19 @@ export function checkNumbers(body: string, facts: Facts) {
   const audit = { checked: 0, rejected: 0 };
   const replacements = new Set<string>();
   const lines = body.split("\n").map((line) => {
+    // Only closed, explicitly labelled arithmetic. Do not infer a game rule
+    // from a player's stats or equate relative changes with percentage points.
+    const equation = line.normalize("NFKC").replace(/[−–]/g,"-").trim()
+      .match(/^([+-]?\d{1,6}(?:\.\d{1,3})?)\s*%\s*([+-])\s*(\d{1,6}(?:\.\d{1,3})?)\s*(pp|percentage points?|个百分点|個百分點)\s*=\s*([+-]?\d{1,6}(?:\.\d{1,3})?)\s*%[.。]?$/i);
+    if (equation) {
+      const [,base,op,delta,unit,result]=equation;
+      const expected=Number((Number(base)+(op==="+" ? 1 : -1)*Number(delta)).toFixed(3));
+      audit.checked++;
+      if (expected!==Number(result)) {
+        audit.rejected++;
+        line=base+"% "+op+" "+delta+" "+unit+" = "+expected+"%";
+      }
+    }
     const text = reviewText(line)
       .replace(/[*_~\x60]/g, "")
       .replace(/\[(?:D|C)?\d+\]/gi, "")
@@ -224,6 +237,11 @@ export function checkNumbers(body: string, facts: Facts) {
             " before modifiers.",
         );
       if (props.Rarity === "Base" && /\bbase\b/i.test(text)) {
+        const crit = text.match(/\bbase (?:critical (?:hit |strike )?|crit )chance\s*(?:is|:|=|of)?\s*(\d+(?:\.\d+)?)\s*%|\b(\d+(?:\.\d+)?)\s*%\s*base (?:critical (?:hit |strike )?|crit )chance\b/i);
+        const value = Number(props.critical_strike_chance)/100;
+        if (crit && value>0 && Number.isFinite(value) &&
+            !/[-+]\s*\d|[–—]|\b(?:to|at least|at most|up to|more|less|additional|extra|maximum|minimum|not|over|under)\b/i.test(text))
+          check(Number(crit[1]??crit[2])===value,name+" · Base critical hit chance: "+value+"%.");
         const stats = [
           [
             /\b(\d+)\s+(?:base )?(?:es|energy shield)\b/i,
