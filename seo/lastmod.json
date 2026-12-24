@@ -16,7 +16,7 @@
     "date": "2026-12-24"
   },
   "/": {
-    "hash": "2899f75d60a834b28d469588b803fb70497995306e3d8af0cc5b73ab15601cc1",
+    "hash": "84e777df48b2af70ecccec3329ace7adbcf5006ba9955c0e9b9aa7cae2dd7279",
     "date": "2026-12-24"
   },
   "/classes": {
@@ -44,7 +44,7 @@
     "date": "2026-12-23"
   },
   "/updates": {
-    "hash": "f654cc5e0675dd1ffec1fafadbbdfddd8b6e9151d467f9251958c99266241625",
+    "hash": "f149bf72af6e4033fd12d5e530bc89a6220b2700182bebd060cb7a26da08df81",
     "date": "2026-12-24"
   },
   "/database": {
@@ -80,7 +80,7 @@
     "date": "2026-12-24"
   },
   "/database/modifiers": {
-    "hash": "fe0d84c2d6825ee39dc45373ae202961c5611b1bf09d9e5b6413bf6768e132eb",
+    "hash": "e4e37198273c2955515df2bb07439bce61d451689b783a29122a97638e7c8be8",
     "date": "2026-12-24"
   },
   "/database/currency": {
@@ -108,7 +108,7 @@
     "date": "2026-12-21"
   },
   "/legal/privacy-policy": {
-    "hash": "fe70e93c4d0788bb566009fea5c63147355472307dbc0ff441a31cd63252116b",
+    "hash": "50410e5660eef79bf0667206d903b5af7aedd7ff1619f5a1fee4275c33a298d7",
     "date": "2026-12-24"
   },
   "/legal/terms-of-service": {
