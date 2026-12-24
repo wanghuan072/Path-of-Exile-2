@@ -1,3 +1,4 @@
+import { modifierSearchText } from "../../modifier-search";
 import { db } from "../../db";
 import { artworkLookup } from "../../EntityArtwork";
 import { campaignEncounters, library } from "../../library-data";
@@ -34,6 +35,28 @@ export function GET(request: Request) {
     }
   }
   if(full){
+    // Match mechanics to modifier searches, not similarly named skills.
+    const topics: [string,string,string[]][] = [
+      ["Fire Resistance","helmet",["火焰抗性","火抗"]],
+      ["Cold Resistance","helmet",["冰霜抗性","冰抗"]],
+      ["Lightning Resistance","helmet",["闪电抗性","电抗"]],
+      ["Chaos Resistance","helmet",["混沌抗性","混沌抗"]],
+      ["Elemental Resistances","helmet",["元素抗性"]],
+      ["Energy Shield","passives",["能量护盾","能量護盾"]],
+      ["Armour","items",["armor","护甲"]],["Evasion","items",["闪避"]],
+      ["Ignite","Ignite I",["ignited","ignites","点燃"]],
+      ["Bleeding","Bleed I",["bleed","流血"]],["Poison","Poison I",["中毒"]],
+      ["Shock","Shock",["感电"]],["Freeze","Freeze",["冰冻","冻结"]],
+      ["Block","Cast on Block",["格挡"]],["Critical Hit Chance","Cast on Critical",["暴击率"]],
+      ["Life Leech","Life Leech I",["生命偷取"]],["Damage over Time","skill-gems",["持续伤害"]],
+    ];
+    const mods=catalog.list("modifiers").map(modifierSearchText);
+    for(const [name,art,aliases] of topics){
+      if(!mods.some(m=>m.includes(name.toLowerCase())))continue;
+      const src=cards.find(c=>c.name===art)?.src ??
+        "/images/"+(["helmet","items","passives"].includes(art)?art:"skill-gems")+".webp";
+      cards.push({name,aliases,kind:"modifiers",src,detail:name==="Ignite"?"Chance to ignite on gear":"Find matching affixes"});
+    }
     for(const {name,act,location} of campaignEncounters()?.items??[]){
       const src=image(campaignArtId(act,name,location))?.src;
       if(src)cards.push({name,kind:"bosses/campaign",src,detail:"Act "+act+" · "+location});

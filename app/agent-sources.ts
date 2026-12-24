@@ -16,6 +16,7 @@ import { hasNonLatinText } from "./player-language";
 type SearchMessage = {
   search_results?: unknown;
   search_info?: { search_results?: unknown };
+  web_search_results?: unknown;
   annotations?: unknown;
   content?: unknown;
 };
@@ -55,6 +56,10 @@ export class SearchSources {
     const before = this.rows.length;
     for (const [path, group] of Object.entries({
       message: choice?.message?.search_results,
+      messageWeb: choice?.message?.web_search_results,
+      deltaWeb: choice?.delta?.web_search_results,
+      rootWeb: (frame as SearchMessage)?.web_search_results,
+      choiceInfo: (choice as SearchMessage)?.search_info?.search_results,
       messageInfo: choice?.message?.search_info?.search_results,
       deltaInfo: choice?.delta?.search_info?.search_results,
       rootInfo: (frame as SearchMessage)?.search_info?.search_results,
@@ -91,21 +96,23 @@ export class SearchSources {
       if (group === undefined) continue;
       // Some gateways wrap the native rows. Never parse assistant prose or
       // synthesize a result index from its position in a returned array.
-      const rows = Array.isArray(group) ? group : (group as {results?: unknown})?.results;
+      const bucket = group as {results?:unknown;search_results?:unknown;items?:unknown};
+      const rows = Array.isArray(group) ? group : bucket?.results ?? bucket?.search_results ?? bucket?.items;
       if (!Array.isArray(rows)) {
         this.invalidFields++;
         continue;
       }
       this.paths[path] = (this.paths[path] ?? 0) + rows.length;
       this.truncated += Math.max(0, rows.length - 64);
-      for (const row of rows.slice(0, 64)) {
+      for (const raw of rows.slice(0, 64)) {
+        const row = raw?.url_citation && !raw.url ? {...raw.url_citation,index:raw.url_citation.index??raw.index} : raw;
         if (typeof row?.url !== "string" || !row.url.trim()) {
           this.missingUrl++;
           continue;
         }
 
         // Keep different IDs for the same URL and conflicting URLs for the same ID.
-        const snippet = typeof row.snippet==="string" && row.snippet.trim() ? row.snippet : [row.excerpt,row.description].find(
+        const snippet = typeof row.snippet==="string" && row.snippet.trim() ? row.snippet : [row.excerpt,row.description,row.summary,row.content].find(
           v=>typeof v==="string" && v.trim() && !/<[^>]+>|https?:\/\//i.test(v),
         );
         const key = JSON.stringify([
@@ -200,6 +207,11 @@ function sentenceKey(s: string) {
     .replace(/\b(?:grants|provides|gives) (?=[+-]?\d)/g,"grants ")
     .replace(/\b(?:per second|each second)\b/g,"per second")
     .replace(/\b(?:when|while) (?:you are|you're) /g,(part)=>part.replace("you're","you are"))
+    .replace(/^the default maximum for elemental or chaos resistances is (\d+%)$/,"elemental or chaos resistance cap is $1 by default")
+    .replace(/^(?:the )?default maximum (fire|cold|lightning|chaos|elemental) resistance is (\d+%)$/,"$1 resistance cap is $2 by default")
+    .replace(/^by default,? (.+)$/,"$1 by default")
+    .replace(/^([a-z ]+) (?:has a (?:base|default) duration of|lasts for) ([\d.]+) seconds?(?: by default)?$/, (raw,subject,value)=>
+      subject+" lasts "+value+" seconds"+(/default|base duration/.test(raw)?" by default":""))
     .replace(/\b(?:sec|secs|seconds)\b/g,"seconds")
     .replace(/\b(?:applies|inflicts) (ignite|shock|freeze|poison|bleeding) on hit\b/g,"inflicts $1 on hit")
     .replace(/^(fire|cold|lightning|chaos|physical) damage taken is reduced by (\d+(?:\.\d+)?)%$/,"$2% reduced $1 damage taken")
@@ -208,9 +220,54 @@ function sentenceKey(s: string) {
     .replace(/^(attack speed|cast speed|movement speed|maximum life|maximum mana) is (increased|reduced) by (\d+(?:\.\d+)?%)$/,"$3 $2 $1")
     // Only canonicalize a closed subject and predicate, retaining all
     // conditions, signs and qualifiers outside the matched phrase.
+    .replace(/^(?:the )?(?:base|default) (fire|cold|lightning|chaos|elemental) resistance (?:cap|maximum) is (\d+%)$/,"$1 resistance cap is $2 by default")
     .replace(/\b(fire|cold|lightning|chaos|elemental) resistance (?:is capped at|has a cap of) ([+-]?\d+(?:\.\d+)?%)/g,"$1 resistance cap is $2")
     .replace(/\b(?:the )?cap (?:on|for) (fire|cold|lightning|chaos|elemental) resistance is /g,"$1 resistance cap is ")
     .replace(/\b(grants|adds|gives|provides) ([+-]?\d+(?:\.\d+)?%) to /g,"grants $2 to ");
+}
+// Project only unconditional clauses from named glossary records. Do not
+// infer a character's current stats from a default or an absolute limit.
+export function glossaryFacts(name:string,body:string){
+  const facts:string[]=[];
+  for(const line of passages(body)){
+    const rule=line.match(/^([a-z ]+) is an Ailment that deals (Fire|Cold|Lightning|Chaos|Physical) damage over time, and lasts (?:for )?(\d+(?:\.\d+)?) seconds by default\.$/i);
+    if(rule && rule[1].toLowerCase()===name.toLowerCase()){
+      facts.push(name+" deals "+rule[2]+" damage over time.",name+" lasts "+rule[3]+" seconds by default.");
+    }
+    const cap=line.match(/^The default maximum for Elemental or Chaos resistances is (\d+)%\.$/i);
+    if(name==="Maximum Resistances" && cap){
+      for(const type of ["Fire","Cold","Lightning","Elemental","Chaos","Elemental or Chaos"])
+        facts.push(type+" resistance cap is "+cap[1]+"% by default.");
+    }
+  }
+  return facts;
+}
+// Bind defaults to their own subject, unit and verified database path.
+export function reviewDefaults(body:string,articles:GamePage[],audit:{checked:number;rejected:number}){
+  const values=new Map<string,Set<string>>();
+  for(const page of articles){
+    if(page.origin!=="skill" || page.url!=="https://poe2db.tw/us/"+page.name.replaceAll(" ","_")) continue;
+    for(const fact of glossaryFacts(page.name,page.body)){
+      const m=sentenceKey(fact).match(/^(.+?) (\d+(?:%| seconds)) by default$/);
+      if(!m)continue;
+      const set=values.get(m[1])??new Set<string>();
+      set.add(m[2]);
+      values.set(m[1],set);
+    }
+  }
+  if(!values.size)return body;
+  return body.replace(/[^\n]+?(?=[.!?](?:\s|$)|\n|$)[.!?]?/g, sentence=>{
+    const plain=sentence.replace(/\[(?:[CD]?\d+)\]/gi,"").trim().replace(/^(?:[-•]|\d+[.)])\s+/,"").replace(/\s+\.$/,".");
+    const m=sentenceKey(plain).match(/^(.+?) (\d+(?:\.\d+)?(?:%| seconds)) by default$/);
+    if(!m)return sentence;
+    const options=values.get(m[1]);
+    if(options?.size!==1)return sentence;
+    const correct=[...options][0];
+    audit.checked++;
+    if(options.has(m[2]))return sentence;
+    audit.rejected++;
+    return sentence.replace(/\d+(?:\.\d+)?(?:\s*%|\s+(?:seconds?|secs?))(?!\])/i,correct);
+  });
 }
 function passages(s: string) {
   return s.split(/(?<=[.!?])\s+|[。！？\n]/).map(v=>v.trim()).filter(Boolean);
@@ -470,6 +527,11 @@ export function linkAnswer(
   }
   independent.forEach((url,i)=>indexEvidence("D"+(i+1),url,articles[i].body));
   community.forEach((url,i)=>indexEvidence("C"+(i+1),url,reports[i].body,true));
+  independent.forEach((url,i)=>{
+    const article=articles[i];
+    if(url && article.origin==="skill" && new URL(url).pathname==="/us/"+article.name.replaceAll(" ","_"))
+      indexEvidence("D"+(i+1),url,glossaryFacts(article.name,article.body).join("\n"));
+  });
   for (const [id,url] of ids) {
     if (!url || conflicts.has(id)) continue;
     for (const snippet of snippets.get(url) ?? []) indexEvidence(String(id),url,snippet);
@@ -614,7 +676,8 @@ export function linkAnswer(
     if (values.length) claimChecks.percentChecked++;
     let compatibleValues=false;
     const matched = candidate.excerpts.some((excerpt) =>
-      passages(excerpt).some((line) => {
+      [...passages(excerpt), ...(tier==="database" && referenceLink(source.url)?.host==="poe2db.tw" &&
+        new URL(source.url).pathname==="/us/"+source.title.replaceAll(" ","_") ? glossaryFacts(source.title,excerpt) : [])].some((line) => {
         const snippet = line.trim();
         if (scope && (!usableSource(snippet,scope) || !usableSource(source.title,scope))) return false;
         if (plan?.comparison && stated.length && !versionScopes(source.title+" "+snippet).length)

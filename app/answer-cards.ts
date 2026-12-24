@@ -1,6 +1,6 @@
 export const cardKinds = {
   "skill-gems":"Skill gem", "support-gems":"Support gem",
-  items:"Equipment", currency:"Currency", classes:"Class",
+  modifiers:"Related modifiers", items:"Equipment", currency:"Currency", classes:"Class",
   "bosses/campaign":"Campaign boss", "bosses/endgame":"Endgame boss",
 };
 export type CardKind = keyof typeof cardKinds;
@@ -24,7 +24,7 @@ export function cardIndex(cards:AnswerCard[]) {
     for(const raw of [card.name,...(card.aliases??[])]){
       const label=normalize(raw);
       const key=label.toLowerCase();
-      if(!key || /^(?:support|attack|block|life|mana|damage|armour|evasion|resistance|accuracy|chance|level|fire|cold|lightning|poison|ignite|shock|freeze|bleeding|burning|stun|pierce|chain|blind|rage|speed|strength|dexterity|intelligence|spirit|energy shield|critical hit|exposure|on hit)$/.test(key)) continue;
+      if(!key || (card.kind!=="modifiers" && /^(?:support|attack|block|life|mana|damage|armour|evasion|resistance|accuracy|chance|level|fire|cold|lightning|poison|ignite|shock|freeze|bleeding|burning|stun|pierce|chain|blind|rage|speed|strength|dexterity|intelligence|spirit|energy shield|critical hit|exposure|on hit)$/.test(key))) continue;
       const prior=names.get(key);
       if(prior===undefined) names.set(key,{label,card});
       else if(prior && (cardHref(prior.card)!==cardHref(card) || prior.card.src!==card.src))
@@ -57,7 +57,7 @@ export function matchCards(index:ReturnType<typeof cardIndex>, lines:string[]){
         const next=start+label.length;
         if(!lower.startsWith(label.toLowerCase(),start))continue;
         if(/[a-z0-9]/i.test(label.at(-1)!) && /[a-z0-9]/i.test(lower[next]??""))continue;
-        if(!label.includes(" ") && text.slice(start,next)!==label)continue;
+        if(card.kind!=="modifiers" && !label.includes(" ") && text.slice(start,next)!==label)continue;
         end=next;
         const href=cardHref(card);
         if(!seen.has(href)){

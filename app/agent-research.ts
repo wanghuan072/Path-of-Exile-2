@@ -15,7 +15,7 @@ import {
   completedText,
   ProviderFailure,
 } from "./agent-provider";
-import { SearchSources, linkAnswer } from "./agent-sources";
+import { SearchSources, linkAnswer, reviewDefaults, glossaryFacts } from "./agent-sources";
 import { cleanEnglish, englishQuestion, hasNonLatinText } from "./player-language";
 import { setSearching } from "./ai-usage";
 import type { Quality } from "./billing/store";
@@ -143,6 +143,7 @@ export async function answerTurn(
                 pages.map(({ name, origin, body }, i) => ({
                   citation: "[D" + (i + 1) + "]",
                   evidenceType: referenceLink(pages[i].url)?.tier,
+                  ...(origin==="skill" && glossaryFacts(name,body).length ? {rules:glossaryFacts(name,body)} : {}),
                   name,
                   origin,
                   body,
@@ -214,6 +215,7 @@ export async function answerTurn(
     const verified = await verifiedSearchRows(sources.rows, signal);
     const [body,next=""] = draft.split(/^[ \t]*(?:\*\*)?NEXT_QUESTIONS:(?:\*\*)?/im);
     const checked = checkNumbers(polish(body), local);
+    checked.body = reviewDefaults(checked.body,pages,checked.audit);
     const count = payload?.usage?.tool_usage?.web_search_call;
     const providerSearches =
       Number.isSafeInteger(count) && count >= 0 ? count : undefined;

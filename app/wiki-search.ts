@@ -359,11 +359,12 @@ export async function wikiBatch(
 // Only fetch a canonical skill from the catalogue, never a model-provided URL.
 const skillsCache = new Map<string, { expires: number; body: string }>();
 let skillPause = 0;
-export async function liveSkill(name: string, signal: AbortSignal) {
+export async function liveSkill(name: string, signal: AbortSignal, glossary = false) {
   if (!wikiSearchTerms(name) || signal.aborted) return;
   const slug = name.replaceAll(" ", "_");
   const url = "https://poe2db.tw/us/" + encodeURIComponent(slug);
-  const hit = skillsCache.get(url);
+  const cacheKey = glossary ? "rule:"+url : url;
+  const hit = skillsCache.get(cacheKey);
   if (hit && hit.expires > Date.now())
     return { name, source: [url], body: hit.body };
   if (skillPause > Date.now()) return;
@@ -387,11 +388,23 @@ export async function liveSkill(name: string, signal: AbortSignal) {
       const chunk = await reader.read();
       if (chunk.done) break;
       html += chunk.value;
+      if (glossary && html.includes("</head>")) break;
     }
   } finally {
     await reader.cancel();
   }
-  if (!html.includes("<title>" + slug + " - PoE2DB,")) return;
+  if (![slug,name].some(label=>html.includes("<title>" + label + " - PoE2DB,"))) return;
+  if (glossary) {
+    // Fixed catalogue only. Never use gem support text or a passive's bonus
+    // as the definition of the homonymous mechanic.
+    const body = html.match(/<meta property="og:description" content="([^"]{30,4000})"/i)?.[1]
+      .replace(/&amp;/g,"&").replace(/\s+/g," ").trim();
+    if (!body || !name.toLowerCase().split(" ").every(term=>body.toLowerCase().includes(term)) ||
+        /^(?:supports? |[+\d-])|[<>]/i.test(body)) return;
+    if (skillsCache.size >= 120) skillsCache.delete(skillsCache.keys().next().value!);
+    skillsCache.set(cacheKey,{body,expires:Date.now()+600000});
+    return {name,source:[url],body};
+  }
   const fields = [
     ...html
       .slice(0, 128000)

@@ -1377,6 +1377,26 @@ check("controlled rewording preserves actor, quantity and eligibility",()=>{
   assert.equal(linkAnswer("The player takes extra physical damage [1].",[{...row,snippet:"The enemy takes extra physical damage."}]).cited,0);
   assert.equal(linkAnswer("Example grants extra armour [1].",[{...row,snippet:"Example grants extra armour only while moving."}]).cited,0);
 });
+check("structured search rows keep explicit IDs across response shapes",()=>{
+  const sources=new SearchSources();
+  sources.collect({choices:[{message:{web_search_results:{items:[{index:9,url:page.url,title:page.name,summary:page.snippet}]}}}]});
+  assert.equal(sources.rows[0].snippet,page.snippet);
+  assert.equal(linkAnswer(page.snippet.slice(0,-1)+" [9].",sources.rows).cited,1);
+});
+check("glossary clauses are tied to subject, unit and default scope",async()=>{
+  const {reviewDefaults}=await import("../app/agent-sources.ts");
+  const pages=[{name:"Poison",origin:"skill",url:"https://poe2db.tw/us/Poison",
+    body:"Poison is an Ailment that deals Chaos damage over time, and lasts 4 seconds by default."},
+    {name:"Maximum Resistances",origin:"skill",url:"https://poe2db.tw/us/Maximum_Resistances",
+    body:"The default maximum for Elemental or Chaos resistances is 75%. Maximum resistances cannot be raised above 90%."}];
+  const audit={checked:0,rejected:0};
+  const answer=reviewDefaults("Poison lasts 7 seconds by default. The default cold resistance cap is 78%. Your cold resistance is 49%.",pages,audit);
+  assert.deepEqual(audit,{checked:2,rejected:2});
+  assert.match(answer,/4 seconds.*75%.*49%/);
+  assert.equal(linkAnswer(answer,[],[],new Map(),pages).cited,2);
+  for(const wrong of ["Poison lasts 9 seconds by default","Poison deals Cold damage over time","Your cold resistance is 75%"])
+    assert.equal(linkAnswer(wrong+" [D1][D2].",[],[],new Map(),pages).cited,0);
+});
 let failed = 0;
 for (const [name, fn] of cases) {
   try {

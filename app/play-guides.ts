@@ -61,14 +61,16 @@ const catalogue = paths.filter(path => /^\/(?:guide|items|classes|builds)\/[a-z0
   return { path, name };
 });
 const aliases: Record<string, string[]> = {
-  Ignite: ["ignited","ignites","点燃","引燃"], Bleeding: ["bleed","流血"],
-  Poison: ["poisoned","中毒"], Freeze: ["frozen","冻结","冰冻"], Shock: ["shocked","感电"],
+  Ignite: ["ignited","ignites","igniting","点燃","引燃"], Bleeding: ["bleed","bleeds","流血"],
+  Poison: ["poisoned","poisoning","中毒"], Freeze: ["frozen","freezing","冻结","冰冻"], Shock: ["shocked","感电"],
   "Damage over Time": ["dot","持续伤害","持續傷害"], Armour: ["armor","护甲","護甲"],
   Evasion: ["闪避","閃避"], "Ailment Threshold": ["异常状态门槛","异常阈值"],
   "Weapon Sets": ["weapon swap","weapon set","切换武器","武器组"],
   Crafting: ["craft", "crafts", "制作", "打造"], Atlas: ["异界图鉴", "舆图"],
   Anoints: ["anoint", "anointing", "灌注", "涂油"], Waystones: ["waystone", "引路石"],
-  "Energy Shield": ["能量护盾"], Resistances: ["resistance", "抗性"],
+  "Energy Shield": ["能量护盾"], Resistances: ["resistance", "抗性","火抗","冰抗","电抗"],
+  "Maximum Resistances":["maximum resistance","resistance cap","抗性上限"],
+  Block:["blocking","格挡"], "Life Leech":["生命偷取"], "Stun":["stunned","眩晕"],
   "Support Gems": ["support gem", "辅助宝石"], Levelling: ["leveling", "练级"],
   Leveling: ["levelling", "练级"], "Soul Cores": ["soul core", "灵魂核心"],
   "Skill Tree": ["passive tree", "天赋树"], "Chaos Orb": ["混沌石"],

@@ -1,4 +1,5 @@
 import { Preview } from "./Preview";
+import { modifierSearchText } from "./modifier-search";
 import { BaseChoice, SlotLinks } from "./ModifierControls";
 import { tdk } from "../seo/tdk";
 import { cache } from "react";
@@ -189,9 +190,7 @@ function Mods({ p }: { p: Params }) {
             .toLowerCase()
             .includes(p.stat.toLowerCase())) &&
         (!p.q ||
-          [x.name, ...x.aliases, effect(x), label(String(x.props.Group))]
-            .join(" ")
-            .toLowerCase()
+          modifierSearchText(x)
             .includes(p.q.trim().toLowerCase())),
     );
   if (p.sort === "name") rows.sort(alpha);

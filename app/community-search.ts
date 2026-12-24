@@ -140,9 +140,15 @@ function words(text: string) {
     " "
   );
 }
+const topicVariants = [
+  ["ignite","ignited","igniting","ignites"],["freeze","frozen","freezing"],
+  ["poison","poisoned","poisoning"],["bleed","bleeding","bleeds"],
+  ["shock","shocked","shocking"],["armour","armor"],["resistance","resistances"],
+  ["stun","stunned","stuns"],["block","blocking","blocked"],
+];
 function topicForms(term: string) {
   const base = forumWords(term).replace(/^the (?=\w+ \w+)/, "");
-  const forms = [base];
+  const forms = [...(topicVariants.find(group=>group.includes(base)) ?? [base])];
   if (base.length >= 5 && !base.endsWith("s"))
     forms.push(base.replace(/([^aeiou])y$/, "$1ie") + "s");
   return forms;
@@ -211,7 +217,7 @@ export async function forumReports(
   }
   if (!first && history.size) count(stats, "fromIndex");
   if (
-    ![...history.values()].some((p) => relevance(p.name)) &&
+    ![...history.values()].some((p) => focus.length ? focused(p.name) : relevance(p.name)) &&
     first.includes("/forum/" + boardPath + "/page/2")
   ) {
     const cursor = progress.get(board) ?? { next: 2, after: 0 };
@@ -241,16 +247,27 @@ export async function forumReports(
     if (score && !hits.some((p) => p.id === h.id)) hits.push({ ...h, score });
   }
   hits.sort((a, b) => b.score - a.score || Number(b.id) - Number(a.id));
-  // Fill a spare slot with a matching indexed discussion from the other
-  // board. Keep the same two-thread budget and the original board provenance.
+  // Include matching discussions from either board.
   const historical = new Set<string>();
   if (board === "2214") for (const hit of hits) historical.add(hit.id);
   for (const row of matching) {
-    if (hits.length >= 2 && !focused(row.topics.join(" "))) continue;
+    if (hits.length >= 4 && !focused(row.topics.join(" "))) continue;
     if (row.board === board || hits.some(h => h.id === row.id)) continue;
     hits.push({ id: row.id, name: "Forum discussion · " + row.topics.join(" · "), score: row.topics.filter(match).length });
     if (row.board === "2214") historical.add(row.id);
     count(stats, "otherBoard");
+  }
+  if (focus.length && !hits.some(hit=>focused(hit.name)) && !signal.aborted) {
+    // One bounded read from the other PoE 2 board, using only the board ID.
+    const other=board==="2214"?"2216":"2214";
+    const html=await forum("view-forum/"+other,signal,stats).catch(()=>"");
+    for(const {name,id} of forumTitles(html,other)){
+      count(stats,"titles");
+      if(!focused(name) || hits.some(hit=>hit.id===id)) continue;
+      hits.push({name,id,score:relevance(name)});
+      if(other==="2214")historical.add(id);
+      count(stats,"otherBoard");
+    }
   }
   if (focus.length) {
     for (const hit of hits) if (focused(hit.name)) hit.score += terms.length + 1;
@@ -259,8 +276,8 @@ export async function forumReports(
   stats.matches = hits.length;
   const results = await Promise.allSettled(
     hits
-      .slice(0, 2)
-      .map(async ({name,id}) => (await readThread(name,id,terms,signal,stats))
+      .slice(0, 4)
+      .map(async ({name,id}) => (await readThread(name,id,focus.length ? focus : terms,signal,stats))
         .map(row => ({ ...row, historical: historical.has(id) }))),
   );
   const found = results.flatMap((r) =>

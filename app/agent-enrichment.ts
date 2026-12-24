@@ -284,8 +284,12 @@ export async function independentPages(
   stats: ForumStats,
   plan?: VersionPlan,
 ) {
+  const mechanics = fieldTopics(question).filter(t=>names.includes(t) &&
+    /^(?:Ignite|Poison|Bleeding|Block|Armour|Evasion|Energy Shield|Resistances|Maximum Resistances|Life Leech|Stun|Ailment Threshold|Armour Break|Critical Hit Chance|Electrocute)$/i.test(t));
+  if(mechanics.includes("Resistances") && !mechanics.includes("Maximum Resistances"))
+    mechanics.push("Maximum Resistances");
   const subjects = [
-    ...new Set([...skills.slice(0, 4), ...names, ...skills.slice(4)].map(wikiSearchTerms).filter(Boolean)),
+    ...new Set([...mechanics.slice(0,3), ...skills.slice(0, 4), ...names, ...skills.slice(4)].map(wikiSearchTerms).filter(Boolean)),
   ].slice(0, 6);
   if (!subjects.length || signal.aborted) return [];
   const gems = [...new Set(skills)]
@@ -371,8 +375,8 @@ export async function independentPages(
       read("guide", () => liveGuides(gems, deadline)),
     ...(process.env.AI_LIVE_SKILLS === "0"
       ? []
-      : gems.map((n) =>
-          read("skill", async () => [await liveSkill(n, deadline)]),
+      : [...new Set([...mechanics,...gems])].slice(0,5).map((n) =>
+          read("skill", async () => [await liveSkill(n, deadline, mechanics.includes(n))]),
         )),
   ]);
   signal.throwIfAborted();

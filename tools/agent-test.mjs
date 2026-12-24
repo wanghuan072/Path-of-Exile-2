@@ -204,6 +204,19 @@ assert.match(
   /^Rewards/,
 );
 {
+  {
+    const {liveSkill}=await import("../app/wiki-search.ts");
+    const savedFetch=globalThis.fetch;
+    try {
+      globalThis.fetch=async url=>{
+        assert.equal(url,"https://poe2db.tw/us/Maximum_Resistances");
+        return new Response('<title>Maximum Resistances - PoE2DB, Path of Exile Wiki us</title><meta property="og:description" content="The default maximum for Elemental or Chaos resistances is 75%." /></head>',{headers:{"Content-Type":"text/html"}});
+      };
+      const article=await liveSkill("Maximum Resistances",new AbortController().signal,true);
+      assert.match(article.body,/75%/);
+      assert.equal(await liveSkill("Maximum Resistances",new AbortController().signal),undefined);
+    } finally { globalThis.fetch=savedFetch; }
+  }
   const { independentPages } = await import("../app/agent-enrichment.ts");
   const settings = {...process.env};
   process.env.AI_PLAY_GUIDES = "1";

@@ -16,4 +16,7 @@ assert.deepEqual(names("https://example.com/Goldrim","Ranger, Abiding Hex, The A
 assert.deepEqual([...matchCards(index,["Intro","Ranger","Goldrim"]).keys()],[1,2]);
 assert.equal(cardHref(matchCards(index,["Ranger"]).get(0)[0]),"/classes/ranger");
 assert.equal(cardHref(card("A & B","items")),"/database/items?q=A%20%26%20B");
+const mods=cardIndex([card("Ignite"),card("Ignite","modifiers",["点燃"]),card("Cold Resistance","modifiers")]);
+const hits=[...matchCards(mods,["Check cold resistance and ignite.","点燃"]).values()].flat();
+assert.deepEqual(hits.map(cardHref),["/database/modifiers?q=Cold%20Resistance","/database/modifiers?q=Ignite"]);
 console.log("Answer card matching and navigation passed.");

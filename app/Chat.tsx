@@ -24,7 +24,6 @@ import {
   History,
   MessageSquare,
   Minimize,
-  ExternalLink,
   Plus,
   Minus,
   X,
@@ -176,7 +175,7 @@ function useAnswerCards(body:string,writing:boolean) {
   useEffect(()=>{
     if(writing || index)return;
     let active=true;
-    indexRequest ??= fetch("/api/assistant-skills?catalog=2").then(async response=>{
+    indexRequest ??= fetch("/api/assistant-skills?catalog=2&v=3").then(async response=>{
       if(!response.ok)throw Error();
       return cardIndex(await response.json());
     });
@@ -224,7 +223,7 @@ function ReplyText({ text, sources=[], writing=false,expected }: {expected?:numb
     for(const hit of value.matchAll(matcher)){
       const label=hit[0].replaceAll("’","'");
       const found=mentions.find(m=>m.label===label ||
-        (m.label.includes(" ") && m.label.toLowerCase()===label.toLowerCase()));
+        ((m.card.kind==="modifiers" || m.label.includes(" ")) && m.label.toLowerCase()===label.toLowerCase()));
       if(!found)continue;
       const href=cardHref(found.card);
       if(linked.has(href))continue;
@@ -243,8 +242,7 @@ function ReplyText({ text, sources=[], writing=false,expected }: {expected?:numb
       const ref=links[n-1];
       if(!ref)return null;
 
-      return <a key={i} className={s.citation} href={ref.url} target="_blank" rel="noopener noreferrer nofollow"
-        title={view.entries[n-1].source.title} aria-label={`Source ${n}: ${view.entries[n-1].source.title} (opens in a new tab)`}>[{n}]</a>;
+      return <sup key={i} className={s.citation} title={view.entries[n-1].source.title}>[{n}]</sup>;
     });
   }
   const inline = (value: string) =>
@@ -294,19 +292,10 @@ function ReplyText({ text, sources=[], writing=false,expected }: {expected?:numb
   }
   return <div className={s.reply} data-writing={writing||undefined} aria-busy={writing}>
     {blocks}
-    {!writing && view.cited>0 && <div className={s.sourceStrip}>
-      <b>Sources</b>
-      {links.slice(0,Math.min(3,view.cited)).map((ref,i)=>ref &&
-        <a key={i} href={ref.url} title={view.entries[i].source.title} target="_blank" rel="noopener noreferrer nofollow">
-          <span>{i+1}</span>{ref.host}<ExternalLink size={12}/>
-        </a>)}
-    </div>}
     {!writing && (view.unavailable>0 || (expected!=null && expected!==view.cited)) && <small>Some references are unavailable. Refresh the page to load the latest source list.</small>}
-    {!writing && links.some(Boolean) && <details className={s.researchLinks}>
+    {!writing && view.cited>0 && <details className={s.researchLinks}>
       <summary>Web sources · {links.filter(Boolean).length} from {domains} {domains === 1 ? "site" : "sites"} · {view.cited} cited</summary>
-      {links.map((ref,i)=>ref && <a key={i} href={ref.url} target="_blank" rel="noopener noreferrer nofollow">
-        <span>[{i+1}]</span><span>{view.entries[i].source.title}<small>{ref.host} · {ref.tier} · {i<view.cited?"Cited in answer":"Background"}</small></span><span aria-hidden="true">↗</span>
-      </a>)}
+      {links.slice(0,view.cited).map((ref,i)=>ref && <p key={i}>[{i+1}] {view.entries[i].source.title} · {ref.tier}</p>)}
     </details>}
   </div>;
 }
