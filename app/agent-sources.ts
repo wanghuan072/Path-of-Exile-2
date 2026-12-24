@@ -209,6 +209,7 @@ function sentenceKey(s: string) {
     .replace(/\b(?:when|while) (?:you are|you're) /g,(part)=>part.replace("you're","you are"))
     .replace(/^the default maximum for elemental or chaos resistances is (\d+%)$/,"elemental or chaos resistance cap is $1 by default")
     .replace(/^(?:the )?default maximum (fire|cold|lightning|chaos|elemental) resistance is (\d+%)$/,"$1 resistance cap is $2 by default")
+    .replace(/\blasts for (\d+(?:\.\d+)? seconds? by default)$/,"lasts $1")
     .replace(/^by default,? (.+)$/,"$1 by default")
     .replace(/^([a-z ]+) (?:has a (?:base|default) duration of|lasts for) ([\d.]+) seconds?(?: by default)?$/, (raw,subject,value)=>
       subject+" lasts "+value+" seconds"+(/default|base duration/.test(raw)?" by default":""))
@@ -242,11 +243,31 @@ export function glossaryFacts(name:string,body:string){
   }
   return facts;
 }
+// Two adjacent, independent database statements can be joined in prose.
+// Preserve both clauses verbatim, including qualifiers and numeric order.
+function boundRules(body:string){
+  const lines=passages(body);
+  const rules:string[]=[];
+  for(const [i,line] of lines.entries()){
+    if(!/\d+(?:%| seconds?\b)/i.test(line) || line.length>240)continue;
+    rules.push(line);
+    const next=lines[i+1];
+    if(next && next.length<=200 && /\d+(?:%| seconds?\b)/i.test(next) &&
+        /\.$/.test(line) && /^[A-Z]/.test(next) &&
+        !/^(?:it|this|these|that|those|they|however|unless|except|if|when)\b/i.test(next)){
+      rules.push(line.slice(0,-1)+", and "+next);
+    }
+  }
+  return rules;
+}
+
 // Bind defaults to their own subject, unit and verified database path.
 export function reviewDefaults(body:string,articles:GamePage[],audit:{checked:number;rejected:number}){
   const values=new Map<string,Set<string>>();
+  const rules=new Set<string>();
   for(const page of articles){
     if(page.origin!=="skill" || page.url!=="https://poe2db.tw/us/"+page.name.replaceAll(" ","_")) continue;
+    for(const rule of boundRules(page.body)) rules.add(sentenceKey(rule));
     for(const fact of glossaryFacts(page.name,page.body)){
       const m=sentenceKey(fact).match(/^(.+?) (\d+(?:%| seconds)) by default$/);
       if(!m)continue;
@@ -255,9 +276,13 @@ export function reviewDefaults(body:string,articles:GamePage[],audit:{checked:nu
       values.set(m[1],set);
     }
   }
-  if(!values.size)return body;
+  if(!values.size && !rules.size)return body;
   return body.replace(/[^\n]+?(?=[.!?](?:\s|$)|\n|$)[.!?]?/g, sentence=>{
     const plain=sentence.replace(/\[(?:[CD]?\d+)\]/gi,"").trim().replace(/^(?:[-•]|\d+[.)])\s+/,"").replace(/\s+\.$/,".");
+    if(rules.has(sentenceKey(plain))){
+      audit.checked+=plain.match(/\d+(?:%| seconds?\b)/gi)?.length??0;
+      return sentence;
+    }
     const m=sentenceKey(plain).match(/^(.+?) (\d+(?:\.\d+)?(?:%| seconds)) by default$/);
     if(!m)return sentence;
     const options=values.get(m[1]);
@@ -530,7 +555,7 @@ export function linkAnswer(
   independent.forEach((url,i)=>{
     const article=articles[i];
     if(url && article.origin==="skill" && new URL(url).pathname==="/us/"+article.name.replaceAll(" ","_"))
-      indexEvidence("D"+(i+1),url,glossaryFacts(article.name,article.body).join("\n"));
+      indexEvidence("D"+(i+1),url,[...glossaryFacts(article.name,article.body),...boundRules(article.body)].join("\n"));
   });
   for (const [id,url] of ids) {
     if (!url || conflicts.has(id)) continue;
@@ -677,7 +702,7 @@ export function linkAnswer(
     let compatibleValues=false;
     const matched = candidate.excerpts.some((excerpt) =>
       [...passages(excerpt), ...(tier==="database" && referenceLink(source.url)?.host==="poe2db.tw" &&
-        new URL(source.url).pathname==="/us/"+source.title.replaceAll(" ","_") ? glossaryFacts(source.title,excerpt) : [])].some((line) => {
+        new URL(source.url).pathname==="/us/"+source.title.replaceAll(" ","_") ? [...glossaryFacts(source.title,excerpt),...boundRules(excerpt)] : [])].some((line) => {
         const snippet = line.trim();
         if (scope && (!usableSource(snippet,scope) || !usableSource(source.title,scope))) return false;
         if (plan?.comparison && stated.length && !versionScopes(source.title+" "+snippet).length)

@@ -1394,6 +1394,15 @@ check("glossary clauses are tied to subject, unit and default scope",async()=>{
   assert.deepEqual(audit,{checked:2,rejected:2});
   assert.match(answer,/4 seconds.*75%.*49%/);
   assert.equal(linkAnswer(answer,[],[],new Map(),pages).cited,2);
+  const composite="The default maximum for Elemental or Chaos resistances is 75%, and maximum resistances cannot be raised above 90%";
+  const replay={checked:0,rejected:0};
+  const reviewed=reviewDefaults(composite+" [D2].",pages,replay);
+  assert.equal(replay.checked,2);
+  reviewDefaults("Poison is an ailment that deals Chaos damage over time, and lasts for 4 seconds by default [D1].",pages,replay);
+  assert.equal(replay.checked,3);
+  assert.equal(linkAnswer(reviewed,[],[],new Map(),pages).cited,1);
+  for(const bad of [composite.replace("75%","90%"),composite.replace("cannot","can"),composite+" unless cursed"])
+    assert.equal(linkAnswer(bad+" [D2].",[],[],new Map(),pages).cited,0);
   for(const wrong of ["Poison lasts 9 seconds by default","Poison deals Cold damage over time","Your cold resistance is 75%"])
     assert.equal(linkAnswer(wrong+" [D1][D2].",[],[],new Map(),pages).cited,0);
 });
