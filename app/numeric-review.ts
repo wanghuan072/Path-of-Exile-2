@@ -57,16 +57,18 @@ export function reviewText(line:string) {
 export function checkNumbers(body: string, facts: Facts) {
   const craft = facts.crafting;
   const gates = facts.modifierLevelRequirements ?? [];
-  const audit = { checked: 0, rejected: 0 };
+  const audit:{checked:number;rejected:number;localPassive?:number} = { checked: 0, rejected: 0 };
   const replacements = new Set<string>();
   // Only correct complete named passive rules. The stat, sign, direction,
   // subject and every qualifier must match. Never treat a character roll as a rule.
   const passiveRules=new Map<string,Set<string>>();
+  const passiveNames=new Set<string>();
   const key=(s:string)=>s.toLowerCase().replace(/\s+/g," ").replace(/\b\d+(?:\.\d+)?(?=%)/g,"#");
   if(facts.screenshot)for(const e of facts.entries??[]){
     if(e.kind!=="passives" || !e.body || !e.name)continue;
     for(const effect of e.body.split("\n")){
       if(!/\d%/.test(effect) || effect.length>200 || /[<>{}\[\]]/.test(effect))continue;
+      passiveNames.add(e.name);
       const label=effect.trim().replace(/\.$/,"");
       const k=key(e.name+": "+label);
       const group=passiveRules.get(k)??new Set<string>();
@@ -76,8 +78,8 @@ export function checkNumbers(body: string, facts: Facts) {
   }
   const lines = body.split("\n").map((line) => {
     if(passiveRules.size && line.includes("%")){
-      const plain=line.replace(/\*\*|[“”"]/g,"").replace(/^\s*[-•]\s+/,"").trim().replace(/\.$/,"");
-      const named=plain.match(/^(.{2,70}?)(?: grants |: )(.+)$/i);
+      const plain=line.replace(/\[(?:D|C)?\d+\]/gi,"").replace(/\*\*|[“”"]/g,"").replace(/^\s*[-•]\s+/,"").trim().replace(/\.$/,"");
+      const named=plain.match(/^(.{2,70}?)(?: grants |: | makes you | lets you | allows you to )(.+)$/i);
       const rule=named && passiveRules.get(key(named[1]+": "+named[2]));
       if(named && rule?.size===1){
         const [correct]=rule;
@@ -87,9 +89,33 @@ export function checkNumbers(body: string, facts: Facts) {
           const expected=values[pos++];
           if(!expected)return v;
           audit.checked++;
+          audit.localPassive=(audit.localPassive??0)+1;
           if(v!==expected)audit.rejected++;
           return expected;
         });
+      }
+      // A literal tooltip quote may sit inside prose with other player
+      // values. Verify only the quoted segment for one explicit subject.
+      if(!named || rule?.size!==1){
+        const subjects=[...passiveNames].filter(name=>
+          new RegExp("(^|[^a-z0-9])"+name.replace(/[.*+?^\x24{}()|[\]\\]/g,"\\$&")+"(?=[^a-z0-9]|$)","i").test(plain));
+        if(subjects.length===1 && !/\b(?:previously|used to|old patch|before patch|formerly|instead of)\b/i.test(plain)){
+          for(const quote of line.matchAll(/[“"]([^"”\n]{5,210}%[^"”\n]{0,175})[”"]/g)){
+            const prefix=line.slice(0,quote.index).replace(/\*\*/g,"").trim().toLowerCase();
+            if(!["",":"," says"," reads"," grants"," states"," says:"," reads:"].some(end=>
+              prefix.endsWith(subjects[0].toLowerCase()+end)))continue;
+            const effect=quote[1].replace(/\*\*/g,"").trim().replace(/\.$/,"");
+            const verified=passiveRules.get(key(subjects[0]+": "+effect));
+            if(verified?.size!==1)continue;
+            const [canonical]=verified;
+            const count=effect.match(/\d+(?:\.\d+)?%/g)?.length??0;
+            audit.checked+=count;
+            if(canonical.toLowerCase()!==effect.toLowerCase()){
+              audit.rejected++;
+              line=line.replace(quote[0],"“"+canonical+"”");
+            }else audit.localPassive=(audit.localPassive??0)+count;
+          }
+        }
       }
     }
     // Only closed, explicitly labelled arithmetic. Do not infer a game rule

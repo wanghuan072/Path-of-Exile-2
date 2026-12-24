@@ -25,7 +25,7 @@ console.log("Answer card matching and navigation passed.");
 
 const screenCards=(question,line)=>[...matchCards(index,[line],question).values()].flat().map(cardHref);
 assert.deepEqual(screenCards("Help with my passive tree","Arc Magnitude near Ranger starting area"),["/skill-tree"]);
-assert.deepEqual(screenCards("看一下装备","Goldrim"),["/database/items","/database/items?q=Goldrim"]);
+assert.deepEqual(screenCards("看一下装备","Goldrim"),["/database/items?q=Goldrim"]);
 assert.deepEqual(screenCards("Analyze this screenshot","Check your support gems."),["/database/support-gems"]);
 assert.deepEqual(screenCards("What boss is this?","Watch for the second slam."),["/database/bosses"]);
 assert.deepEqual(screenCards("My passive tree","My main skill is Lightning Arrow."),["/skill-tree","/database/skill-gems?q=Lightning%20Arrow"]);

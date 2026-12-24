@@ -2528,3 +2528,11 @@
   0%, 100% { opacity: .32; }
   45% { opacity: 1; }
 }
+
+.reply .readingLink {margin: .7em 0 .25em; font-size:.94em}
+.readingLink a {display:inline-flex; align-items:center; gap:.48em; color:#dac8aa; max-width:100%; line-height:1.5}
+.readingLink a strong {color:#f0c681; text-underline-offset:.2em; text-decoration:underline dotted #bb915a}
+.readingLink a:is(:hover,:focus-visible) strong {color:#ffe5ab; text-decoration-style:solid}
+.readingLink a > span:first-child {display:flex; flex:none; align-items:center; justify-content:center; width:24px; height:24px; overflow:hidden}
+.readingLink i {flex:none; background-repeat:no-repeat}
+.readingLink a > span:last-child {min-width:0; overflow-wrap:anywhere}

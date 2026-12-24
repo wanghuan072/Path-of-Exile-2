@@ -24,9 +24,9 @@ export function screenPath(path?:string){
 }
 
 // Match whole labels only. Discard free text, ambiguous names, chat and account labels.
-export type PublicLabel={name:string;entity?:string;aliases?:string[]};
+export type PublicLabel={kind?:string;detail?:string;name:string;entity?:string;aliases?:string[]};
 export function matchLabels(text:string,rows:PublicLabel[]){
-  const clean=(s:string)=>s.normalize("NFKC").toLowerCase().replace(/’/g,"'").replace(/\s+/g," ").trim();
+  const clean=(s:string)=>s.normalize("NFKC").replace(/(?<=[\u3400-\u9fff])\s+(?=[\u3400-\u9fff])/g,"").toLowerCase().replace(/’/g,"'").replace(/\s+/g," ").trim();
   const ids=new Map<string,string|null>();
   for(const row of rows)if(row.entity){
     for(const label of [row.name,...row.aliases??[]]){
@@ -36,10 +36,21 @@ export function matchLabels(text:string,rows:PublicLabel[]){
       ids.set(key,ids.has(key)&&ids.get(key)!==row.entity ? null : row.entity);
     }
   }
+  // An exact, unique multi-word rule can identify a cropped passive even
+  // when the decorative title is lost. Never infer from a number alone.
+  const effects=new Map<string,string|null>();
+  for(const row of rows){
+    if(row.kind!=="passives" || !row.entity || !row.detail)continue;
+    const rule=clean(row.detail.split(" · ")[1]??"");
+    if(rule.length<25 || rule.length>=100 || rule.split(" ").length<5)continue;
+    effects.set(rule,effects.has(rule)?null:row.entity);
+  }
   const matches=new Set<string>();
   for(const line of text.split(/\r?\n/)){
     const id=ids.get(clean(line).replace(/^[^a-z0-9\u3400-\u9fff@:]+|[^a-z0-9\u3400-\u9fff@:]+$/g,""));
-    if(id)matches.add(id);
+    const label=clean(line).replace(/^(?:keystone|notable|passive skill|skill gem|support gem)\s*[:·-]\s*/,"");
+    const matched=id??ids.get(label)??effects.get(label);
+    if(matched)matches.add(matched);
     if(matches.size===3)break;
   }
   return [...matches];

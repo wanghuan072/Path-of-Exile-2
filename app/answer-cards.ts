@@ -61,7 +61,7 @@ export function matchCards(index:ReturnType<typeof cardIndex>, lines:string[], i
     matches.set(first,[{name,path,src,detail,kind:"screen"}]);
     seen.add(path);
   }
-  for(const [i,line] of lines.entries()){
+  scan: for(const [i,line] of lines.entries()){
     const text=normalize(line.replace(/\*\*/g,"").replace(/https?:\/\/\S+/gi,""));
     const lower=text.toLowerCase();
     let end=0;
@@ -74,6 +74,8 @@ export function matchCards(index:ReturnType<typeof cardIndex>, lines:string[], i
         if(/[a-z0-9]/i.test(label.at(-1)!) && /[a-z0-9]/i.test(lower[next]??""))continue;
         if(card.kind!=="modifiers" && !label.includes(" ") && text.slice(start,next)!==label)continue;
         if(card.kind==="passives" && !passiveIntent && !/\b(?:passive|keystone|notable|allocate)\b|天赋|被动/i.test(line))continue;
+        if(card.kind==="modifiers" && /\b(?:chance to|chance of)\b/i.test(card.detail) &&
+          /\b(?:deaths?|dying|survive|incoming|suffer|defen[cs]e|mitigation|avoid|taken|killing|immun\w*)\b|受到|防御|免疫|死亡/i.test(line))continue;
         if(card.kind==="modifiers" && /(?:\b(?:not|never|no|without|neither|doesn’t|doesn't|isn't|cannot)\b|不会|不提供|没有)[^.!?。！？]{0,95}$/i.test(lower.slice(0,start)))continue;
         if(card.kind==="skill-gems" || card.kind==="support-gems"){
           const after=lower.slice(next).trimStart();
@@ -86,13 +88,13 @@ export function matchCards(index:ReturnType<typeof cardIndex>, lines:string[], i
         if(!seen.has(href)){
           seen.add(href);
           matches.set(i,[...(matches.get(i)??[]),card]);
-          if(seen.size===4)return matches;
+          if(seen.size===4)break scan;
         }
         break;
       }
     }
   }
-  if(screen?.path==="/skill-tree" && [...matches.values()].some(group=>group.some(c=>c.kind==="passives"))){
+  if(screen && [...matches.values()].some(group=>group.some(c=>c.kind==="passives" || screen.path==="/database/"+c.kind))){
     matches.set(first,(matches.get(first)??[]).filter(c=>c.kind!=="screen"));
   }
   return matches;

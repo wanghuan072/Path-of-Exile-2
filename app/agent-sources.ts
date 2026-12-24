@@ -204,6 +204,9 @@ function reportedSetup(claim: string, snippet: string) {
 function sentenceKey(s: string) {
   return s.normalize("NFKC").toLowerCase().replace(/\*\*/g,"").trim()
     .replace(/[.。]$/,"").replace(/\s+/g," ").replace(/’/g,"'")
+    // A single positional condition may lead or follow a damage rule.
+    // Keep its subject, polarity, magnitude and qualifiers intact.
+    .replace(/^(while (?:stationary|moving|channelling|on low life)), (you take \d+(?:\.\d+)?% (?:less|more) (?:physical |elemental |chaos )?damage(?: from (?:hits|attacks|spells))?)$/,"$2 $1")
     .replace(/\bcan't\b/g,"cannot").replace(/\bdoesn't\b/g,"does not")
     .replace(/^(.+?)(?:'s|’s) base duration is (\d+(?:\.\d+)?) seconds?$/,"$1 lasts $2 seconds by default")
     .replace(/^the base duration of (.+?) is (\d+(?:\.\d+)?) seconds?$/,"$1 lasts $2 seconds by default")
@@ -497,10 +500,16 @@ export function linkAnswer(
     // Reference pages often append a changelog after a current definition.
     // Discard that suffix before both screening and claim matching; never
     // reinterpret a dated heading or promote text found only in history.
-    const snippet=typeof rawSnippet==="string" && typeof inspected!=="string" &&
+    const definition=typeof rawSnippet==="string" && typeof inspected!=="string" &&
       ["poe2wiki.net","poe2db.tw"].includes(inspected.host) && plan?.currentRules && !plan.comparison
-      ? rawSnippet.split(/(?:^|\n|(?<=[.!?。])\s+)(?:version history|patch history|change ?log|版本历史|更新历史)(?=\s|[:：]|$)/i)[0].trim()
+      ? rawSnippet.split(/(?:^|\n|(?<=[.!?。])\s+|\s+[|·—]\s+|\s+\.{3}\s+)(?:version history|patch history|change ?log|版本历史|更新历史)(?=\s|[:：]|$)/i)[0].trim()
       : rawSnippet;
+    // Keep a complete current definition before a separate historical note.
+    // Never detach conditions from an old guide, or bypass dated titles.
+    const snippet=typeof definition==="string" && plan?.currentRules && !plan.comparison &&
+      typeof inspected!=="string" && ["poe2wiki.net","poe2db.tw"].includes(inspected.host)
+      ? definition.split(/(?<=[.!?。])\s+(?=(?:introduced|added|first released|originally added) in (?:patch |version )?\d+\.\d+[^.!?]*(?:\.|$))/i)[0].trim()
+      : definition;
     const wrongPatch = plan && [name, title, snippet==="" ? rawSnippet : snippet]
       .some(v => typeof v === "string" && !usableSource(v, plan.targets));
     const evidence=[name,title,snippet].filter(v=>typeof v==="string").join(" ");

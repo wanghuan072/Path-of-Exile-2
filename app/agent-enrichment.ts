@@ -150,7 +150,7 @@ export function articleCandidate(value: unknown) {
   // Search can return localized records. Only probe the same public slug,
   // using the fixed English origin and the existing no-redirect HTML check.
   if (/^(?:www\.)?poe2way\.com$/.test(u.host)) {
-    const record = path.match(/^\/db\/(keyword|item|mods|gem|skill|passive|currency|unique|monster|boss|ascendancy)\/([a-z0-9][a-z0-9-]{1,100})\/(zh-(?:Hant|Hans)|zh|en|ko|ja|ru|fr|de|es|pt|th)\/?$/i);
+    const record = path.match(/^\/db\/(keyword|item|mods|gem|skill|passive|currency|unique|monster|boss|ascendancy)\/([a-z0-9][a-z0-9-]{1,100})(?:\/(zh-(?:Hant|Hans)|zh|en|ko|ja|ru|fr|de|es|pt|th))?\/?$/i);
     if (!record || (record[3]==="en" && u.protocol==="https:")) return;
     return referenceLink("https://www.poe2way.com/db/"+record[1]+"/"+record[2]+"/en")?.url;
   }

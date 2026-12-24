@@ -190,19 +190,23 @@ function useAnswerCards(body:string,writing:boolean,imageQuestion?:string) {
   return useMemo(()=>!writing && index ? matchCards(index,body.trim().split(/\r?\n/),imageQuestion) : undefined,[body,index,writing,imageQuestion]);
 }
 
-function AnswerCards({cards}:{cards:AnswerCard[]}) {
-  return <div className={s.skillCards}>{cards.map(card=>
-    <a key={cardHref(card)} href={cardHref(card)} data-kind={card.kind}>
-      {card.frame ? <span aria-hidden style={{overflow:"hidden",display:"flex",alignItems:"center",justifyContent:"center"}}>
-        <i style={{backgroundImage:"url("+card.src+")",backgroundRepeat:"no-repeat",
-          backgroundPosition:"-"+card.frame.x+"px -"+card.frame.y+"px",backgroundSize:"auto",
-          transformOrigin:"center",flexShrink:0,width:card.frame.w,height:card.frame.h,transform:"scale("+40/Math.max(card.frame.w,card.frame.h)+")"}}/>
-      </span> : <span aria-hidden style={{backgroundImage:"url("+card.src+")"}} />}
-      <b><small>{cardKinds[card.kind]}</small>{card.name}
-        {card.detail && <small>{card.detail}</small>}
-      </b>
-      <ArrowUpRight aria-hidden size={16}/>
-    </a>)}</div>;
+function ReadingLink({card,body}:{card:AnswerCard;body:string}) {
+  const zh=/[\u3400-\u9fff]/.test(body) && !/[ぁ-ヿ]/.test(body);
+  const isNode=card.kind==="passives";
+  const isGem=card.kind==="skill-gems" || card.kind==="support-gems";
+  const frame=card.frame;
+  const label=zh ? (isNode?"在天赋树中查看 ":isGem?"宝石标签和效果请参考 ":"详情请参考 ") :
+    isNode ? "View " : "See ";
+  const suffix=zh ? (isNode?" 的位置":"") :
+    isNode ? " on the passive tree" : isGem ? " for gem tags and effects" : " for details";
+  return <p className={s.readingLink}>
+    <a href={cardHref(card)}>
+      <span aria-hidden><i style={{backgroundImage:"url("+card.src+")",
+        ...(frame ? {width:frame.w,height:frame.h,backgroundPosition:"-"+frame.x+"px -"+frame.y+"px",
+          transform:"scale("+24/Math.max(frame.w,frame.h)+")"} : {width:24,height:24,backgroundSize:"contain"})}}/></span>
+      <span>{label}<strong>{card.name}</strong>{suffix}</span>
+    </a>
+  </p>;
 }
 
 function ReplyText({ text, sources=[], writing=false,expected,imageQuestion }: {imageQuestion?:string;expected?:number; text: string; sources?:WebSource[]; writing?:boolean }) {
@@ -210,12 +214,17 @@ function ReplyText({ text, sources=[], writing=false,expected,imageQuestion }: {
   const lines = view.body.trim().split(/\r?\n/);
   const cards=useAnswerCards(view.body,writing,imageQuestion);
   const blocks = [];
-  let pending:AnswerCard[]=[];
+
   const links = view.entries.map(e=>e.ref);
 
   const domains = new Set(links.flatMap(link => link ? [link.host] : [])).size;
   const linked = new Set<string>();
-  const mentions = [...(cards?.values()??[])].flat()
+  const options=[...(cards?.values()??[])].flat();
+  const primary=options.find(c=>c.kind==="passives")??options.find(c=>c.kind!=="modifiers" && c.kind!=="screen")??options.find(c=>c.kind==="screen");
+  const details=primary &&
+    !/[ぁ-ヿ가-힣а-я]/i.test(view.body) &&
+    (/[\u3400-\u9fff]/.test(view.body)||/\b(?:the|you|your|this|with|for|is)\b/i.test(view.body)) ? primary : undefined;
+  const mentions = options.filter(card=>card!==details && card.kind!=="screen").slice(0,2)
     .flatMap(card=>[card.name,...(card.aliases??[])].map(label=>({label,card})))
     .sort((a,b)=>b.label.length-a.label.length);
   const matcher = mentions.length ? new RegExp(mentions.map(({label})=>{
@@ -258,7 +267,7 @@ function ReplyText({ text, sources=[], writing=false,expected,imageQuestion }: {
         i % 2 ? <strong key={i}>{references(part.slice(2, -2))}</strong> : references(part),
       );
   for (let i = 0; i < lines.length; i++) {
-    const startLine=i;
+
     const line = lines[i].trim();
     if (!line) continue;
     if (/^\d+[.)]\s/.test(line)) {
@@ -288,14 +297,9 @@ function ReplyText({ text, sources=[], writing=false,expected,imageQuestion }: {
     } else {
       blocks.push(<p key={i}>{inline(line)}</p>);
     }
-    if(cards){
-      for(let n=startLine;n<=i;n++) pending.push(...(cards.get(n)??[]));
-      if(pending.length && (!line.startsWith("#") || i===lines.length-1)){
-        blocks.push(<AnswerCards key={"links-"+i} cards={pending}/>);
-        pending=[];
-      }
-    }
   }
+  if(details)
+    blocks.push(<ReadingLink key="details" card={details} body={view.body}/>);
   return <div className={s.reply} data-writing={writing||undefined} aria-busy={writing}>
     {blocks}
     {!writing && (view.unavailable>0 || (expected!=null && expected!==view.cited)) && <small>Some references are unavailable. Refresh the page to load the latest source list.</small>}
@@ -1036,11 +1040,11 @@ function ChatWorkspace({
   useEffect(() => {
     if (!jump && log.current) log.current.scrollTop = messages.length || preview ? log.current.scrollHeight : 0;
   }, [messages, jump, preview, panel, reveal]);
-  const labels=useRef<{file:File;ids:Promise<string[]>}|null>(null);
+  const labels=useRef<{file:File;ids:Promise<{state:string;ids:string[]}>}|null>(null);
   useEffect(() => {
     if (!file) return;
     const controller=new AbortController();
-    labels.current={file,ids:import("./image-labels").then(m=>m.identify(file,controller.signal)).catch(()=>[])};
+    labels.current={file,ids:import("./image-labels").then(m=>m.identify(file,controller.signal)).catch(()=>({state:"loading",ids:[]}))};
     const u = URL.createObjectURL(file);
     queueMicrotask(() => image(u));
     return () => {controller.abort();labels.current=null;URL.revokeObjectURL(u);};
@@ -1163,12 +1167,12 @@ function ChatWorkspace({
     paint();
     if (!preserveDraft) update({ draft: "" });
     try {
-      const imageIds=file && labels.current?.file===file
-        ? await Promise.race([labels.current.ids,new Promise<string[]>(resolve=>setTimeout(()=>resolve([]),4500))])
+      const ocr=file && labels.current?.file===file
+        ? await Promise.race([labels.current.ids,new Promise<{state:string;ids:string[]}>(resolve=>setTimeout(()=>resolve({state:"wait_limit",ids:[]}),7000))])
         : undefined;
       ctl.signal.throwIfAborted();
       const payload = JSON.stringify({
-          imageIds,
+          imageIds:ocr?.ids,ocrState:ocr?.state,
           messages: [
             ...recentContext(
               (askAgain ? messages.slice(0, historyEnd) : next.slice(0, -1))

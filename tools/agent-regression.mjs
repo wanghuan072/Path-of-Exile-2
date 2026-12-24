@@ -1251,6 +1251,8 @@ check("reference history cannot displace a current rule or prove an obsolete one
   const wiki={name:"Ice Shot",index:1,url:"https://www.poe2wiki.net/wiki/Ice_Shot",snippet:line+" Version history: Patch 0.5.4c removed this stat."};
   const run=row=>linkAnswer(line.slice(0,-1)+" [1].",[row],[],new Map(),[],[],live);
   assert.equal(run(wiki).cited,1);
+  assert.equal(run({...wiki,snippet:line+" | Version history: Patch 0.5.4c."}).cited,1);
+  assert.equal(run({...wiki,snippet:line+" Introduced in version 0.5.4."}).cited,1);
   assert.equal(run({...wiki,name:"Patch 0.5.4c"}).cited,0);
   assert.equal(run({...wiki,snippet:"Version history: Patch 0.5.4c. "+line}).cited,0);
 });
@@ -1260,6 +1262,27 @@ check("passive values bind to the exact condition, sign and subject only",()=>{
   assert.equal(checkNumbers("Ancient Ward: Take 10% less Damage while stationary",facts).body,"Ancient Ward: Take 20% less Damage while stationary");
   for(const s of ["Take 10% less Damage","Ancient Ward: Take 10% less Damage while moving","My Ancient Ward: Take 10% less Damage while stationary"])
     assert.equal(checkNumbers(s,facts).audit.checked,0);
+});
+check("cropped rules must be unique and quoted corrections preserve character values",()=>{
+  const body="Take 20% less Damage while stationary";
+  const entry={name:"Ancient Ward",kind:"passives",props:{},detail:"Keystone · "+body,body,entity:"node:52"};
+  assert.deepEqual(matchLabels(body,[entry]),["node:52"]);
+  assert.deepEqual(matchLabels(body,[entry,{...entry,entity:"node:54"}]),[]);
+  assert.deepEqual(matchLabels("Player: Ancient Ward",[entry]),[]);
+  assert.deepEqual(matchLabels("Keystone: Ancient Ward",[entry]),["node:52"]);
+  const facts={screenshot:true,entries:[entry]};
+  const text='Ancient Ward says "Take 10% less Damage while stationary", your resistance is 34%.';
+  assert.equal(checkNumbers(text,facts).body,'Ancient Ward says “'+body+'”, your resistance is 34%.');
+  assert.equal(checkNumbers("Previously "+text,facts).body,"Previously "+text);
+  assert.equal(checkNumbers("Ancient Ward makes you take 20% less Damage while stationary",facts).audit.localPassive,1);
+  assert.equal(articleCandidate("https://www.poe2way.com/db/passive/test-node"),"https://www.poe2way.com/db/passive/test-node/en");
+});
+check("conditional citation accepts word order but not a changed trigger or value",()=>{
+  const row={name:"Damage",url:"https://www.poe2wiki.net/wiki/Damage",index:1,snippet:"While stationary, you take 20% less damage from hits."};
+  const run=(value,condition)=>linkAnswer("You take "+value+"% less damage from hits while "+condition+" [1].",[row],[],new Map(),[],[],live);
+  assert.equal(run(20,"stationary").cited,1);
+  assert.equal(run(20,"moving").cited,0);
+  assert.equal(run(25,"stationary").cited,0);
 });
 check("stale provider IDs cannot point at surviving pages",()=>{
   const rows=["0.5.4c","1.0.1"].map((p,i)=>({name:"Patch "+p,index:i+1,url:"https://poe2db.tw/us/"+(i?"Ice_Shot":"Arc"),snippet:"Ice Shot fires an arrow."}));

@@ -60,6 +60,7 @@ const schema = z.object({
     .regex(/^[a-z0-9][a-z0-9 '’-]{1,62}$/i)
     .nullable()
     .optional(),
+  ocrState:z.enum(["matched","contrast_match","unmatched","empty","loading","worker","decode","recognize","wait_limit","timeout","cancelled"]).optional(),
   imageIds: z.array(z.string().max(300)).max(3).optional(),
   context: z.array(z.string().max(300)).max(3).default([]),
   stage: z.string().max(60).optional(),
@@ -794,7 +795,7 @@ export function chat(
   const quality = beginQuality();
   console.info(
     "chat_started",
-    JSON.stringify({ trace, screenshot: Boolean(imageUrl), imageMatches:pictured.length, searchRoute: route, release: plan.current, patch: plan.latest, comparison:plan.comparison,
+    JSON.stringify({ trace, screenshot: Boolean(imageUrl), ocrState:imageUrl ? x.ocrState??"unknown" : undefined, imageMatches:pictured.length, searchRoute: route, release: plan.current, patch: plan.latest, comparison:plan.comparison,
       backgroundVersion:plan.background, researchCurrent:plan.researchCurrent, incoming:plan.incoming, askAgain: !!x.askAgain }),
   );
   return new Response(
@@ -947,6 +948,15 @@ export function chat(
             // No image-derived text goes to a second service or into a URL.
             imageUrl && plan.currentRules && !plan.comparison ? draft => {
               const records = new Map<string,Entry>();
+              // The search ranking may omit the actual subject of a long
+              // quoted rule. Look up named major passives before fuzzy search.
+              const intro=draft.slice(0,1200);
+              if(/\b(?:passive|keystone|notable|skill tree)\b|天赋|被动/i.test(q.content+" "+intro)){
+                for(const e of a.list("passives")){
+                  if(["Keystone","Notable"].includes(e.type) && patchMatches(e) &&
+                    intro.toLowerCase().includes(e.name.toLowerCase()) && namesEntry(intro,e))records.set(e.id,e);
+                }
+              }
               for(const line of draft.split(/\n/).filter(line=>/\d/.test(line)).slice(0,8)){
                 const claim=line.slice(0,400);
                 for(const e of a.search(claim,searchOptions)){
