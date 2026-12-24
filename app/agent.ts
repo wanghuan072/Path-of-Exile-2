@@ -33,7 +33,7 @@ import {
 import { findCurrencyRate } from "./exchange-data";
 import { compareItems } from "./compare";
 import { itemClipboard, statLines, hasNonLatinText } from "./player-language";
-import { fitsVersion, versionPlan } from "./agent-version";
+import { fitsVersion, offensiveOnly, playerProblem, versionPlan } from "./agent-version";
 import { compactText, conversationPatch } from "./chat-context";
 import { z } from "zod";
 import sharp from "sharp";
@@ -126,6 +126,10 @@ function localFollow(
   selected?: Entry,
 ) {
   // Only use catalogue names in suggestions. Do not echo arbitrary user or model text.
+  if (playerProblem(question)) return [
+    "How can I tell which part of the damage is killing me?",
+    "Which defensive change can I try without replacing my gear?",
+  ];
   const catalog = db();
   const subject = (text: string) =>
     catalog
@@ -436,6 +440,7 @@ export function chat(
     ?? /(\d+)\s*(?:级|級|レベル|레벨)/.exec(q.content);
   function relevantLevels(entry: Entry) {
     if (!entry.levels?.length) return;
+    if (plan.incoming && !levelQuery) return;
     const selected = levelQuery
       ? entry.levels.filter((row) => String(row.level) === levelQuery[1])
       : [];
@@ -760,7 +765,8 @@ export function chat(
   const quality = beginQuality();
   console.info(
     "chat_started",
-    JSON.stringify({ trace, searchRoute: route, release: plan.current, patch: plan.latest, askAgain: !!x.askAgain }),
+    JSON.stringify({ trace, searchRoute: route, release: plan.current, patch: plan.latest, comparison:plan.comparison,
+      backgroundVersion:plan.background, researchCurrent:plan.researchCurrent, incoming:plan.incoming, askAgain: !!x.askAgain }),
   );
   return new Response(
     new ReadableStream({
@@ -868,13 +874,16 @@ export function chat(
           const crafting = plan.currentRules && !rows && a.playerTools ? craftAdvice(clipboard, a.playerTools, a.id) : undefined;
           const localData = {
             crafting,
-            entries: rankedEvidence().filter(e=>!crafting?.stop || !e.id.startsWith("player-tool:")).slice(0, 6).map(modelEvidence),
+            entries: rankedEvidence().filter(e=>!crafting?.stop || !e.id.startsWith("player-tool:"))
+              .filter(e=>!plan.incoming || namesEntry(q.content,e) ||
+                (!["skill-gems","support-gems","builds"].includes(e.kind) && !offensiveOnly(e.name+" "+e.body)))
+              .slice(0, 6).map(modelEvidence),
             modifierLevelRequirements: gates.size ? [...gates].map(([id, base]) => {
               const mod = evidence.get(id)!;
               return { base, kind: mod.type, stat: mod.body.split("\n")[0],
                 minimumItemLevel: mod.props["Required level (export)"], group: mod.props.Group };
             }) : undefined,
-            possibleSkillsIfAbbreviated: possibleSkills.length
+            possibleSkillsIfAbbreviated: possibleSkills.length && !plan.incoming
               ? possibleSkills
               : undefined,
             supportCatalog,
@@ -896,10 +905,10 @@ export function chat(
             send,
             trace,
             plan,
-            !plan.currentRules
+            !plan.researchCurrent
               ? []
-              : [...exact, ...possibleSkills, ...context].map((e) => e.name),
-            !plan.currentRules ? [] : [...exact,...context].filter(e=>e.kind==="skill-gems"||e.kind==="support-gems").map(e=>e.name).concat(possibleSkills.map(e=>e.name)),
+              : (plan.incoming ? exact : [...exact, ...possibleSkills, ...context]).map((e) => e.name),
+            !plan.researchCurrent || plan.incoming ? [] : [...exact,...context].filter(e=>e.kind==="skill-gems"||e.kind==="support-gems").map(e=>e.name).concat(possibleSkills.map(e=>e.name)),
           );
           if (quality) quality.stage = "output";
           send("status", "Checking response…");

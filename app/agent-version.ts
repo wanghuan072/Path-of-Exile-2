@@ -1,4 +1,16 @@
-import { latestUpdate, versionScopes } from "./chat-context";
+import { changesSince, latestUpdate, questionVersions, versionScopes } from "./chat-context";
+
+export function playerProblem(text:string) {
+  if (/\b(?:my (?:minions?|totems?|companions?)|enemies|monsters|bosses) (?:are |keep )?(?:dying|killed|getting killed)|\b(?:enemy|monster|boss) defen[cs]es?|召唤物死亡|敌人防御/i.test(text) &&
+      !/\b(?:i die|i keep dying|my deaths|my defen[cs]es?)\b|我被|我死/i.test(text)) return false;
+  return /\b(?:my deaths?|dying|i die|i died|killed me|getting killed|(?:got|getting|being|am) one[- ]?shot|surviv\w*|taking damage|damage (?:taken|i take)|keep (?:losing (?:life|health)|getting hit)|defen[cs]es?|mitigat\w*|getting (?:hit|stunned|frozen|killed)|(?:avoid|counter|prevent) (?:damage|dying|hits|ailments))\b|暴毙|猝死|秒杀我|被秒|生存|受到伤害|承受伤害|防御|减伤|扛不住|总是死|被击杀|被擊殺|死亡|自保/i.test(text);
+}
+
+// Do not use an outgoing damage showcase as evidence about incoming damage.
+export function offensiveOnly(text:string) {
+  return /\b(?:\d[\d,.]*\s*[km]?\s*dps|(?:build|damage|dps) showcase|(?:top|highest|maximi[sz]e|boost|increase|my|your|build) (?:\w+ ){0,2}dps|deals? .{0,80}damage to enemies|(?:inflicts?|applies?) .{0,40}on enemies|damage output)\b|输出排行|秒伤|对敌人造成|提升输出/i.test(text) &&
+    !/\b(?:damage taken|mitigat\w*|defen[cs]\w*|surviv\w*|recovery|immunity|dying|died|incoming damage)\b|减伤|承受伤害|防御|生存/i.test(text);
+}
 
 export function releaseLine(version: string) {
   return version.split(".").slice(0, 2).join(".");
@@ -14,13 +26,20 @@ export function versionPlan(
       ? official
       : undefined;
   const current = latest ? releaseLine(latest) : "1.0";
-  const versions = versionScopes(question);
+  const versions = questionVersions(question);
+  if (versions.length===1 && versions[0]!==current && versions[0]!==latest &&
+      changesSince(question))
+    versions.push(current);
+  const background = versionScopes(question).some(v=>!versions.includes(v));
+  requested = versions.length === 1 ? versions[0] : background ? undefined : requested;
   const comparison = versions.length > 1;
   const targets = comparison ? versions : [requested ?? current];
   const currentRules =
     !comparison &&
     (!requested || requested === current || requested === latest);
   const target = comparison ? targets.join(" vs ") : targets[0];
+  const incoming = playerProblem(question);
+  const researchCurrent = currentRules || (comparison && targets.some(t=>t===current || t===latest));
   const update =
     latestUpdate.test(question) ||
     /hotfix|热修/i.test(question) ||
@@ -42,9 +61,14 @@ export function versionPlan(
     targets,
     currentRules,
     comparison,
+    researchCurrent,
+    incoming,
+    background,
     notesOnly,
     instruction: [
       "Path of Exile 2 full release starts at 1.0. Never import PoE 1 rules.",
+      ...(background ? ["A player's starting date is background. Focus on their current problem. Do not give a patch comparison unless asked."] : []),
+      ...(incoming ? ["The player is asking about survival. Identify what can harm the player and distinguish the initial event from later effects. Player skill damage, build DPS and gem levels do not explain incoming damage. Avoid guessing an enemy, encounter, interface or cause."] : []),
       "Answer for " +
         target +
         (comparison ? ". Label each version separately." : "."),

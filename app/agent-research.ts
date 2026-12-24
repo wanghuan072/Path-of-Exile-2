@@ -57,9 +57,15 @@ export async function answerTurn(
   const plugin = search && !(await coolingDown(searchKey));
   const forumStats: Record<string, number> = {};
   const independentStats: Record<string, number> = {};
-  const topics = search && plan.currentRules
+  const topics = search && plan.researchCurrent
     ? fieldTopics(question) : [];
   const researchNames = [...new Set([...topics, ...subjects])];
+  if (search && plan.researchCurrent && plan.incoming && !researchNames.length)
+    researchNames.push("Defences", "Damage taken");
+  if (search) {
+    independentStats.subjectCount = researchNames.length;
+    forumStats.subjectCount = researchNames.length;
+  }
   const [reports, pages] = search
     ? await Promise.all([
         playerReports(question, researchNames, signal, forumStats, plan).finally(() => {
@@ -87,6 +93,7 @@ export async function answerTurn(
       content: [
         "Help a Path of Exile 2 player make the next decision. Use their platform, progression, budget and constraints. Interpret shorthand from the action described. State an assumption only if it changes the advice.",
         plan.instruction,
+        plan.incoming && search && plugin ? "Search for the player's symptom, incoming mechanics, counters and matching first-hand reports in the target release. Exclude offensive build rankings. Seek a separate primary source for the rule. Do not turn the character's own damage into an enemy attack." : "",
         search && plugin
           ? "Search the full latest question with its conditions, PoE 2 and the target version. Never search history or personal details. Check the exact subject and relevant alternative, including acquisition, exceptions and patch fixes. Look for hands-on accounts with the same setup. Cite original numeric result IDs like [1]."
           : search
@@ -101,9 +108,9 @@ export async function answerTurn(
         pages.length ? "For each relevant supplied article, use its own [D1] style ID next to the exact point it supports, even when search also finds a guide. Check the specific skill and support separately. Do not infer eligibility, profit or alternatives from an effect alone." : "",
         reports.length ? "When a report matches, describe what one player tried or observed and cite its [C1] style ID. Preserve the setup and outcome in a short attributed sentence. Then suggest how to distinguish competing causes on this player's setup. Never promote anecdotes to confirmed mechanics, consensus or current fixes." : "",
         answerStyle(question),
-        "Give a concrete next action and the result to look for when useful. Build on what the player tried. Skip generic introductions and repeated conclusions.",
+        "Lead with what the player can do or what is known. If they ask whether others see it, answer that directly using matching reports or say the pattern is unclear. Explain uncertainty once without describing retrieval or verification. Give a low-cost check with different next steps for each outcome. Avoid repeating a conclusion, invented controls, unrelated stats or costly upgrades before diagnosis.",
         followInstructions,
-        "Ask about two different next decisions grounded in this answer. No links, citations or personal details in follow-ups.",
+        "Suggest two follow-ups about specific decisions still unresolved in this answer. Keep the same goal, mechanics and progression. No generic build or levelling questions, links, citations or personal details.",
       ].filter(Boolean).join("\n"),
     },
     ...history.map((m) =>

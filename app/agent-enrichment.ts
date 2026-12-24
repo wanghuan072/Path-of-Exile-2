@@ -8,7 +8,7 @@ import {
 } from "./community-search";
 import { referenceLink, troubleshooting } from "./game-search";
 import { hasNonLatinText } from "./player-language";
-import { preferVersion, type VersionPlan } from "./agent-version";
+import { offensiveOnly, preferVersion, type VersionPlan } from "./agent-version";
 
 export type PlayerReport = {
   name: string;
@@ -25,7 +25,7 @@ export async function playerReports(
   stats: ForumStats,
   plan?: VersionPlan,
 ): Promise<PlayerReport[]> {
-  const problem = troubleshooting(question) ||
+  const problem = plan?.incoming || troubleshooting(question) ||
     /\b(?:dying|deaths?|killed|keep losing|disappears?|suddenly|anyone else|no longer|unexpected|too (?:strong|weak))\b|暴毙|被秒|突然|消失|有人也|怎么回事|无法使用|無法使用/i.test(question) ||
     /\b(?:not|nothing|never|doesn['’]?t|won['’]?t|can['’]?t|fails?|failed|stopped|broken|bug|tried|fix|missing|stuck|incompatible|unable|freeze|tooltip|visual|crash(?:es|ing)?|wrong|issues?)\b|无法|没有|不触发|失效|不生效|没反应/i.test(
       question,
@@ -67,6 +67,10 @@ export async function playerReports(
   ];
   for (const page of candidates) {
     if (!page) continue;
+    if (plan?.incoming && offensiveOnly(page.name+" "+page.body)) {
+      stats.offTopic=(stats.offTopic??0)+1;
+      continue;
+    }
     const link = referenceLink(page.source[0]);
     if (
       !link ||
@@ -295,6 +299,10 @@ export async function independentPages(
         }[origin];
         if (!ref || ref.host !== host) continue;
         const body = row.body.trim().slice(0, 1100);
+        if (plan?.incoming && offensiveOnly(row.name+" "+body)) {
+          stats.offTopic=(stats.offTopic??0)+1;
+          continue;
+        }
         if (
           body.length < 30 ||
           hasNonLatinText(row.name + " " + body) ||
@@ -338,6 +346,7 @@ export async function independentPages(
     process.env.AI_PLAY_GUIDES !== "0" &&
       read("field", () => fieldGuides(names.filter(name => subjects.includes(name)), question, deadline)),
     process.env.AI_PLAY_GUIDES !== "0" &&
+      !plan?.incoming &&
       gems.length > 0 &&
       read("guide", () => liveGuides(gems, deadline)),
     ...(process.env.AI_LIVE_SKILLS === "0"

@@ -39,18 +39,39 @@ export function mentionedPatches(text: string) {
   return versionScopes(text).map(v => v.split(".").length === 2 ? v + ".0" : v);
 }
 
+// Only player messages carry intent. Keep versionScopes strict for evidence.
+export function questionVersions(input: string) {
+  const text = input.normalize("NFKC");
+  const pair = /(?:^|[^\d.])v?([01]\.\d+(?:\.\d+[a-z]?)?)\s*(?:vs\.?|versus|→|对比|對比|到|和|与|and|to)\s*(?:patch\s+|version\s+|v)?([01]\.\d+(?:\.\d+[a-z]?)?)\b(?!\.\d|\s*(?:%|seconds?\b|metres?\b|meters?\b|damage\b|attacks?\b|秒|米|伤害|倍))/i.exec(text);
+  if (pair && (/\b(?:compar\w*|difference\w*|between|versus|vs|changed|versions?|patch\w*)\b|对比|對比|变化|区别|差异|版本|→/i.test(text)))
+    return [...new Set([...pair.slice(1).map(v=>v.toLowerCase()),...versionScopes(text)])];
+  const focus = text
+    .replace(/(?:(?:playing|played|been here)\s+(?:the game\s+)?since|(?:started playing|joined|returning|last played|quit|took a break)\s+(?:back )?(?:in|since|from|at|during))\s+(?:patch\s+|version\s+|v)?\d+\.\d+(?:\.\d+[a-z]?)?\b/gi," ")
+    .replace(/(?:从|從|自)?\s*v?\d+\.\d+(?:\.\d+[a-z]?)?\s*(?:版本)?(?:就|开始|開始|一直)*(?:入坑|退坑|老玩家|回归|回歸|玩到现在|玩到現在|玩起|玩了)/gi," ")
+    .replace(/(?:从|從|自)\s*v?\d+\.\d+(?:\.\d+[a-z]?)?\s*(?:版本)?(?:就|开始|開始|一直)+玩/gi," ");
+  if (!/\b(?:compar\w*|between|difference\w*|versus|vs|changed since)\b|对比|差异|区别|比较/i.test(text) &&
+      /\b(?:now|today|currently|latest patch)\b|现在|現在|目前|最新版本/i.test(focus)) {
+    return versionScopes(focus.replace(/(?:back in|used to .{0,35} in|以前在|之前在)\s*(?:patch\s+|v)?\d+\.\d+(?:\.\d+[a-z]?)?/gi," "));
+  }
+  return versionScopes(focus);
+}
+
+export function changesSince(question: string) {
+  return /\b(?:changed|changes|different|difference|fixed|buffed|nerfed)\b.{0,40}\bsince\s+(?:patch\s+|v)?\d+\.\d+|从\s*\d+\.\d+.{0,12}到现在.{0,12}(?:变化|改动)/i.test(question);
+}
+
 export function conversationPatch(messages: Message[], previous?: string) {
   let patch = previous;
   for (const { role, content } of messages) {
     if (role !== "user") continue;
-    if (versionReset.test(content)) {
+    if (versionReset.test(content) || changesSince(content)) {
       patch = undefined;
       continue;
     }
-    const unique = versionScopes(content);
+    const unique = questionVersions(content);
     // Inherit a single scope. Multi-version comparisons remain explicit for this turn.
     if (unique.length === 1) patch = unique[0];
-    if (unique.length > 1 || (!unique.length && latestUpdate.test(content)))
+    if (unique.length > 1 || (!unique.length && (latestUpdate.test(content) || versionScopes(content).length)))
       patch = undefined;
   }
   return patch;

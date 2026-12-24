@@ -1251,6 +1251,60 @@ check("provider excerpts stay attached to their own result",()=>{
   rows.collect({search_results:[{index:11,url:page.url,excerpt:page.snippet}]});
   assert.equal(linkAnswer("Ice Nova creates a ring of cold damage [11].",rows.rows).cited,1);
 });
+check("playing history is background, including after a previous patch request",()=>{
+  for(const text of ["I have beenplaying since 0.1. In 1.0 my character keeps dying.",
+    "I started playing in patch 0.4.2. How do I craft in 1.0?",
+    "我从0.3开始玩，现在1.0版本怎么开荒？","I last played in 0.2. How do maps work today?"]) {
+    const patch=conversationPatch([{role:"user",content:text}],"0.4.1");
+    const plan=versionPlan(text,patch,"1.0.1");
+    assert.deepEqual(plan.targets,["1.0"],text);
+    assert.ok(plan.researchCurrent && plan.currentRules && !plan.comparison,text);
+  }
+  const future=versionPlan("I've played since 1.0. How do I survive?",undefined,"1.2.3");
+  assert.deepEqual(future.targets,["1.2"]);
+  assert.ok(future.incoming);
+});
+check("a real comparison may research the live side without mixing rule tables",()=>{
+  for (const q of ["Compare patch 0.5 and 1.0","0.5 vs 1.0","对比0.5和1.0的防御机制"]) {
+    const plan=versionPlan(q,undefined,"1.0.1");
+    assert.deepEqual(plan.targets,["0.5","1.0"],q);
+    assert.ok(plan.comparison && plan.researchCurrent && !plan.currentRules);
+  }
+  assert.equal(versionPlan("Compare patch 0.3 and 0.4",undefined,"1.0.1").researchCurrent,false);
+  assert.equal(versionPlan("How do I play in 0.4?",undefined,"1.0.1").researchCurrent,false);
+  assert.deepEqual(versionPlan("What changed since 0.4?",undefined,"1.0.1").targets,["0.4","1.0"]);
+});
+check("public mechanic seeds survive localized symptoms",()=>{
+  for(const [q,expected] of [["被冰冻后怎么自保","Freeze"],["How do I stop bleeding?","Bleeding"],
+      ["武器组切换后失效","Weapon Sets"],["How do I mitigate DoT?","Damage over Time"]])
+    assert.ok(fieldTopics(q).includes(expected),q);
+});
+check("defence and offensive build examples stay separate",()=>{
+  const incoming=versionPlan("Why am I dying in maps?",undefined,"1.0.1");
+  const row={index:3,url:"https://poebuilds.cc/poe2/builds/bow-guide",title:"Bow build",snippet:"This build reaches 120k DPS."};
+  const result=linkAnswer("This build reaches 120k DPS [3].",[row],[],new Map(),[],[],incoming);
+  assert.equal(result.rejected.off_topic,1);
+  assert.equal(result.cited,0);
+  assert.equal(linkAnswer("Check the build.",[row],[],new Map(),[],[],live).providerAvailable,1);
+  assert.equal(versionPlan("Why are my minions dying?").incoming,false);
+  assert.equal(versionPlan("How can I avoid losing currency?").incoming,false);
+  assert.equal(versionPlan("How do I one-shot bosses?").incoming,false);
+  assert.equal(versionPlan("How can I increase my damage output?").incoming,false);
+});
+check("limited editorial routes do not authorize shops, account links or PoE 1",()=>{
+  assert.equal(referenceLink("https://poe2.com.cn/guides/crafting-basics.html")?.tier,"guide");
+  for(const path of ["poe2.com.cn/login/redirect","poe2.com.cn/news/buy-gold","poebuilds.cc/builds/wizard",
+    "poebuilds.cc/poe2/builds/spark?next=x","x.poe2.com.cn/wiki/fire-damage"])
+    assert.equal(referenceLink("https://"+path),undefined,path);
+});
+check("controlled rewording preserves actor, quantity and eligibility",()=>{
+  const row={index:1,url:"https://poe2db.tw/us/Example",snippet:"Example grants 15% increased Armour."};
+  assert.equal(linkAnswer("Example gives 15% increased Armor [1].",[row]).cited,1);
+  for(const claim of ["Example gives 15% reduced Armor","Example gives 25% increased Armor"])
+    assert.equal(linkAnswer(claim+" [1].",[row]).cited,0);
+  assert.equal(linkAnswer("The player takes extra physical damage [1].",[{...row,snippet:"The enemy takes extra physical damage."}]).cited,0);
+  assert.equal(linkAnswer("Example grants extra armour [1].",[{...row,snippet:"Example grants extra armour only while moving."}]).cited,0);
+});
 let failed = 0;
 for (const [name, fn] of cases) {
   try {

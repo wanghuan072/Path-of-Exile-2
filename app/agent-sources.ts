@@ -1,5 +1,5 @@
 import type { GamePage, PlayerReport } from "./agent-enrichment";
-import { usableSource, type VersionPlan } from "./agent-version";
+import { offensiveOnly, usableSource, type VersionPlan } from "./agent-version";
 import { versionScopes } from "./chat-context";
 import {
   citationView,
@@ -185,7 +185,13 @@ function sentenceKey(s: string) {
     .replace(/[.。]$/,"").replace(/\s+/g," ").replace(/’/g,"'")
     .replace(/\bcan't\b/g,"cannot").replace(/\bdoesn't\b/g,"does not")
     .replace(/\bup to\b/g,"at most").replace(/\barmor\b/g,"armour")
-    .replace(/\bmeters?\b/g,"metres").replace(/\s+%/g,"%");
+    .replace(/\bmeters?\b/g,"metres").replace(/\s+%/g,"%")
+    .replace(/\b(?:damage over time|dot)\b/g,"damage over time")
+    .replace(/\b(?:inflicts|deals) ((?:cold|physical|fire|lightning|chaos) damage)\b/g,"deals $1")
+    .replace(/\b(?:grants|provides|gives) (?=[+-]?\d)/g,"grants ")
+    .replace(/\b(?:per second|each second)\b/g,"per second")
+    .replace(/\b(?:when|while) (?:you are|you're) /g,(part)=>part.replace("you're","you are"))
+    .replace(/\b(?:sec|secs|seconds)\b/g,"seconds");
 }
 function passages(s: string) {
   return s.split(/(?<=[.!?])\s+|[。！？\n]/).map(v=>v.trim()).filter(Boolean);
@@ -242,7 +248,10 @@ export function linkAnswer(
     const inspected = inspectReference(url);
     const wrongPatch = plan && [name, title, (row as {snippet?:unknown}).snippet]
       .some(v => typeof v === "string" && !usableSource(v, plan.targets));
-    const result = wrongPatch ? "wrong_patch" : typeof inspected !== "string" && inspected.host.endsWith("nga.cn") &&
+    const offTopic = plan?.incoming && typeof inspected !== "string" &&
+      (inspected.host==="poebuilds.cc" || offensiveOnly([name,title,(row as {snippet?:unknown}).snippet]
+        .filter(v=>typeof v==="string").join(" ")));
+    const result = wrongPatch ? "wrong_patch" : offTopic ? "off_topic" : typeof inspected !== "string" && inspected.host.endsWith("nga.cn") &&
       !/(?:\bpoe\s*2\b|path of exile\s*2|流放之路\s*2|流亡黯道\s*2)/i.test(
         [name, title, (row as {snippet?:unknown}).snippet].filter(v=>typeof v === "string").join(" "))
       ? "community_topic" : inspected;
@@ -522,6 +531,11 @@ export function linkAnswer(
     const tier = reportUrls.has(source.url)
       ? "community"
       : referenceLink(source.url)?.tier;
+    if (plan?.incoming && offensiveOnly(claim)) {
+      claimChecks.removed++;
+      count("off_topic_claim");
+      return "";
+    }
     const hardFact =
       /官方确认|官方確認|已证实|保证修复|公式確認|공식 확인|\b(?:confirmed bug|officially confirmed|guaranteed fix|fixed in patch)\b/i.test(
         claim,
@@ -573,10 +587,14 @@ export function linkAnswer(
       passages(excerpt).some((line) => {
         const snippet = line.trim();
         if (scope && (!usableSource(snippet,scope) || !usableSource(source.title,scope))) return false;
+        if (plan?.comparison && stated.length && !versionScopes(source.title+" "+snippet).length)
+          return false;
         if (tier === "community" && reportedSetup(claim, snippet)) {
           compatibleValues=true;
           return true;
         }
+        const primary = tier==="database" || tier==="official";
+        const sameMeaning = sentenceKey(claim)===sentenceKey(snippet);
         if (values.length) {
           const actual = percentages(snippet);
           if (values.length!==actual.length || values.some((n,i)=>n!==actual[i])) return false;
@@ -588,6 +606,7 @@ export function linkAnswer(
           if (tier==="official" || tier==="database") return true;
         }
         if (translatedMatch(claim,snippet,tier)) return true;
+        if (primary && sameMeaning && sentenceKey(claim).length>=12 && /\p{L}/u.test(claim)) return true;
         if (tier === "community" && (exactStat || /\d/.test(claim))) return false;
         if (tier === "community" && !/^(?:(?:some|other|a|one) )?(?:players?|redditors?|community members?) (?:have )?(?:report(?:s|ed)?|observed|noticed|suggest(?:s|ed)?|suspect(?:s|ed)?)\b/i.test(claim)) return false;
         if (required.some(pattern => !pattern.test(snippet))) return false;
@@ -625,11 +644,19 @@ export function linkAnswer(
           !/\bsupport(?:s|ed|ing)?\b/i.test(evidence)
         )
           return false;
-        // An exact short description can have too few long words for
-        // overlap scoring. Require the entire sentence, including subject.
-        if ((tier === "database" || tier === "official") && topic &&
-            !/\d/.test(claim) && claim.split(/\s+/).length >= 4 &&
-            sentenceKey(claim) === sentenceKey(snippet)) return true;
+        // Shared terms alone cannot swap the affected side or turn a restriction
+        // into a general rule. Preserve the target and conditional clause.
+        if (!sameMeaning) {
+          for (const [a,b] of [
+            [/\b(?:enemies|enemy|monsters?|foes?)\b/i,/\b(?:player|you|yourself|allies)\b/i],
+            [/\b(?:taken|received|incoming)\b/i,/\b(?:dealt|outgoing)\b/i],
+          ]) {
+            if ((a.test(claim)&&b.test(snippet)&&!a.test(snippet)) ||
+                (b.test(claim)&&a.test(snippet)&&!b.test(snippet))) return false;
+          }
+          const condition = sentenceKey(snippet).match(/\b(?:only if|unless|only while|only when|except when)\b[^,;]*/);
+          if (condition && !sentenceKey(claim).includes(condition[0])) return false;
+        }
         return validateCitations(claim + " [1]", [
           {
             title: source.title,

@@ -61,6 +61,11 @@ const catalogue = paths.filter(path => /^\/(?:guide|items|classes|builds)\/[a-z0
   return { path, name };
 });
 const aliases: Record<string, string[]> = {
+  Ignite: ["ignited","ignites","点燃","引燃"], Bleeding: ["bleed","流血"],
+  Poison: ["poisoned","中毒"], Freeze: ["frozen","冻结","冰冻"], Shock: ["shocked","感电"],
+  "Damage over Time": ["dot","持续伤害","持續傷害"], Armour: ["armor","护甲","護甲"],
+  Evasion: ["闪避","閃避"], "Ailment Threshold": ["异常状态门槛","异常阈值"],
+  "Weapon Sets": ["weapon swap","weapon set","切换武器","武器组"],
   Crafting: ["craft", "crafts", "制作", "打造"], Atlas: ["异界图鉴", "舆图"],
   Anoints: ["anoint", "anointing", "灌注", "涂油"], Waystones: ["waystone", "引路石"],
   "Energy Shield": ["能量护盾"], Resistances: ["resistance", "抗性"],
@@ -73,6 +78,7 @@ const aliases: Record<string, string[]> = {
 // Public mechanic labels without a dedicated field guide can still seed
 // Wiki lookups and the scheduled forum index.
 export const researchLabels = [...new Set([
+  ...Object.keys(aliases),
   ...catalogue.map(row => row.name),
   "Temple of Atziri", "Vaal Temple", "Fate of the Vaal", "Simulacrum",
   "Breachstone", "Atlas Passive Tree", "Ritual Tribute", "Logbook",
