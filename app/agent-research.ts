@@ -15,7 +15,7 @@ import {
   completedText,
   ProviderFailure,
 } from "./agent-provider";
-import { SearchSources, linkAnswer, reviewDefaults, glossaryFacts, patchRules } from "./agent-sources";
+import { SearchSources, linkAnswer, bindRules, reviewDefaults, glossaryFacts, patchRules } from "./agent-sources";
 import { cleanEnglish, englishQuestion, hasNonLatinText } from "./player-language";
 import { setSearching } from "./ai-usage";
 import type { Quality } from "./billing/store";
@@ -110,10 +110,11 @@ export async function answerTurn(
         search ? "Prefer direct game records, official posts and primary sources over search summaries, stores or service providers. Use one verifiable fact per sentence. Keep the subject, condition, direction, sign and unit with each value. Separate a calculated example from the cited rule. Distinguish a trigger from its outcome, and a limit from the actual value." : "",
         pages.length ? "Use relevant independent articles alongside native results, each with its own [D1] style ID. Cite guides for a concrete tactic or qualitative explanation only. For exact stats use database or official passages with the same subject, conditions and units. Treat numbers in the question as the player's observations, not facts to attribute to a guide." : "",
         reports.length ? "When a report matches, describe what one player tried or observed and cite its [C1] style ID. Preserve the setup and outcome in a short attributed sentence. Then suggest how to distinguish competing causes on this player's setup. Never promote anecdotes to confirmed mechanics, consensus or current fixes." : "",
+        pages.some(p=>p.origin==="patch") ? "For a relevant change, lead with the dated rule in the patch record, then explain how to check its impact on this setup. State what changed once. A patch alone does not establish a cause or widespread reports." : "",
         answerStyle(question),
         english ? "Answer entirely in natural English, including every heading and follow-up. Translate any foreign terms into English. Keep proper names intact and put spaces between words." : "",
         "Check your advice before answering: do not propose changing an already capped or inactive stat unless you explain the condition under which it can help. Distinguish effective values from limits, and a correlation from a cause. Give the safest useful next action first. Skip sample arithmetic unless requested.",
-        "Write like an experienced teammate. Skip the recap, canned headings, tangents and phrases like 'supplied reference' or 'the evidence shows'. For troubleshooting, separate the likely causes by what the player can see. Give a specific check, what each result means and the cheapest next action. If needed ask for one decisive missing detail. Avoid imaginary numerical examples.",
+        "Write like an experienced teammate. Answer the main question first. Give a short test the player can run without buying anything, and what to do for each outcome. Do not repeat rule text in the steps. Skip the recap, canned headings, tangents and phrases like 'supplied reference' or 'the evidence shows'. For troubleshooting, separate the likely causes by what the player can see. Give a specific check, what each result means and the cheapest next action. If needed ask for one decisive missing detail. Avoid imaginary numerical examples.",
         search ? "Never claim others had the same problem without a cited first-hand account describing the same symptom and conditions. Shared keywords or the same broad mechanic do not qualify. If no account matches, say you cannot confirm a wider pattern and move on to diagnosis." : "",
         search ? "Anchor the explanation in the most useful supported rule. Cite that short rule in its own sentence before applying it to the player's situation. Keep player numbers and your recommendations outside the cited sentence. If a walkthrough lacks authoritative stats, use it for its practical steps, not a numerical claim." : "",
         followInstructions,
@@ -143,7 +144,7 @@ export async function answerTurn(
                 pages.map(({ name, origin, body }, i) => ({
                   citation: "[D" + (i + 1) + "]",
                   evidenceType: referenceLink(pages[i].url)?.tier,
-                  ...(origin==="patch" && patchRules(body).length ? {rules:patchRules(body)} : {}),
+                  ...(origin==="patch" && patchRules(body,name).length ? {rules:patchRules(body,name)} : {}),
                   ...(origin==="skill" && glossaryFacts(name,body).length ? {rules:glossaryFacts(name,body)} : {}),
                   name,
                   origin,
@@ -216,6 +217,8 @@ export async function answerTurn(
     const verified = await verifiedSearchRows(sources.rows, signal);
     const [body,next=""] = draft.split(/^[ \t]*(?:\*\*)?NEXT_QUESTIONS:(?:\*\*)?/im);
     const checked = checkNumbers(polish(body), local);
+    const evidenceBinding:Record<string,number>={};
+    if(english)checked.body=bindRules(checked.body,pages,plan,checked.audit,evidenceBinding);
     checked.body = reviewDefaults(checked.body,pages,checked.audit);
     const count = payload?.usage?.tool_usage?.web_search_call;
     const providerSearches =
@@ -314,6 +317,7 @@ export async function answerTurn(
         mappingErrors,
         claimChecks: linked.claimChecks,
         independentStats,
+        evidenceBinding,
         citedByChannel: linked.citedByChannel,
         independentFound: pages.length,
         independentCited: linked.independentCited,

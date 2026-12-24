@@ -205,6 +205,9 @@ function sentenceKey(s: string) {
   return s.normalize("NFKC").toLowerCase().replace(/\*\*/g,"").trim()
     .replace(/[.。]$/,"").replace(/\s+/g," ").replace(/’/g,"'")
     .replace(/\bcan't\b/g,"cannot").replace(/\bdoesn't\b/g,"does not")
+    .replace(/^(.+?)(?:'s|’s) base duration is (\d+(?:\.\d+)?) seconds?$/,"$1 lasts $2 seconds by default")
+    .replace(/^the base duration of (.+?) is (\d+(?:\.\d+)?) seconds?$/,"$1 lasts $2 seconds by default")
+    .replace(/^(.+?) has a base duration of (\d+(?:\.\d+)?) seconds?$/,"$1 lasts $2 seconds by default")
     .replace(/, and /g," and ")
     .replace(/\b(?:lasts for|has a duration of) (\d+(?:\.\d+)?) seconds?\b/g,"lasts $1 seconds")
     .replace(/\b(?:increased|raised) from (\d+(?:\.\d+)?)(%| seconds?) to (\d+(?:\.\d+)?)\2$/g,
@@ -237,12 +240,19 @@ function sentenceKey(s: string) {
 }
 // Keep version provenance with the record. Project only explicit old/new
 // pairs, never a balance conclusion or a claim about a different unit.
-export function patchRules(body:string){
+export function patchRules(body:string,title=""){
+  const version=title.match(/^Patch (\d+\.\d+\.\d+[a-z]?)\b/i)?.[1];
   return passages(body).flatMap(line=>{
     const m=line.match(/^(?:The base duration of ([a-z '’-]{3,55}) is now|([a-z '’-]{3,55}) now has a base duration of) (\d+(?:\.\d+)?) seconds? \(previously (\d+(?:\.\d+)?)(?: seconds?)?\)\.$/i);
-    if(!m)return [];
+    if(!m){
+      const stat=line.match(/^([A-Z][a-zA-Z '’-]{2,60}) now has a base ([a-z ]{3,38}) of (\d+(?:\.\d+)?%) \(previously (\d+(?:\.\d+)?%)\)\.$/i);
+      if(!stat || !version || /^(it|this|that|they|and)\b/i.test(stat[1]))return [];
+      return ["In patch "+version+", "+stat[1]+"'s base "+stat[2]+" changed from "+stat[4]+" to "+stat[3]+"."];
+    }
     const subject=m[1]??m[2];
+    if(/^(it|this|that|they|and)\b/i.test(subject))return [];
     return [
+      ...(version?["In patch "+version+", "+subject+"'s base duration changed from "+m[4]+" seconds to "+m[3]+" seconds."]:[]),
       subject+" lasts "+m[3]+" seconds by default.",
       "The base duration of "+subject+" changed from "+m[4]+" seconds to "+m[3]+" seconds.",
       subject+"'s base duration changed from "+m[4]+" seconds to "+m[3]+" seconds.",
@@ -284,11 +294,84 @@ function boundRules(body:string){
   return rules;
 }
 
+// Only complete, self-contained primary rules are eligible for rebinding.
+// Never use a title, a nearby number or a similar topic as proof.
+export function bindRules(body:string, pages:GamePage[], plan:VersionPlan, audit:{checked:number;rejected:number}, stats:Record<string,number>={}){
+  if(!plan.currentRules || plan.comparison)return body;
+  const rules=new Map<string,Map<string,{text:string;id:string;delta?:string}>>();
+  const shape=(s:string)=>sentenceKey(s).replace(/\b\d+(?:\.\d+)?(?=%| seconds\b)/g,"#");
+  pages.forEach((page,i)=>{
+    if(!usableSource(page.name,plan.targets)||!usableSource(page.body,plan.targets))return;
+    const patch=page.origin==="patch" && referenceLink(page.url)?.tier==="official" && /^https:\/\/pathofexile2\.com\/en\/community\/post\/\d+\/?(?:#[a-z0-9-]+)?$/.test(page.url);
+    const db=page.origin==="skill" && page.url==="https://poe2db.tw/us/"+page.name.replaceAll(" ","_");
+    const guide=["guide","web","field","wiki"].includes(page.origin) && referenceLink(page.url)?.tier==="guide";
+    if(!db&&!patch&&!guide)return;
+    const facts=guide?passages(page.body).filter(s=>s.length>=40 && s.length<=220 &&
+      !/\d|https?:|@|\b(?:patch|nerf|buff|bug|hotfix|guaranteed|always|never|they|it|this|these|those)\b/i.test(s)):
+      patch?patchRules(page.body,page.name):[...glossaryFacts(page.name,page.body),...boundRules(page.body)];
+    for(const text of facts){
+      if(!/^[A-Z].*\.$/.test(text)||/^(?:It|These|They|This|That|You|Your|We|I)\b|[\[\]{}<>]/i.test(text))continue;
+      const key=shape(text);
+      const group=rules.get(key)??new Map();
+      const value=sentenceKey(text);
+      const subject=value.match(/^(.+) lasts [\d.]+ seconds by default$/)?.[1];
+      const delta=patch && subject ? facts.find(line=>line.startsWith("In patch ") &&
+        line.toLowerCase().includes(", "+subject+"'s base duration changed from ") &&
+        line.endsWith(" to "+value.split(" lasts ")[1].replace(" by default","."))) : undefined;
+      if(!group.has(value)||delta)group.set(value,{text,id:"D"+(i+1),delta});
+      rules.set(key,group);
+    }
+  });
+  const lookup=(s:string)=>{
+    const options=rules.get(shape(s));
+    return options?.size===1?[...options.values()][0]:undefined;
+  };
+  let expanded=false;
+  return body.replace(/(^|(?<=\.\s)|(?<=\n))([ \t]*(?:(?:[-•]|\d+[.)])\s+)?)([^\n]+?)\.(?=\s|$)/gm,(raw,start,prefix,content)=>{
+    if(/https?:|[\[\]]/i.test(content.replace(/\[D\d+\]/gi,"")))return raw;
+    const clean=content.replace(/\s*\[D\d+\]$/i,"").replace(/\*\*/g,"").trim();
+    if(!clean || clean.length>450)return raw;
+    if(/^(?:your|my|our|you|i|we)\b/i.test(clean))return raw;
+    const simple=lookup(clean);
+    const parts=simple?[clean]:clean.split(/,? and (?=[A-Z])/);
+    if(parts.length>2 || (!simple && parts.length!==2))return raw;
+    const matches=parts.map((s:string)=>lookup(s));
+    if(matches.some((m:unknown)=>!m))return raw;
+    if(parts.length>1)stats.split=(stats.split??0)+1;
+    const previous=content.match(/\[(D\d+)\]$/i)?.[1];
+    const result=parts.map((part:string,i:number)=>{
+      const rule=matches[i]!;
+      if(previous && previous!==rule.id)stats.rebound=(stats.rebound??0)+1;
+      if(!previous)stats.added=(stats.added??0)+1;
+      const exact=sentenceKey(part)===sentenceKey(rule.text);
+      const count=part.match(/\b\d+(?:\.\d+)?(?:%| seconds\b)/gi)?.length??0;
+      // Correct only a unique, fully scoped numeric template. Keep the
+      // player's values, examples, signs, qualifiers and version IDs intact.
+      if(!exact && count){
+        audit.rejected++;
+        // The final corrected values are counted once by reviewDefaults.
+      }
+      let line=exact?part+".":rule.text;
+      if(rule.delta && !expanded && !/\b(?:previously|changed from|increased from|reduced from)\b/i.test(body)){
+        line=rule.delta;
+        stats.patchContext=(stats.patchContext??0)+1;
+        expanded=true;
+      }
+      return line.slice(0,-1)+" ["+rule.id+"].";
+    });
+    return start+prefix+result.join(" ");
+  });
+}
+
 // Bind defaults to their own subject, unit and verified database path.
 export function reviewDefaults(body:string,articles:GamePage[],audit:{checked:number;rejected:number}){
   const values=new Map<string,Set<string>>();
   const rules=new Set<string>();
   for(const page of articles){
+    if(page.origin==="patch" && referenceLink(page.url)?.tier==="official"){
+      for(const rule of patchRules(page.body,page.name))rules.add(sentenceKey(rule));
+      continue;
+    }
     if(page.origin!=="skill" || page.url!=="https://poe2db.tw/us/"+page.name.replaceAll(" ","_")) continue;
     for(const rule of boundRules(page.body)) rules.add(sentenceKey(rule));
     for(const fact of glossaryFacts(page.name,page.body)){
@@ -577,7 +660,7 @@ export function linkAnswer(
   independent.forEach((url,i)=>{
     const article=articles[i];
     indexEvidence("D"+(i+1),url,article.body);
-    if(article.origin==="patch")indexEvidence("D"+(i+1),url,patchRules(article.body).join("\n"));
+    if(article.origin==="patch")indexEvidence("D"+(i+1),url,patchRules(article.body,article.name).join("\n"));
   });
   community.forEach((url,i)=>indexEvidence("C"+(i+1),url,reports[i].body,true));
   independent.forEach((url,i)=>{
@@ -729,7 +812,7 @@ export function linkAnswer(
     if (values.length) claimChecks.percentChecked++;
     let compatibleValues=false;
     const matched = candidate.excerpts.some((excerpt) =>
-      [...passages(excerpt), ...(tier==="official"?patchRules(excerpt):[]), ...(tier==="database" && referenceLink(source.url)?.host==="poe2db.tw" &&
+      [...passages(excerpt), ...(tier==="official"?patchRules(excerpt,source.title):[]), ...(tier==="database" && referenceLink(source.url)?.host==="poe2db.tw" &&
         new URL(source.url).pathname==="/us/"+source.title.replaceAll(" ","_") ? [...glossaryFacts(source.title,excerpt),...boundRules(excerpt)] : [])].some((line) => {
         const snippet = line.trim();
         if (scope && (!usableSource(snippet,scope) || !usableSource(source.title,scope))) return false;

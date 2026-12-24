@@ -1424,6 +1424,45 @@ check("wiki intro stays bound to requested article and excludes navigation",()=>
   assert.equal(wikiIntro(html,"Armour"),"");
   assert.equal(wikiIntro(html,"Energy Shield"),"Energy Shield protects Life from incoming attacks.");
 });
+const {bindRules}=await import("../app/agent-sources.ts");
+const primaryPatch={origin:"patch",url:"https://pathofexile2.com/en/community/post/1234",name:"Patch 1.0.0 — Player Changes",body:"The base duration of Frost Wall is now 6 seconds (previously 3 seconds)."};
+const statRecord={origin:"skill",url:"https://poe2db.tw/us/Maximum_Resistances",name:"Maximum Resistances",body:"The default maximum for Elemental or Chaos resistances is 75%. Maximum resistances cannot be raised above 90%."};
+check("primary claims get their own source, patch scope and reviewed values",()=>{
+  const docs=[primaryPatch,statRecord],audit={checked:0,rejected:0};
+  const actual=bindRules("Frost Wall has a base duration of 8 seconds [D2]. The default maximum for Elemental or Chaos resistances is 75% [D1].",docs,live,audit);
+  assert.match(actual,/In patch 1\.0\.0, Frost Wall's base duration changed from 3 seconds to 6 seconds \[D1\]\..*75% \[D2\]\./);
+  assert.equal(audit.rejected,1);
+  const result=linkAnswer(actual,[],[],new Map(),docs,[],live);
+  assert.equal(result.cited,2);
+  assert.equal(result.claimChecks.removed,0);
+});
+check("do not correct player values, conditions, ambiguous versions or conflicting evidence",()=>{
+  const audit={checked:0,rejected:0};
+  for(const msg of ["My Frost Wall lasts 8 seconds by default.","Frost Wall lasts 8 seconds by default when stunned.","Frost Wall lasts 8 seconds by default [C1].","Frost Wall lasts 8 seconds by default [1].","Frost Wall lasts 8 minutes by default."])
+    assert.equal(bindRules(msg,[primaryPatch],live,audit),msg);
+  const text="Frost Wall lasts 8 seconds by default.";
+  assert.equal(bindRules(text,[primaryPatch,{...primaryPatch,body:primaryPatch.body.replace("6 seconds","7 seconds")}],live,audit),text);
+  assert.equal(bindRules(text,[primaryPatch],versionPlan("Compare patch 1.0 and 0.5"),audit),text);
+  assert.equal(audit.rejected,0);
+});
+check("split independently supported statements, never invent support for advice",()=>{
+  const msg="Frost Wall lasts 6 seconds by default and Maximum resistances cannot be raised above 90% [D1].";
+  const actual=bindRules(msg,[primaryPatch,statRecord],live,{checked:0,rejected:0});
+  assert.match(actual,/\[D1\]\. Maximum resistances cannot be raised above 90% \[D2\]/);
+  const advice="Frost Wall lasts 6 seconds by default and You should always buy it [D1].";
+  assert.equal(bindRules(advice,[primaryPatch,statRecord],live,{checked:0,rejected:0}),advice);
+});
+check("a guide can supply a matching qualitative claim but not an invented stat",()=>{
+  const guide={name:"Armour",url:"https://gamingjournal.net/guides/poe-2/armour-defence",origin:"web",body:"Armour helps against incoming physical hits from nearby enemies."};
+  const docs=[primaryPatch,guide],audit={checked:0,rejected:0},stats={};
+  const result=bindRules(guide.body.slice(0,-1)+" [D1].",docs,live,audit,stats);
+  assert.equal(stats.rebound,1);
+  assert.equal(linkAnswer(result,[],[],new Map(),docs,[],live).citedByChannel.web,1);
+  const unsupported=guide.body.replace("helps","helps by 20%");
+  assert.equal(bindRules(unsupported,docs,live,audit),unsupported);
+  const msg="Frost Wall lasts 6 seconds by default.";
+  assert.equal(bindRules(msg,[{...primaryPatch,name:"Patch 0.3.0"}],live,audit),msg);
+});
 check("official patch index is version bound",()=>{
   assert.deepEqual(patchPassages(["Armour"],{targets:["99.8"]}),[]);
 });
