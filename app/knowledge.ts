@@ -90,9 +90,12 @@ export function loadImportedKnowledge(snapshot: string): Entry[] {
     // Preserve published posts absent from an older local refresh. Replace a
     // whole post together, since section IDs can change when GGG edits it.
     const posts = new Map<string, ImportedRecord[]>();
-    for (const path of officialFiles) {
-      if (!fs.existsSync(path)) continue;
-      const rows: ImportedRecord[] = JSON.parse(fs.readFileSync(path, "utf8"));
+    const published = fs.existsSync("data/game-patches.json")
+      ? fs.readFileSync("data/game-patches.json", "utf8") : "[]";
+    const refreshed = fs.existsSync("data/patch-notes.local.json")
+      ? fs.readFileSync("data/patch-notes.local.json", "utf8") : "[]";
+    for (const batchText of [published, refreshed]) {
+      const rows: ImportedRecord[] = JSON.parse(batchText);
       const incoming = new Map<string, ImportedRecord[]>();
       for (const row of rows) {
         const post = row.source.split("#")[0];

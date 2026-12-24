@@ -110,5 +110,5 @@ export function proxy(req: NextRequest) {
 }
 export const config = {
   matcher:
-    "/((?!api/|_next/|images/|favicon.ico|apple-icon.png|sitemap.xml|robots.txt).*)",
+    "/((?!api/|_next/|images/|tree-data/|favicon.ico|apple-icon.png|sitemap.xml|robots.txt).*)",
 };
