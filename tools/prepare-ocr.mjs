@@ -1,4 +1,7 @@
-import {mkdirSync,copyFileSync} from "node:fs";
+import {mkdirSync,copyFileSync,readFileSync} from "node:fs";
+const matcher=readFileSync("proxy.ts","utf8").match(/matcher:\s*"([^"]+)"/)?.[1];
+if(!matcher || new RegExp("^"+matcher+"$").test("/ocr/worker.min.js"))
+  throw Error("OCR assets must bypass the HTML route allowlist");
 // Self-host all worker dependencies. No remote OCR endpoint or CDN.
 mkdirSync("public/ocr",{recursive:true});
 for(const src of [
