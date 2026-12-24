@@ -3,6 +3,7 @@ import { execFileSync } from "node:child_process";
 import { createHash } from "node:crypto";
 import assert from "node:assert/strict";
 import streamObject from "stream-json/streamers/stream-object.js";
+import { validateContent } from "./content-review.mjs";
 import { normalize } from "./normalize.mjs";
 import {
   compilePlayerIndex,
@@ -265,6 +266,8 @@ try {
     }
     const a = read(path);
     assert(a.id === id && a.version && a.commit);
+    if (task === "verify" || task === "publish")
+      validateContent({ catalog: a, rawBases: read(dir + file("base_items")) });
     const evidence = read(manifest);
     assert.equal(evidence.id, id);
     assert.equal(evidence.commit, a.commit);

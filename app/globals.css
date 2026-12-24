@@ -2,14 +2,15 @@
   box-sizing: border-box;
 }
 :root {
-  --game-font: Cinzel, Georgia, serif;
+  --game-font: "Palatino Linotype", "Book Antiqua", Palatino, Georgia, serif;
+  --reading-font: Georgia, "Times New Roman", serif;
 }
 body {
   margin: 0;
   background: #101315;
   color: #d9d8d3;
   font:
-    16px/1.55 var(--game-font);
+    16px/1.55 var(--reading-font);
   --gold: #e2c58a;
   --line: #705b3b;
   --panel: #191d20;

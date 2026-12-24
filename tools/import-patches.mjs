@@ -19,16 +19,18 @@ try {
 
 async function importPatches() {
   const incremental = process.argv.includes("--incremental");
-  let prior = [];
+  const postId = (record) => new URL(record.source).pathname.split("/").at(-1);
+  const published = JSON.parse(await fs.readFile("data/game-patches.json", "utf8"));
+  assert(Array.isArray(published) && published.length);
+  let prior = published;
   try {
     prior = JSON.parse(await fs.readFile(output, "utf8"));
     assert(Array.isArray(prior));
+    const known = new Set(prior.map(postId));
+    prior.push(...published.filter(row => !known.has(postId(row))));
   } catch (error) {
     if (error.code !== "ENOENT") throw error;
-    prior = JSON.parse(await fs.readFile("data/game-patches.json", "utf8"));
-    assert(Array.isArray(prior) && prior.length);
   }
-  const postId = (record) => new URL(record.source).pathname.split("/").at(-1);
   const records = [];
   const browser = await chromium
     .launch()

@@ -177,7 +177,6 @@
   font: 11px/1.35 var(--game-font);
   letter-spacing: 1px;
   color: var(--metal);
-  text-transform: uppercase;
 }
 .boss > button > strong {
   color: #fff1d9;

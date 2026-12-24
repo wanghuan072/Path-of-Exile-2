@@ -117,6 +117,7 @@ export function beginQuality() {
   if (!account || account.kind !== "chat") return;
   const quality: Quality = {
     id: randomUUID(),
+    requestId: account.detail?.id,
     completed: false,
     elapsed: 0,
     searchMs: 0,

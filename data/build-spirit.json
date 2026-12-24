@@ -1,0 +1,4488 @@
+{
+  "snapshot": "repoe-1-0-1-1-2-73854d1d",
+  "costs": {
+    "jagged edge": {
+      "unit": "skill",
+      "values": [
+        30
+      ]
+    },
+    "herald of plague": {
+      "unit": "skill",
+      "values": [
+        30
+      ]
+    },
+    "withering presence": {
+      "unit": "skill",
+      "values": [
+        30
+      ]
+    },
+    "herald of ash": {
+      "unit": "skill",
+      "values": [
+        30
+      ]
+    },
+    "herald of thunder": {
+      "unit": "skill",
+      "values": [
+        30
+      ]
+    },
+    "herald of blood": {
+      "unit": "skill",
+      "values": [
+        30
+      ]
+    },
+    "attrition": {
+      "unit": "skill",
+      "values": [
+        30
+      ]
+    },
+    "berserk": {
+      "unit": "skill",
+      "values": [
+        30
+      ]
+    },
+    "scavenged plating": {
+      "unit": "skill",
+      "values": [
+        30
+      ]
+    },
+    "war banner": {
+      "unit": "skill",
+      "values": [
+        30
+      ]
+    },
+    "blasphemy": {
+      "unit": "curse",
+      "values": [
+        60
+      ]
+    },
+    "convalescence": {
+      "unit": "skill",
+      "values": [
+        30
+      ]
+    },
+    "ravenous swarm": {
+      "unit": "skill",
+      "values": [
+        30
+      ]
+    },
+    "supporting fire": {
+      "unit": "manual",
+      "values": []
+    },
+    "wind dancer": {
+      "unit": "skill",
+      "values": [
+        30
+      ]
+    },
+    "projected mirage": {
+      "unit": "skill",
+      "values": [
+        60
+      ]
+    },
+    "time of need": {
+      "unit": "skill",
+      "values": [
+        30
+      ]
+    },
+    "cast on critical": {
+      "unit": "skill",
+      "values": [
+        100
+      ]
+    },
+    "plague bearer": {
+      "unit": "skill",
+      "values": [
+        30
+      ]
+    },
+    "into the breach": {
+      "unit": "manual",
+      "values": []
+    },
+    "herald of ice": {
+      "unit": "skill",
+      "values": [
+        30
+      ]
+    },
+    "scrap collector": {
+      "unit": "skill",
+      "values": [
+        30
+      ]
+    },
+    "ghost dance": {
+      "unit": "skill",
+      "values": [
+        30
+      ]
+    },
+    "skeletal sniper": {
+      "unit": "minion",
+      "values": [
+        90,
+        65,
+        50,
+        41,
+        37,
+        37,
+        35,
+        35,
+        35,
+        33,
+        33,
+        33,
+        31,
+        31,
+        31,
+        31,
+        30,
+        30,
+        30,
+        30,
+        29,
+        29,
+        29,
+        29,
+        29,
+        28,
+        28,
+        28,
+        28,
+        28,
+        27,
+        27,
+        27,
+        27,
+        27,
+        26,
+        26,
+        26,
+        26,
+        26
+      ]
+    },
+    "raging spirits": {
+      "unit": "skill",
+      "values": [
+        30
+      ]
+    },
+    "summon infernal hound": {
+      "unit": "manual",
+      "values": []
+    },
+    "demon magus": {
+      "unit": "manual",
+      "values": []
+    },
+    "skeletal brute": {
+      "unit": "minion",
+      "values": [
+        165,
+        119,
+        91,
+        74,
+        63,
+        63,
+        58,
+        58,
+        58,
+        54,
+        54,
+        54,
+        51,
+        51,
+        51,
+        51,
+        48,
+        48,
+        48,
+        48,
+        46,
+        46,
+        46,
+        46,
+        46,
+        45,
+        45,
+        45,
+        45,
+        45,
+        44,
+        44,
+        44,
+        44,
+        44,
+        43,
+        43,
+        43,
+        43,
+        43
+      ]
+    },
+    "mana remnants": {
+      "unit": "skill",
+      "values": [
+        30
+      ]
+    },
+    "siphon elements": {
+      "unit": "skill",
+      "values": [
+        30
+      ]
+    },
+    "cast on elemental ailment": {
+      "unit": "skill",
+      "values": [
+        100
+      ]
+    },
+    "arctic armour": {
+      "unit": "skill",
+      "values": [
+        30
+      ]
+    },
+    "wild protector": {
+      "unit": "manual",
+      "values": []
+    },
+    "tame beast": {
+      "unit": "manual",
+      "values": []
+    },
+    "hollow focus": {
+      "unit": "manual",
+      "values": []
+    }
+  },
+  "tiers": {
+    "viper strike": 1,
+    "shroud": 1,
+    "ethereal knives": 1,
+    "jagged edge": 4,
+    "whispers of the damned": 5,
+    "viper's bite": 9,
+    "herald of plague": 8,
+    "withering presence": 4,
+    "bloodied blade": 1,
+    "charged slash": 1,
+    "herald of ash": 4,
+    "echoing strikes": 9,
+    "herald of thunder": 4,
+    "blood rage": 7,
+    "worldcutter": 11,
+    "cyclone": 7,
+    "engage": 1,
+    "gladiator's prowess": 9,
+    "intimidate": 3,
+    "herald of blood": 4,
+    "attrition": 4,
+    "berserk": 14,
+    "rolling slam": 1,
+    "boneshatter": 1,
+    "infernal cry": 3,
+    "earthshatter": 7,
+    "sunder": 9,
+    "scavenged plating": 4,
+    "war banner": 4,
+    "essence drain": 3,
+    "contagion": 1,
+    "dark effigy": 9,
+    "soul extraction": 11,
+    "despair": 9,
+    "blasphemy": 8,
+    "convalescence": 4,
+    "ravenous swarm": 4,
+    "bonestorm": 5,
+    "explosive grenade": 1,
+    "gas grenade": 5,
+    "flash grenade": 3,
+    "frost bomb": 1,
+    "permafrost bolts": 1,
+    "fragmentation rounds": 1,
+    "explosive shot": 7,
+    "oil grenade": 9,
+    "wind dancer": 4,
+    "mortar cannon": 11,
+    "projected mirage": 8,
+    "time of need": 8,
+    "lightning arrow": 1,
+    "lightning rod": 1,
+    "electrocuting arrow": 5,
+    "voltaic mark": 7,
+    "entangle": 1,
+    "volcano": 1,
+    "thunderstorm": 5,
+    "thrashing vines": 9,
+    "cast on critical": 14,
+    "poisonburst arrow": 1,
+    "vine arrow": 3,
+    "plague bearer": 4,
+    "toxic growth": 5,
+    "freezing trap": 1,
+    "concussive trap": 3,
+    "herald of ice": 4,
+    "freezing mark": 7,
+    "scrap collector": 4,
+    "detonate": 9,
+    "ghost dance": 4,
+    "cluster trap": 13,
+    "contingency plan": 11,
+    "skeletal sniper": 1,
+    "flame wall": 1,
+    "unearth": 1,
+    "raging spirits": 4,
+    "elemental weakness": 7,
+    "skeletal brute": 13,
+    "spark": 1,
+    "orb of storms": 5,
+    "firestorm": 11,
+    "mana tempest": 7,
+    "mana remnants": 4,
+    "siphon elements": 8,
+    "cast on elemental ailment": 14,
+    "ember fusillade": 5,
+    "arctic armour": 4,
+    "null trap": 11,
+    "explosive spear": 1,
+    "lightning spear": 3,
+    "cull the weak": 3,
+    "disengage": 1,
+    "tame beast": 7,
+    "frozen locus": 1,
+    "killing palm": 1,
+    "tempest bell": 3,
+    "falling thunder": 1,
+    "siphoning strike": 7,
+    "comet": 11
+  },
+  "unlocks": {
+    "supporting fire": "Unleash Hell!",
+    "into the breach": "Waking Dream",
+    "dart traps": "Target: The Lord's Labyrinth",
+    "summon infernal hound": "Loyal Hellhound",
+    "demon magus": "Vassal of K'Tash",
+    "wild protector": "Wild Protector",
+    "hollow form": "Hollow Form Technique",
+    "hollow focus": "Hollow Focus Technique"
+  },
+  "requirements": {
+    "Bastard Sword": {
+      "dexterity": 8,
+      "intelligence": 0,
+      "level": 5,
+      "strength": 9
+    },
+    "Ritual Sword": {
+      "dexterity": 21,
+      "intelligence": 0,
+      "level": 23,
+      "strength": 29
+    },
+    "Saw Blade": {
+      "dexterity": 32,
+      "intelligence": 0,
+      "level": 37,
+      "strength": 44
+    },
+    "Arming Longsword": {
+      "dexterity": 37,
+      "intelligence": 0,
+      "level": 45,
+      "strength": 52
+    },
+    "Regalia Longsword": {
+      "dexterity": 48,
+      "intelligence": 0,
+      "level": 58,
+      "strength": 68
+    },
+    "Dread Longsword": {
+      "dexterity": 53,
+      "intelligence": 0,
+      "level": 61,
+      "strength": 75
+    },
+    "Hungering Longsword": {
+      "dexterity": 56,
+      "intelligence": 0,
+      "level": 67,
+      "strength": 78
+    },
+    "Forge Maul": {
+      "dexterity": 0,
+      "intelligence": 0,
+      "level": 11,
+      "strength": 23
+    },
+    "Temple Maul": {
+      "dexterity": 0,
+      "intelligence": 0,
+      "level": 28,
+      "strength": 52
+    },
+    "Crumbling Maul": {
+      "dexterity": 0,
+      "intelligence": 0,
+      "level": 38,
+      "strength": 68
+    },
+    "Hunting Spear": {
+      "dexterity": 17,
+      "intelligence": 0,
+      "level": 10,
+      "strength": 9
+    },
+    "Forked Spear": {
+      "dexterity": 38,
+      "intelligence": 0,
+      "level": 26,
+      "strength": 17
+    },
+    "Broad Spear": {
+      "dexterity": 55,
+      "intelligence": 0,
+      "level": 40,
+      "strength": 26
+    },
+    "Striking Spear": {
+      "dexterity": 80,
+      "intelligence": 0,
+      "level": 58,
+      "strength": 32
+    },
+    "Helix Spear": {
+      "dexterity": 84,
+      "intelligence": 0,
+      "level": 61,
+      "strength": 34
+    },
+    "Simple Dagger": {
+      "dexterity": 15,
+      "intelligence": 11,
+      "level": 10,
+      "strength": 0
+    },
+    "Skinning Knife": {
+      "dexterity": 21,
+      "intelligence": 16,
+      "level": 16,
+      "strength": 0
+    },
+    "Obsidian Dagger": {
+      "dexterity": 39,
+      "intelligence": 29,
+      "level": 33,
+      "strength": 0
+    },
+    "Mail Breaker": {
+      "dexterity": 52,
+      "intelligence": 37,
+      "level": 45,
+      "strength": 0
+    },
+    "Parrying Dagger": {
+      "dexterity": 62,
+      "intelligence": 44,
+      "level": 54,
+      "strength": 0
+    },
+    "Cinquedea": {
+      "dexterity": 69,
+      "intelligence": 49,
+      "level": 61,
+      "strength": 0
+    },
+    "Long Quarterstaff": {
+      "dexterity": 9,
+      "intelligence": 0,
+      "level": 4,
+      "strength": 0
+    },
+    "Steelpoint Quarterstaff": {
+      "dexterity": 41,
+      "intelligence": 18,
+      "level": 28,
+      "strength": 0
+    },
+    "Slicing Quarterstaff": {
+      "dexterity": 47,
+      "intelligence": 20,
+      "level": 33,
+      "strength": 0
+    },
+    "Withered Wand": {
+      "dexterity": 0,
+      "intelligence": 0,
+      "level": 1,
+      "strength": 0
+    },
+    "Gelid Staff": {
+      "dexterity": 0,
+      "intelligence": 0,
+      "level": 2,
+      "strength": 0
+    },
+    "Voltaic Staff": {
+      "dexterity": 0,
+      "intelligence": 0,
+      "level": 2,
+      "strength": 0
+    },
+    "Druidic Staff": {
+      "dexterity": 0,
+      "intelligence": 23,
+      "level": 11,
+      "strength": 0
+    },
+    "Chiming Staff": {
+      "dexterity": 0,
+      "intelligence": 46,
+      "level": 25,
+      "strength": 0
+    },
+    "Reaping Staff": {
+      "dexterity": 0,
+      "intelligence": 68,
+      "level": 38,
+      "strength": 0
+    },
+    "Roaring Staff": {
+      "dexterity": 0,
+      "intelligence": 87,
+      "level": 49,
+      "strength": 0
+    },
+    "Sanctified Staff": {
+      "dexterity": 0,
+      "intelligence": 102,
+      "level": 58,
+      "strength": 0
+    },
+    "Ravenous Staff": {
+      "dexterity": 0,
+      "intelligence": 114,
+      "level": 65,
+      "strength": 0
+    },
+    "Warden Bow": {
+      "dexterity": 23,
+      "intelligence": 0,
+      "level": 11,
+      "strength": 0
+    },
+    "Composite Bow": {
+      "dexterity": 41,
+      "intelligence": 0,
+      "level": 22,
+      "strength": 0
+    },
+    "Dualstring Bow": {
+      "dexterity": 52,
+      "intelligence": 0,
+      "level": 28,
+      "strength": 0
+    },
+    "Cultist Bow": {
+      "dexterity": 60,
+      "intelligence": 0,
+      "level": 33,
+      "strength": 0
+    },
+    "Zealot Bow": {
+      "dexterity": 70,
+      "intelligence": 0,
+      "level": 39,
+      "strength": 0
+    },
+    "Artillery Bow": {
+      "dexterity": 80,
+      "intelligence": 0,
+      "level": 45,
+      "strength": 0
+    },
+    "Heavy Bow": {
+      "dexterity": 108,
+      "intelligence": 0,
+      "level": 61,
+      "strength": 0
+    },
+    "Sturdy Crossbow": {
+      "dexterity": 13,
+      "intelligence": 0,
+      "level": 10,
+      "strength": 13
+    },
+    "Varnished Crossbow": {
+      "dexterity": 19,
+      "intelligence": 0,
+      "level": 16,
+      "strength": 19
+    },
+    "Bombard Crossbow": {
+      "dexterity": 34,
+      "intelligence": 0,
+      "level": 33,
+      "strength": 34
+    },
+    "Rattling Sceptre": {
+      "dexterity": 0,
+      "intelligence": 0,
+      "level": 1,
+      "strength": 0
+    },
+    "Ochre Sceptre": {
+      "dexterity": 0,
+      "intelligence": 40,
+      "level": 21,
+      "strength": 0
+    },
+    "Devouring Sceptre": {
+      "dexterity": 0,
+      "intelligence": 60,
+      "level": 33,
+      "strength": 0
+    },
+    "Devotional Sceptre": {
+      "dexterity": 0,
+      "intelligence": 63,
+      "level": 45,
+      "strength": 26
+    },
+    "Aromatic Sceptre": {
+      "dexterity": 0,
+      "intelligence": 96,
+      "level": 54,
+      "strength": 0
+    },
+    "Hallowed Sceptre": {
+      "dexterity": 0,
+      "intelligence": 108,
+      "level": 61,
+      "strength": 0
+    },
+    "Clamping Trap": {
+      "dexterity": 14,
+      "intelligence": 14,
+      "level": 11,
+      "strength": 0
+    },
+    "Medallion Trap": {
+      "dexterity": 53,
+      "intelligence": 53,
+      "level": 54,
+      "strength": 0
+    },
+    "Amphora Trap": {
+      "dexterity": 79,
+      "intelligence": 79,
+      "level": 72,
+      "strength": 0
+    },
+    "Masterwork Trap": {
+      "dexterity": 86,
+      "intelligence": 100,
+      "level": 78,
+      "strength": 0
+    },
+    "Plated Buckler": {
+      "dexterity": 18,
+      "intelligence": 0,
+      "level": 11,
+      "strength": 0
+    },
+    "Spiked Buckler": {
+      "dexterity": 38,
+      "intelligence": 0,
+      "level": 26,
+      "strength": 0
+    },
+    "Antler Focus": {
+      "dexterity": 0,
+      "intelligence": 17,
+      "level": 10,
+      "strength": 0
+    },
+    "Engraved Focus": {
+      "dexterity": 0,
+      "intelligence": 25,
+      "level": 16,
+      "strength": 0
+    },
+    "Attuned Focus": {
+      "dexterity": 0,
+      "intelligence": 77,
+      "level": 54,
+      "strength": 0
+    },
+    "Blacksmith Maul": {
+      "dexterity": 0,
+      "intelligence": 0,
+      "level": 48,
+      "strength": 86
+    },
+    "Solemn Maul": {
+      "dexterity": 0,
+      "intelligence": 0,
+      "level": 54,
+      "strength": 96
+    },
+    "Barbarous Quarterstaff": {
+      "dexterity": 67,
+      "intelligence": 27,
+      "level": 48,
+      "strength": 0
+    },
+    "Waxing Quarterstaff": {
+      "dexterity": 75,
+      "intelligence": 30,
+      "level": 54,
+      "strength": 0
+    },
+    "Twin Bow": {
+      "dexterity": 96,
+      "intelligence": 0,
+      "level": 54,
+      "strength": 0
+    },
+    "Cannonade Crossbow": {
+      "dexterity": 58,
+      "intelligence": 0,
+      "level": 59,
+      "strength": 58
+    },
+    "Coursing Spear": {
+      "dexterity": 67,
+      "intelligence": 0,
+      "level": 48,
+      "strength": 27
+    },
+    "Spikeward Buckler": {
+      "dexterity": 77,
+      "intelligence": 0,
+      "level": 54,
+      "strength": 0
+    },
+    "Tasalian Focus": {
+      "dexterity": 0,
+      "intelligence": 115,
+      "level": 80,
+      "strength": 0
+    },
+    "Anvil Maul": {
+      "dexterity": 0,
+      "intelligence": 0,
+      "level": 67,
+      "strength": 134
+    },
+    "Sinister Quarterstaff": {
+      "dexterity": 104,
+      "intelligence": 41,
+      "level": 67,
+      "strength": 0
+    }
+  },
+  "supports": [
+    {
+      "name": "Arbiter's Reach",
+      "family": "Arbiter's Reach",
+      "lineage": true,
+      "amount": 30,
+      "effect": "Supports Persistent Buff Skills, causing you periodically grant Guard to allies in your Presence while the Skill is active.",
+      "needs": [
+        "Persistent",
+        "Buff"
+      ]
+    },
+    {
+      "name": "Atmospheric Mana",
+      "family": "Atmospheric Mana",
+      "lineage": false,
+      "amount": 30,
+      "effect": "Supports Persistent Buff Skills, causing reaching Low Mana to cause insufficient Mana to not prevent your Spell casts or Triggers for a short duration.",
+      "needs": [
+        "Persistent",
+        "Buff"
+      ]
+    },
+    {
+      "name": "Cannibalism I",
+      "family": "Cannibalism",
+      "lineage": false,
+      "amount": 15,
+      "effect": "Supports Persistent Buff Skills, causing you to recover Life on kill while the Skill is active.",
+      "needs": [
+        "Persistent",
+        "Buff"
+      ]
+    },
+    {
+      "name": "Cannibalism II",
+      "family": "Cannibalism",
+      "lineage": false,
+      "amount": 30,
+      "effect": "Supports Persistent Buff Skills, causing you to recover Life on kill while the Skill is active.",
+      "needs": [
+        "Persistent",
+        "Buff"
+      ]
+    },
+    {
+      "name": "Clarity I",
+      "family": "Clarity",
+      "lineage": false,
+      "amount": 10,
+      "effect": "Supports Persistent Buff Skills, causing you to gain increased Mana Regeneration while the Skill is active.",
+      "needs": [
+        "Persistent",
+        "Buff"
+      ]
+    },
+    {
+      "name": "Clarity II",
+      "family": "Clarity",
+      "lineage": false,
+      "amount": 20,
+      "effect": "Supports Persistent Buff Skills, causing you to gain increased Mana Regeneration while the Skill is active.",
+      "needs": [
+        "Persistent",
+        "Buff"
+      ]
+    },
+    {
+      "name": "Cool Headed",
+      "family": "Cool Headed",
+      "lineage": false,
+      "amount": 15,
+      "effect": "Supports Persistent Buff Skills, causing Ignite applied to you to last for a shorter duration while the Supported Skill is active.",
+      "needs": [
+        "Persistent",
+        "Buff"
+      ]
+    },
+    {
+      "name": "Deadly Herald",
+      "family": "Deadly Herald",
+      "lineage": false,
+      "amount": 20,
+      "effect": "Supports Herald Skills, causing them to deal more damage.",
+      "needs": [
+        "Herald"
+      ]
+    },
+    {
+      "name": "Direstrike I",
+      "family": "Direstrike",
+      "lineage": false,
+      "amount": 20,
+      "effect": "Supports Persistent Buff Skills, causing you to deal increased Attack damage while on Low Life while the Supported Skill is active.",
+      "needs": [
+        "Persistent",
+        "Buff"
+      ]
+    },
+    {
+      "name": "Direstrike II",
+      "family": "Direstrike",
+      "lineage": false,
+      "amount": 40,
+      "effect": "Supports Persistent Buff Skills, causing you to deal increased Attack damage while on Low Life while the Supported Skill is active.",
+      "needs": [
+        "Persistent",
+        "Buff"
+      ]
+    },
+    {
+      "name": "Healing Runes",
+      "family": "Healing Runes",
+      "lineage": false,
+      "amount": 10,
+      "effect": "Supports Persistent Buff Skills, causing you to lose Runic Ward and heal nearby allies based on the Ward lost. Healing done is split between allies who are not on full Life.",
+      "needs": [
+        "Persistent",
+        "Buff"
+      ]
+    },
+    {
+      "name": "Her Declaration",
+      "family": "Her Declaration",
+      "lineage": true,
+      "amount": 30,
+      "effect": "Supports Persistent Buff Skills, causing targets that enter your Presence to become Intimidated while the Skill is active.",
+      "needs": [
+        "Persistent",
+        "Buff"
+      ]
+    },
+    {
+      "name": "Herbalism I",
+      "family": "Herbalism",
+      "lineage": false,
+      "amount": 15,
+      "effect": "Supports Persistent Buff Skills, causing you to gain increased Life recovery from Flasks while the Skill is active.",
+      "needs": [
+        "Persistent",
+        "Buff"
+      ]
+    },
+    {
+      "name": "Herbalism II",
+      "family": "Herbalism",
+      "lineage": false,
+      "amount": 30,
+      "effect": "Supports Persistent Buff Skills, causing you to gain increased Life recovery from Flasks while the Skill is active.",
+      "needs": [
+        "Persistent",
+        "Buff"
+      ]
+    },
+    {
+      "name": "Mysticism I",
+      "family": "Mysticism",
+      "lineage": false,
+      "amount": 15,
+      "effect": "Supports Persistent Buff Skills, causing you to deal more Spell damage while on full Energy Shield while the Supported Skill is active.",
+      "needs": [
+        "Persistent",
+        "Buff"
+      ]
+    },
+    {
+      "name": "Mysticism II",
+      "family": "Mysticism",
+      "lineage": false,
+      "amount": 30,
+      "effect": "Supports Persistent Buff Skills, causing you to deal more Spell damage while on full Energy Shield while the Supported Skill is active.",
+      "needs": [
+        "Persistent",
+        "Buff"
+      ]
+    },
+    {
+      "name": "Precision I",
+      "family": "Precision",
+      "lineage": false,
+      "amount": 10,
+      "effect": "Supports Persistent Buff Skills, causing you to gain increased Accuracy while the Skill is active.",
+      "needs": [
+        "Persistent",
+        "Buff"
+      ]
+    },
+    {
+      "name": "Precision II",
+      "family": "Precision",
+      "lineage": false,
+      "amount": 20,
+      "effect": "Supports Persistent Buff Skills, causing you to gain increased Accuracy while the Skill is active.",
+      "needs": [
+        "Persistent",
+        "Buff"
+      ]
+    },
+    {
+      "name": "Puppet Master I",
+      "family": "Puppet Master",
+      "lineage": false,
+      "amount": 15,
+      "effect": "Supports Persistent Buff Skills, granting you a chance to gain a Puppet Master stack when one of your Minions is Revived while the Supported Skill is active.",
+      "needs": [
+        "Persistent",
+        "Buff"
+      ]
+    },
+    {
+      "name": "Puppet Master II",
+      "family": "Puppet Master",
+      "lineage": false,
+      "amount": 30,
+      "effect": "Supports Persistent Buff Skills, granting you a chance to gain a Puppet Master stack when one of your Minions is Revived while the Supported Skill is active.",
+      "needs": [
+        "Persistent",
+        "Buff"
+      ]
+    },
+    {
+      "name": "Refraction I",
+      "family": "Refraction",
+      "lineage": false,
+      "amount": 10,
+      "effect": "Supports Banner Skills, causing those affected by Auras of Banners you place to gain Refractive Plating, a Buff which grants Deflection Rating and causes Armour to partially apply to Elemental Hit damage.",
+      "needs": [
+        "Banner",
+        "Persistent",
+        "Buff"
+      ]
+    },
+    {
+      "name": "Refraction II",
+      "family": "Refraction",
+      "lineage": false,
+      "amount": 10,
+      "effect": "Supports Banner Skills, causing those affected by Auras of Banners you place to gain Refractive Plating, a Buff which grants Deflection Rating and causes Armour to partially apply to Elemental Hit damage.",
+      "needs": [
+        "Banner",
+        "Persistent",
+        "Buff"
+      ]
+    },
+    {
+      "name": "Seraph's Heart",
+      "family": "Seraph's Heart",
+      "lineage": true,
+      "amount": 45,
+      "effect": "Supports Persistent Buff Skills, providing a chance for targets to calculate their Hits as though your Resistances were 90% while the Skill is active.",
+      "needs": [
+        "Persistent",
+        "Buff"
+      ]
+    },
+    {
+      "name": "Strong Hearted",
+      "family": "Strong Hearted",
+      "lineage": false,
+      "amount": 15,
+      "effect": "Supports Persistent Buff Skills, causing Shock applied to you to last for a shorter duration while the Supported Skill is active.",
+      "needs": [
+        "Persistent",
+        "Buff"
+      ]
+    },
+    {
+      "name": "Subjugation",
+      "family": "Refraction",
+      "lineage": false,
+      "amount": 10,
+      "effect": "Supports Banner Skills, causing enemies within the area of Banners you place to have lowered Elemental Resistances.",
+      "needs": [
+        "Banner",
+        "Persistent",
+        "Buff"
+      ]
+    },
+    {
+      "name": "Tangmazu's Thurible",
+      "family": "Tangmazu's Thurible",
+      "lineage": true,
+      "amount": 30,
+      "effect": "Supports Skills which summon Companions, causing them to be Gigantic and gain Evasion and Deflection based on your own.",
+      "needs": [
+        "Companion"
+      ]
+    },
+    {
+      "name": "Thornskin I",
+      "family": "Thornskin",
+      "lineage": false,
+      "amount": 20,
+      "effect": "Supports Persistent Buff Skills, causing you to deal increased Thorns damage while the Supported Skill is active.",
+      "needs": [
+        "Persistent",
+        "Buff"
+      ]
+    },
+    {
+      "name": "Thornskin II",
+      "family": "Thornskin",
+      "lineage": false,
+      "amount": 40,
+      "effect": "Supports Persistent Buff Skills, causing you to deal increased Thorns damage while the Supported Skill is active.",
+      "needs": [
+        "Persistent",
+        "Buff"
+      ]
+    },
+    {
+      "name": "Upwelling I",
+      "family": "Upwelling",
+      "lineage": false,
+      "amount": 15,
+      "effect": "Supports Persistent Buff Skills, causing your Minions to deal increased damage while you are not on full Mana while the Supported Skill is active.",
+      "needs": [
+        "Persistent",
+        "Buff"
+      ]
+    },
+    {
+      "name": "Upwelling II",
+      "family": "Upwelling",
+      "lineage": false,
+      "amount": 30,
+      "effect": "Supports Persistent Buff Skills, causing your Minions to deal increased damage while you are not on full Mana while the Supported Skill is active.",
+      "needs": [
+        "Persistent",
+        "Buff"
+      ]
+    },
+    {
+      "name": "Vitality I",
+      "family": "Vitality",
+      "lineage": false,
+      "amount": 20,
+      "effect": "Supports Persistent Buff Skills, causing you to gain Life Regeneration while the Skill is active.",
+      "needs": [
+        "Persistent",
+        "Buff"
+      ]
+    },
+    {
+      "name": "Vitality II",
+      "family": "Vitality",
+      "lineage": false,
+      "amount": 40,
+      "effect": "Supports Persistent Buff Skills, causing you to gain Life Regeneration while the Skill is active.",
+      "needs": [
+        "Persistent",
+        "Buff"
+      ]
+    },
+    {
+      "name": "Warm Blooded",
+      "family": "Warm Blooded",
+      "lineage": false,
+      "amount": 15,
+      "effect": "Supports Persistent Buff Skills, causing Freeze applied to you to last for a shorter duration while the Supported Skill is active.",
+      "needs": [
+        "Persistent",
+        "Buff"
+      ]
+    }
+  ],
+  "tags": {
+    "jagged edge": [
+      "Buff",
+      "Persistent"
+    ],
+    "herald of plague": [
+      "Buff",
+      "Persistent",
+      "Herald"
+    ],
+    "withering presence": [
+      "Buff",
+      "Persistent"
+    ],
+    "herald of ash": [
+      "Buff",
+      "Herald",
+      "Persistent"
+    ],
+    "herald of thunder": [
+      "Buff",
+      "Herald",
+      "Persistent"
+    ],
+    "herald of blood": [
+      "Buff",
+      "Persistent",
+      "Herald"
+    ],
+    "attrition": [
+      "Buff",
+      "Persistent"
+    ],
+    "berserk": [
+      "Buff",
+      "Persistent"
+    ],
+    "scavenged plating": [
+      "Buff",
+      "Persistent"
+    ],
+    "war banner": [
+      "Buff",
+      "Persistent",
+      "Banner"
+    ],
+    "blasphemy": [
+      "Buff",
+      "Persistent",
+      "Meta"
+    ],
+    "convalescence": [
+      "Buff",
+      "Persistent"
+    ],
+    "ravenous swarm": [
+      "Buff",
+      "Persistent",
+      "CreatesMinion"
+    ],
+    "supporting fire": [
+      "CreatesMinion",
+      "Persistent"
+    ],
+    "wind dancer": [
+      "Buff",
+      "Persistent"
+    ],
+    "projected mirage": [
+      "Buff",
+      "Meta",
+      "Persistent"
+    ],
+    "time of need": [
+      "Buff",
+      "Persistent"
+    ],
+    "cast on critical": [
+      "Meta",
+      "Persistent",
+      "Buff"
+    ],
+    "plague bearer": [
+      "Buff",
+      "Persistent"
+    ],
+    "into the breach": [
+      "Buff",
+      "Persistent"
+    ],
+    "herald of ice": [
+      "Buff",
+      "Herald",
+      "Persistent"
+    ],
+    "scrap collector": [
+      "Buff",
+      "Persistent"
+    ],
+    "ghost dance": [
+      "Persistent",
+      "Buff"
+    ],
+    "skeletal sniper": [
+      "CreatesMinion",
+      "Persistent"
+    ],
+    "raging spirits": [
+      "Buff",
+      "CreatesMinion",
+      "Persistent"
+    ],
+    "summon infernal hound": [
+      "CreatesMinion",
+      "Persistent"
+    ],
+    "demon magus": [
+      "CreatesMinion",
+      "Meta",
+      "Persistent",
+      "Companion"
+    ],
+    "skeletal brute": [
+      "CreatesMinion",
+      "Persistent"
+    ],
+    "mana remnants": [
+      "Buff",
+      "Persistent"
+    ],
+    "siphon elements": [
+      "Buff",
+      "Persistent"
+    ],
+    "cast on elemental ailment": [
+      "Meta",
+      "Persistent",
+      "Buff"
+    ],
+    "arctic armour": [
+      "Buff",
+      "Persistent"
+    ],
+    "wild protector": [
+      "Companion",
+      "CreatesMinion",
+      "Persistent"
+    ],
+    "tame beast": [
+      "Companion"
+    ],
+    "hollow focus": [
+      "Persistent",
+      "Buff"
+    ]
+  },
+  "quality": {
+    "viper strike": [
+      [
+        {
+          "text": "{0:1}% more Magnitude of Poison inflicted",
+          "rates": [
+            2500
+          ],
+          "efficiency": 0
+        }
+      ],
+      [
+        {
+          "text": "Empowers +{0:1} Melee Attacks",
+          "rates": [
+            100
+          ],
+          "efficiency": 0
+        }
+      ]
+    ],
+    "shroud": [
+      [
+        {
+          "text": "Shades have {0:1}% increased maximum Life",
+          "rates": [
+            1000
+          ],
+          "efficiency": 0
+        }
+      ],
+      [
+        {
+          "text": "{0:1}% increased Cooldown Recovery Rate",
+          "rates": [
+            1000
+          ],
+          "efficiency": 0
+        }
+      ]
+    ],
+    "dagger stab": [
+      [],
+      []
+    ],
+    "ethereal knives": [
+      [
+        {
+          "text": "Fires +{0:1} Projectiles",
+          "rates": [
+            150
+          ],
+          "efficiency": 0
+        }
+      ],
+      [
+        {
+          "text": "{0:1}% more Impale Magnitude",
+          "rates": [
+            2500
+          ],
+          "efficiency": 0
+        }
+      ]
+    ],
+    "jagged edge": [
+      [
+        {
+          "text": "Maximum {0:1} shards",
+          "rates": [
+            100
+          ],
+          "efficiency": 0
+        }
+      ],
+      [
+        {
+          "text": "Shard duration change {0:1000} seconds",
+          "rates": [
+            200000
+          ],
+          "efficiency": 0
+        }
+      ]
+    ],
+    "whispers of the damned": [
+      [
+        {
+          "text": "Empowered Attacks Gain +{0:1}% of damage as extra Chaos damage",
+          "rates": [
+            500
+          ],
+          "efficiency": 0
+        }
+      ],
+      [
+        {
+          "text": "+{0:1000} seconds to link duration",
+          "rates": [
+            100000
+          ],
+          "efficiency": 0
+        }
+      ]
+    ],
+    "viper's bite": [
+      [
+        {
+          "text": "{0:1}% more Magnitude of Poison inflicted",
+          "rates": [
+            1000
+          ],
+          "efficiency": 0
+        }
+      ],
+      [
+        {
+          "text": "{0:1}% chance to create an additional serpent to attack a different target at least 2 metres away",
+          "rates": [
+            1500
+          ],
+          "efficiency": 0
+        }
+      ]
+    ],
+    "herald of plague": [
+      [
+        {
+          "text": "{0:1}% chance to Hinder enemies on spreading Poison to them",
+          "rates": [
+            1000
+          ],
+          "efficiency": 0
+        }
+      ],
+      [
+        {
+          "text": "{0:1}% more Area of Effect",
+          "rates": [
+            1500
+          ],
+          "efficiency": 0
+        }
+      ]
+    ],
+    "withering presence": [
+      [
+        {
+          "text": "Withered duration change {0:1000} seconds",
+          "rates": [
+            50000
+          ],
+          "efficiency": 0
+        }
+      ],
+      [
+        {
+          "text": "Wither interval in Presence {0:1000} seconds",
+          "rates": [
+            -25000
+          ],
+          "efficiency": 0
+        }
+      ]
+    ],
+    "bloodied blade": [
+      [
+        {
+          "text": "{0:1}% more Magnitude of Bleeding inflicted",
+          "rates": [
+            1000
+          ],
+          "efficiency": 0
+        }
+      ],
+      [
+        {
+          "text": "{0:1}% more Area of Effect",
+          "rates": [
+            1000
+          ],
+          "efficiency": 0
+        }
+      ]
+    ],
+    "charged slash": [
+      [
+        {
+          "text": "{1:1}% increased Magnitude of Shock inflicted\nChains +{0:1} times",
+          "rates": [
+            100,
+            1250
+          ],
+          "efficiency": 0
+        }
+      ],
+      [
+        {
+          "text": "Fires +{0:1} Projectiles",
+          "rates": [
+            100
+          ],
+          "efficiency": 0
+        }
+      ]
+    ],
+    "sword slash": [
+      [],
+      []
+    ],
+    "herald of ash": [
+      [
+        {
+          "text": "Ignites as though dealing +{0:1}% of\nOverkill damage as unscalable Fire damage",
+          "rates": [
+            250
+          ],
+          "efficiency": 0
+        }
+      ],
+      [
+        {
+          "text": "Buff grants {0:1}% increased Fire damage",
+          "rates": [
+            1000
+          ],
+          "efficiency": 0
+        }
+      ]
+    ],
+    "echoing strikes": [
+      [
+        {
+          "text": "{0:1}% increased Cooldown Recovery Rate",
+          "rates": [
+            1000
+          ],
+          "efficiency": 0
+        }
+      ],
+      [
+        {
+          "text": "{0:1}% more damage with Afterimages",
+          "rates": [
+            500
+          ],
+          "efficiency": 0
+        }
+      ]
+    ],
+    "herald of thunder": [
+      [
+        {
+          "text": "Lightning Bolts strike the targets of your next {0:1} Attack Hits\nafter killing a Shocked enemy with Attack damage",
+          "rates": [
+            100
+          ],
+          "efficiency": 0
+        }
+      ],
+      [
+        {
+          "text": "Buff grants {0:1}% increased Lightning damage",
+          "rates": [
+            1000
+          ],
+          "efficiency": 0
+        }
+      ]
+    ],
+    "blood rage": [
+      [
+        {
+          "text": "{0:1}% increased Damage if you've consumed a Frenzy Charge Recently",
+          "rates": [
+            1000
+          ],
+          "efficiency": 0
+        }
+      ],
+      [
+        {
+          "text": "{0:1}% chance when you gain a Frenzy Charge to gain an additional Frenzy Charge",
+          "rates": [
+            500
+          ],
+          "efficiency": 0
+        }
+      ]
+    ],
+    "worldcutter": [
+      [
+        {
+          "text": "{0:1}% increased Stun Threshold while using Skill",
+          "rates": [
+            5000
+          ],
+          "efficiency": 0
+        }
+      ],
+      [
+        {
+          "text": "{0:1}% more Damage per additional Stage",
+          "rates": [
+            2500
+          ],
+          "efficiency": 0
+        }
+      ]
+    ],
+    "cyclone": [
+      [
+        {
+          "text": "{0:-1}% reduced Movement Speed Penalty while moving",
+          "rates": [
+            -1000
+          ],
+          "efficiency": 0
+        }
+      ],
+      [
+        {
+          "text": "{0:1}% more Area of Effect",
+          "rates": [
+            1000
+          ],
+          "efficiency": 0
+        }
+      ]
+    ],
+    "engage": [
+      [
+        {
+          "text": "+{0:10} metres to explosion radius",
+          "rates": [
+            200
+          ],
+          "efficiency": 0
+        }
+      ],
+      [
+        {
+          "text": "{0:1}% more Stun buildup",
+          "rates": [
+            2000
+          ],
+          "efficiency": 0
+        }
+      ]
+    ],
+    "gladiator's prowess": [
+      [
+        {
+          "text": "{0:1}% more Magnitude of Bleeding inflicted\n{1:1}% more Stun buildup",
+          "rates": [
+            500,
+            750
+          ],
+          "efficiency": 0
+        }
+      ],
+      [
+        {
+          "text": "{0:1}% more Area of Effect\nSends out +{1:1} Sand Disks",
+          "rates": [
+            500,
+            50
+          ],
+          "efficiency": 0
+        }
+      ]
+    ],
+    "intimidate": [
+      [
+        {
+          "text": "Explosion radius change {0:10} metres",
+          "rates": [
+            150
+          ],
+          "efficiency": 0
+        }
+      ],
+      [
+        {
+          "text": "{0:1}% increased Warcry Speed",
+          "rates": [
+            2000
+          ],
+          "efficiency": 0
+        }
+      ]
+    ],
+    "herald of blood": [
+      [
+        {
+          "text": "Deals +{0:1}% of exploded enemy's Blood Loss\nas unscalable Physical Attack Damage",
+          "rates": [
+            200
+          ],
+          "efficiency": 0
+        }
+      ],
+      [
+        {
+          "text": "Buff grants {0:1}% increased Physical damage",
+          "rates": [
+            1000
+          ],
+          "efficiency": 0
+        }
+      ]
+    ],
+    "attrition": [
+      [
+        {
+          "text": "You have Culling Strike against Rare and Unique enemies that have been in your Presence for a total of the required time (threshold change {0:1} seconds)",
+          "rates": [
+            -250
+          ],
+          "efficiency": 0
+        }
+      ],
+      [
+        {
+          "text": "{0:1}% increased Presence Area of Effect",
+          "rates": [
+            2000
+          ],
+          "efficiency": 0
+        }
+      ]
+    ],
+    "berserk": [
+      [
+        {
+          "text": "Grants {0:1}% increased Rage effect",
+          "rates": [
+            500
+          ],
+          "efficiency": 0
+        }
+      ],
+      [
+        {
+          "text": "Buff grants +{0:1} to maximum Rage",
+          "rates": [
+            250
+          ],
+          "efficiency": 0
+        }
+      ]
+    ],
+    "rolling slam": [
+      [
+        {
+          "text": "{0:1}% increased Stun Threshold while using Skill",
+          "rates": [
+            5000
+          ],
+          "efficiency": 0
+        }
+      ],
+      [
+        {
+          "text": "{0:1}% more Area of Effect",
+          "rates": [
+            1000
+          ],
+          "efficiency": 0
+        }
+      ]
+    ],
+    "boneshatter": [
+      [
+        {
+          "text": "Deals {0:1}% more Physical damage",
+          "rates": [
+            1000
+          ],
+          "efficiency": 0
+        }
+      ],
+      [
+        {
+          "text": "{0:1}% more Area of Effect",
+          "rates": [
+            1000
+          ],
+          "efficiency": 0
+        }
+      ]
+    ],
+    "infernal cry": [
+      [
+        {
+          "text": "Empowered Attacks Gain {0:1}% of damage as extra Fire damage",
+          "rates": [
+            500
+          ],
+          "efficiency": 0
+        }
+      ],
+      [
+        {
+          "text": "{0:1}% more Area of Effect",
+          "rates": [
+            1000
+          ],
+          "efficiency": 0
+        }
+      ]
+    ],
+    "earthshatter": [
+      [
+        {
+          "text": "{0:1}% more Damage with Hits for each Earthen Pillar",
+          "rates": [
+            300
+          ],
+          "efficiency": 0
+        }
+      ],
+      [
+        {
+          "text": "{0:1}% Surpassing chance to cause an Aftershock",
+          "rates": [
+            1000
+          ],
+          "efficiency": 0
+        }
+      ]
+    ],
+    "sunder": [
+      [
+        {
+          "text": "{0:-1}% reduced Accuracy penalty based on distance",
+          "rates": [
+            -2500
+          ],
+          "efficiency": 0
+        }
+      ],
+      [
+        {
+          "text": "Inflicts Sundered Armour on hitting\nFully Armour Broken targets, causing {0:1}% additional\nincreased Physical damage taken",
+          "rates": [
+            500
+          ],
+          "efficiency": 0
+        }
+      ]
+    ],
+    "scavenged plating": [
+      [
+        {
+          "text": "+{0:1000} seconds to Scavenged Plating duration",
+          "rates": [
+            100000
+          ],
+          "efficiency": 0
+        }
+      ],
+      [
+        {
+          "text": "{0:1}% more Armour per Scavenged Plating",
+          "rates": [
+            50
+          ],
+          "efficiency": 0
+        }
+      ]
+    ],
+    "war banner": [
+      [
+        {
+          "text": "{0:1}% increased Reservation Efficiency",
+          "rates": [
+            500
+          ],
+          "efficiency": 500
+        }
+      ],
+      [
+        {
+          "text": "{0:1}% more Area of Effect",
+          "rates": [
+            1500
+          ],
+          "efficiency": 0
+        }
+      ]
+    ],
+    "essence drain": [
+      [
+        {
+          "text": "+{0:1000} seconds to Debuff duration",
+          "rates": [
+            50000
+          ],
+          "efficiency": 0
+        }
+      ],
+      [
+        {
+          "text": "Chains +{0:1} times",
+          "rates": [
+            200
+          ],
+          "efficiency": 0
+        }
+      ]
+    ],
+    "contagion": [
+      [
+        {
+          "text": "Contagion targets {0:1} additional Enemies when Cast",
+          "rates": [
+            100
+          ],
+          "efficiency": 0
+        }
+      ],
+      [
+        {
+          "text": "{0:1}% more Area of Effect",
+          "rates": [
+            1000
+          ],
+          "efficiency": 0
+        }
+      ]
+    ],
+    "dark effigy": [
+      [
+        {
+          "text": "+{0:10} metres to Impact radius",
+          "rates": [
+            100
+          ],
+          "efficiency": 0
+        }
+      ],
+      [
+        {
+          "text": "Limit {0:1} Totems",
+          "rates": [
+            50
+          ],
+          "efficiency": 0
+        }
+      ]
+    ],
+    "soul extraction": [
+      [
+        {
+          "text": "{0:1}% increased cone angle",
+          "rates": [
+            1000
+          ],
+          "efficiency": 0
+        }
+      ],
+      [
+        {
+          "text": "Cone length change {0:10} metres",
+          "rates": [
+            1000
+          ],
+          "efficiency": 0
+        }
+      ]
+    ],
+    "despair": [
+      [
+        {
+          "text": "{0:1}% increased Curse Magnitudes",
+          "rates": [
+            500
+          ],
+          "efficiency": 0
+        }
+      ],
+      [
+        {
+          "text": "{0:1}% more Area of Effect",
+          "rates": [
+            1000
+          ],
+          "efficiency": 0
+        }
+      ]
+    ],
+    "blasphemy": [
+      [
+        {
+          "text": "{0:1}% increased Reservation Efficiency",
+          "rates": [
+            500
+          ],
+          "efficiency": 500
+        }
+      ],
+      [
+        {
+          "text": "Supported Curses have {0:1}% increased Magnitudes",
+          "rates": [
+            1000
+          ],
+          "efficiency": 0
+        }
+      ]
+    ],
+    "sigil of power": [
+      [
+        {
+          "text": "Sigil radius change {0:10} metres",
+          "rates": [
+            400
+          ],
+          "efficiency": 0
+        }
+      ],
+      []
+    ],
+    "convalescence": [
+      [
+        {
+          "text": "+{0:1000} second to Buff duration",
+          "rates": [
+            25000
+          ],
+          "efficiency": 0
+        }
+      ],
+      [
+        {
+          "text": "{0:1}% increased Cooldown Recovery Rate",
+          "rates": [
+            1500
+          ],
+          "efficiency": 0
+        }
+      ]
+    ],
+    "ravenous swarm": [
+      [
+        {
+          "text": "+{0:10} metres to swarm Attack radius",
+          "rates": [
+            500
+          ],
+          "efficiency": 0
+        }
+      ],
+      [
+        {
+          "text": "Swarm interval {0:1000} seconds",
+          "rates": [
+            -100000
+          ],
+          "efficiency": 0
+        }
+      ]
+    ],
+    "chaos bolt": [
+      [
+        {
+          "text": "{0:1}% increased Projectile Speed",
+          "rates": [
+            2000
+          ],
+          "efficiency": 0
+        }
+      ],
+      []
+    ],
+    "bonestorm": [
+      [
+        {
+          "text": "{0:1}% more Cast Speed",
+          "rates": [
+            500
+          ],
+          "efficiency": 0
+        }
+      ],
+      [
+        {
+          "text": "{0:1}% more Impale Magnitude",
+          "rates": [
+            3000
+          ],
+          "efficiency": 0
+        }
+      ]
+    ],
+    "explosive grenade": [
+      [
+        {
+          "text": "{0:1}% increased Cooldown Recovery Rate",
+          "rates": [
+            1000
+          ],
+          "efficiency": 0
+        }
+      ],
+      [
+        {
+          "text": "Fires +{0:1} Projectiles",
+          "rates": [
+            100
+          ],
+          "efficiency": 0
+        }
+      ]
+    ],
+    "gas grenade": [
+      [
+        {
+          "text": "{0:1}% increased Cooldown Recovery Rate",
+          "rates": [
+            1000
+          ],
+          "efficiency": 0
+        }
+      ],
+      [
+        {
+          "text": "Deals {0:1}% more Fire Damage",
+          "rates": [
+            1000
+          ],
+          "efficiency": 0
+        }
+      ]
+    ],
+    "flash grenade": [
+      [
+        {
+          "text": "{0:1}% increased Cooldown Recovery Rate",
+          "rates": [
+            1000
+          ],
+          "efficiency": 0
+        }
+      ],
+      [
+        {
+          "text": "Gains {1:1}% of damage as Lightning damage\nGains {0:1}% of damage as Cold damage",
+          "rates": [
+            500,
+            500
+          ],
+          "efficiency": 0
+        }
+      ]
+    ],
+    "frost bomb": [
+      [
+        {
+          "text": "+{0:1}% maximum Elemental Exposure applied",
+          "rates": [
+            500
+          ],
+          "efficiency": 0
+        }
+      ],
+      [
+        {
+          "text": "Limit {0:1} Frost Bomb",
+          "rates": [
+            150
+          ],
+          "efficiency": 0
+        }
+      ]
+    ],
+    "permafrost bolts": [
+      [
+        {
+          "text": "Fires +{0:1} fragments per shot",
+          "rates": [
+            100
+          ],
+          "efficiency": 0
+        }
+      ],
+      [
+        {
+          "text": "{0:1}% more Reload speed",
+          "rates": [
+            5000
+          ],
+          "efficiency": 0
+        }
+      ]
+    ],
+    "fragmentation rounds": [
+      [
+        {
+          "text": "Fires +{0:1} fragments per shot",
+          "rates": [
+            100
+          ],
+          "efficiency": 0
+        }
+      ],
+      [
+        {
+          "text": "{0:1}% more Reload speed",
+          "rates": [
+            5000
+          ],
+          "efficiency": 0
+        }
+      ]
+    ],
+    "supporting fire": [
+      [
+        {
+          "text": "Minions deal {0:1}% more damage",
+          "rates": [
+            1000
+          ],
+          "efficiency": 0
+        }
+      ],
+      []
+    ],
+    "explosive shot": [
+      [
+        {
+          "text": "{0:1}% more Reload speed",
+          "rates": [
+            1000
+          ],
+          "efficiency": 0
+        }
+      ],
+      [
+        {
+          "text": "+{0:1} Bolts loaded per clip",
+          "rates": [
+            100
+          ],
+          "efficiency": 0
+        }
+      ]
+    ],
+    "oil grenade": [
+      [
+        {
+          "text": "{0:1}% increased Cooldown Recovery Rate",
+          "rates": [
+            1000
+          ],
+          "efficiency": 0
+        }
+      ],
+      [
+        {
+          "text": "Exposure lowers Total Elemental\nResistances by an additional {0:1}%",
+          "rates": [
+            500
+          ],
+          "efficiency": 0
+        }
+      ]
+    ],
+    "wind dancer": [
+      [
+        {
+          "text": "+{0:10} metres to explosion radius",
+          "rates": [
+            200
+          ],
+          "efficiency": 0
+        }
+      ],
+      [
+        {
+          "text": "{0:1}% more damage per stage lost",
+          "rates": [
+            2000
+          ],
+          "efficiency": 0
+        }
+      ]
+    ],
+    "mortar cannon": [
+      [
+        {
+          "text": "{0:1}% increased Area of Effect for Skills used by Totems",
+          "rates": [
+            1000
+          ],
+          "efficiency": 0
+        }
+      ],
+      [
+        {
+          "text": "Limit {0:1} Totems",
+          "rates": [
+            50
+          ],
+          "efficiency": 0
+        }
+      ]
+    ],
+    "projected mirage": [
+      [
+        {
+          "text": "+{0:1000} seconds to Mirage duration",
+          "rates": [
+            50000
+          ],
+          "efficiency": 0
+        }
+      ],
+      [
+        {
+          "text": "{0:1}% increased Reservation Efficiency",
+          "rates": [
+            1000
+          ],
+          "efficiency": 1000
+        }
+      ]
+    ],
+    "time of need": [
+      [
+        {
+          "text": "Blessing recovers {0:1} Life and removes Curses and Elemental Ailments",
+          "rates": [
+            2000
+          ],
+          "efficiency": 0
+        }
+      ],
+      [
+        {
+          "text": "Buff grants {0:1}% increased Life Regeneration Rate",
+          "rates": [
+            1000
+          ],
+          "efficiency": 0
+        }
+      ]
+    ],
+    "lightning arrow": [
+      [
+        {
+          "text": "{0:1}% more chance to Shock",
+          "rates": [
+            2000
+          ],
+          "efficiency": 0
+        }
+      ],
+      [
+        {
+          "text": "{0:1}% chance for Lightning Damage with Hits to be Lucky",
+          "rates": [
+            1500
+          ],
+          "efficiency": 0
+        }
+      ]
+    ],
+    "lightning rod": [
+      [
+        {
+          "text": "{0:1}% chance to cause an additional Burst on impact",
+          "rates": [
+            1000
+          ],
+          "efficiency": 0
+        }
+      ],
+      [
+        {
+          "text": "Maximum {0:1} active Arrows",
+          "rates": [
+            100
+          ],
+          "efficiency": 0
+        }
+      ]
+    ],
+    "electrocuting arrow": [
+      [
+        {
+          "text": "Hits against targets with attached Rods Gain {0:1}% of Damage as extra Lightning Damage",
+          "rates": [
+            500
+          ],
+          "efficiency": 0
+        }
+      ],
+      [
+        {
+          "text": "Targets with attached Rods take {0:1}% increased damage",
+          "rates": [
+            1000
+          ],
+          "efficiency": 0
+        }
+      ]
+    ],
+    "voltaic mark": [
+      [
+        {
+          "text": "Hits against Marked enemy cause +{0:1}% increased Electrocute buildup",
+          "rates": [
+            1000
+          ],
+          "efficiency": 0
+        }
+      ],
+      [
+        {
+          "text": "Buff grants {0:1}% of damage Gained as Lightning damage",
+          "rates": [
+            500
+          ],
+          "efficiency": 0
+        }
+      ]
+    ],
+    "entangle": [
+      [
+        {
+          "text": "{0:1}% chance to create an additional Fissure",
+          "rates": [
+            1000
+          ],
+          "efficiency": 0
+        }
+      ],
+      [
+        {
+          "text": "+{0:1} to Fissure Limit",
+          "rates": [
+            200
+          ],
+          "efficiency": 0
+        }
+      ]
+    ],
+    "volcano": [
+      [
+        {
+          "text": "+{0:10} metres to eruption radius",
+          "rates": [
+            100
+          ],
+          "efficiency": 0
+        }
+      ],
+      [
+        {
+          "text": "{0:1}% more Skill Effect Duration",
+          "rates": [
+            1000
+          ],
+          "efficiency": 0
+        }
+      ]
+    ],
+    "thunderstorm": [
+      [
+        {
+          "text": "{0:1}% more Drenched Magnitudes",
+          "rates": [
+            1000
+          ],
+          "efficiency": 0
+        }
+      ],
+      [
+        {
+          "text": "{0:1}% more Area of Effect",
+          "rates": [
+            1000
+          ],
+          "efficiency": 0
+        }
+      ]
+    ],
+    "thrashing vines": [
+      [
+        {
+          "text": "+{0:10} metre to vine length",
+          "rates": [
+            250
+          ],
+          "efficiency": 0
+        }
+      ],
+      [
+        {
+          "text": "Overgrown vines deal {0:1}% more damage",
+          "rates": [
+            1000
+          ],
+          "efficiency": 0
+        }
+      ]
+    ],
+    "cast on critical": [
+      [
+        {
+          "text": "{0:1}% increased Reservation Efficiency",
+          "rates": [
+            500
+          ],
+          "efficiency": 500
+        }
+      ],
+      [
+        {
+          "text": "Buff grants {0:1}% increased Critical Hit chance",
+          "rates": [
+            500
+          ],
+          "efficiency": 0
+        }
+      ]
+    ],
+    "poisonburst arrow": [
+      [
+        {
+          "text": "{0:1}% more Magnitude of Poison inflicted",
+          "rates": [
+            500
+          ],
+          "efficiency": 0
+        }
+      ],
+      [
+        {
+          "text": "Break Armour equal to {0:1}% of Poison damage",
+          "rates": [
+            1000
+          ],
+          "efficiency": 0
+        }
+      ]
+    ],
+    "vine arrow": [
+      [
+        {
+          "text": "Plant deals additional Chaos Damage per second equal to {0:1}% of Poison Damage per second",
+          "rates": [
+            500
+          ],
+          "efficiency": 0
+        }
+      ],
+      [
+        {
+          "text": "{0:1}% more Skill Effect Duration",
+          "rates": [
+            2000
+          ],
+          "efficiency": 0
+        }
+      ]
+    ],
+    "plague bearer": [
+      [
+        {
+          "text": "Stores {0:1}% of damage per second of Poisons",
+          "rates": [
+            100
+          ],
+          "efficiency": 0
+        }
+      ],
+      [
+        {
+          "text": "{0:1}% increased Magnitude of Poison you inflict on targets that are not Poisoned",
+          "rates": [
+            2500
+          ],
+          "efficiency": 0
+        }
+      ]
+    ],
+    "toxic growth": [
+      [
+        {
+          "text": "{0:1}% more Magnitude of Poison inflicted",
+          "rates": [
+            1000
+          ],
+          "efficiency": 0
+        }
+      ],
+      [
+        {
+          "text": "{0:1}% increased Poison Duration",
+          "rates": [
+            2000
+          ],
+          "efficiency": 0
+        }
+      ]
+    ],
+    "into the breach": [
+      [
+        {
+          "text": "Flames of Chayula have {0:1}% increased effect",
+          "rates": [
+            750
+          ],
+          "efficiency": 0
+        }
+      ],
+      []
+    ],
+    "freezing trap": [
+      [
+        {
+          "text": "Creates +{0:1} small explosions",
+          "rates": [
+            100
+          ],
+          "efficiency": 0
+        }
+      ],
+      [
+        {
+          "text": "+{0:10} metres to explosion radius",
+          "rates": [
+            150
+          ],
+          "efficiency": 0
+        }
+      ]
+    ],
+    "concussive trap": [
+      [
+        {
+          "text": "{0:1}% increased Area of Effect",
+          "rates": [
+            1000
+          ],
+          "efficiency": 0
+        }
+      ],
+      [
+        {
+          "text": "+{0:1} Cooldown uses",
+          "rates": [
+            50
+          ],
+          "efficiency": 0
+        }
+      ]
+    ],
+    "herald of ice": [
+      [
+        {
+          "text": "Explosion radius change {0:10} metres",
+          "rates": [
+            200
+          ],
+          "efficiency": 0
+        }
+      ],
+      [
+        {
+          "text": "Buff grants {0:1}% increased Cold damage",
+          "rates": [
+            1000
+          ],
+          "efficiency": 0
+        }
+      ]
+    ],
+    "shrapnel trap": [
+      [],
+      []
+    ],
+    "freezing mark": [
+      [
+        {
+          "text": "Hits against Marked enemy cause +{0:1}% more Freeze buildup",
+          "rates": [
+            1000
+          ],
+          "efficiency": 0
+        }
+      ],
+      [
+        {
+          "text": "Buff grants {0:1}% of damage Gained as Cold damage",
+          "rates": [
+            500
+          ],
+          "efficiency": 0
+        }
+      ]
+    ],
+    "scrap collector": [
+      [
+        {
+          "text": "+{0:1} to Maximum Ordnance",
+          "rates": [
+            50
+          ],
+          "efficiency": 0
+        }
+      ],
+      [
+        {
+          "text": "{0:1}% Surpassing Chance to spawn a Scrap Part Remnant when one of your Grenades or Traps Detonates",
+          "rates": [
+            750
+          ],
+          "efficiency": 0
+        }
+      ]
+    ],
+    "detonate": [
+      [
+        {
+          "text": "Traps Triggered have {0:1}% more area of effect",
+          "rates": [
+            500
+          ],
+          "efficiency": 0
+        }
+      ],
+      [
+        {
+          "text": "Traps Triggered deal {0:1}% more damage",
+          "rates": [
+            500
+          ],
+          "efficiency": 0
+        }
+      ]
+    ],
+    "ghost dance": [
+      [
+        {
+          "text": "{0:1}% increased Reservation Efficiency",
+          "rates": [
+            1000
+          ],
+          "efficiency": 1000
+        }
+      ],
+      [
+        {
+          "text": "Maximum {0:1} Ghost Shrouds",
+          "rates": [
+            50
+          ],
+          "efficiency": 0
+        }
+      ]
+    ],
+    "dart traps": [
+      [
+        {
+          "text": "{0:1}% increased Effect of Maim",
+          "rates": [
+            1000
+          ],
+          "efficiency": 0
+        }
+      ],
+      []
+    ],
+    "cluster trap": [
+      [
+        {
+          "text": "{0:1}% more Impale Magnitude",
+          "rates": [
+            2500
+          ],
+          "efficiency": 0
+        }
+      ],
+      [
+        {
+          "text": "Fires +{0:1} Projectiles\n+{1:1000} seconds to Detonation Time",
+          "rates": [
+            150,
+            25000
+          ],
+          "efficiency": 0
+        }
+      ]
+    ],
+    "release toxins": [
+      [
+        {
+          "text": "+{0:10} metres to radius",
+          "rates": [
+            200
+          ],
+          "efficiency": 0
+        }
+      ],
+      []
+    ],
+    "contingency plan": [
+      [
+        {
+          "text": "{0:1}% increased Cooldown Recovery Rate",
+          "rates": [
+            1000
+          ],
+          "efficiency": 0
+        }
+      ],
+      [
+        {
+          "text": "+{0:1} to Trap Limit during Buff effect",
+          "rates": [
+            100
+          ],
+          "efficiency": 0
+        }
+      ]
+    ],
+    "skeletal sniper": [
+      [
+        {
+          "text": "Minions deal {0:1}% more damage",
+          "rates": [
+            1000
+          ],
+          "efficiency": 0
+        }
+      ],
+      []
+    ],
+    "flame wall": [
+      [
+        {
+          "text": "Inflicts {0:1}% more Flammability Magnitude",
+          "rates": [
+            1000
+          ],
+          "efficiency": 0
+        }
+      ],
+      [
+        {
+          "text": "Deals {0:1}% more Fire Damage",
+          "rates": [
+            2000
+          ],
+          "efficiency": 0
+        }
+      ]
+    ],
+    "unearth": [
+      [
+        {
+          "text": "+{0:1000} seconds to Bone Construct duration\nMinions have {1:1}% increased Movement Speed",
+          "rates": [
+            250000,
+            2500
+          ],
+          "efficiency": 0
+        }
+      ],
+      [
+        {
+          "text": "{0:1}% more Minion Attack Speed",
+          "rates": [
+            1500
+          ],
+          "efficiency": 0
+        }
+      ]
+    ],
+    "raging spirits": [
+      [
+        {
+          "text": "Limit {0:1} Summoned Raging Spirits",
+          "rates": [
+            100
+          ],
+          "efficiency": 0
+        }
+      ],
+      [
+        {
+          "text": "Minions deal {0:1}% more damage",
+          "rates": [
+            2500
+          ],
+          "efficiency": 0
+        }
+      ]
+    ],
+    "summon infernal hound": [
+      [
+        {
+          "text": "Minions have {0:1}% more Maximum Life",
+          "rates": [
+            1000
+          ],
+          "efficiency": 0
+        }
+      ],
+      []
+    ],
+    "elemental weakness": [
+      [
+        {
+          "text": "{0:1}% increased Curse Magnitudes",
+          "rates": [
+            500
+          ],
+          "efficiency": 0
+        }
+      ],
+      [
+        {
+          "text": "{0:-1}% faster Curse Activation",
+          "rates": [
+            -2500
+          ],
+          "efficiency": 0
+        }
+      ]
+    ],
+    "demon magus": [
+      [
+        {
+          "text": "Minions have {0:1}% more Maximum Life",
+          "rates": [
+            1000
+          ],
+          "efficiency": 0
+        }
+      ],
+      [
+        {
+          "text": "Spells cast by Minion cost {0:-1}% less",
+          "rates": [
+            -500
+          ],
+          "efficiency": 0
+        }
+      ]
+    ],
+    "skeletal brute": [
+      [
+        {
+          "text": "Minions cause {0:1}% more Stun buildup",
+          "rates": [
+            2000
+          ],
+          "efficiency": 0
+        }
+      ],
+      [
+        {
+          "text": "Minions have {0:1}% more Maximum Life",
+          "rates": [
+            1500
+          ],
+          "efficiency": 0
+        }
+      ]
+    ],
+    "spark": [
+      [
+        {
+          "text": "{0:1}% increased Projectile Speed",
+          "rates": [
+            1500
+          ],
+          "efficiency": 0
+        }
+      ],
+      [
+        {
+          "text": "Fires +{0:1} Projectiles",
+          "rates": [
+            150
+          ],
+          "efficiency": 0
+        }
+      ]
+    ],
+    "orb of storms": [
+      [
+        {
+          "text": "Chains +{0:1} times",
+          "rates": [
+            150
+          ],
+          "efficiency": 0
+        }
+      ],
+      [
+        {
+          "text": "Orb expires after firing {0:1} bolts",
+          "rates": [
+            300
+          ],
+          "efficiency": 0
+        }
+      ]
+    ],
+    "firestorm": [
+      [
+        {
+          "text": "+{0:10} metres to impact radius",
+          "rates": [
+            100
+          ],
+          "efficiency": 0
+        }
+      ],
+      [
+        {
+          "text": "{0:1}% chance to not remove an Infusion but still count as consuming them",
+          "rates": [
+            1000
+          ],
+          "efficiency": 0
+        }
+      ]
+    ],
+    "mana tempest": [
+      [
+        {
+          "text": "Effects of Mana Tempest linger for {0:1000} seconds after leaving the Tempest",
+          "rates": [
+            100000
+          ],
+          "efficiency": 0
+        }
+      ],
+      [
+        {
+          "text": "{0:1}% of Mana and Life spent while in the storm is\nadded to this Skill's Mana Cost per Second",
+          "rates": [
+            -400
+          ],
+          "efficiency": 0
+        }
+      ]
+    ],
+    "mana remnants": [
+      [
+        {
+          "text": "Each Remnant grants {0:1} Mana",
+          "rates": [
+            2000
+          ],
+          "efficiency": 0
+        }
+      ],
+      [
+        {
+          "text": "Buff grants {0:1}% increased Mana Regeneration Rate",
+          "rates": [
+            2000
+          ],
+          "efficiency": 0
+        }
+      ]
+    ],
+    "siphon elements": [
+      [
+        {
+          "text": "+{0:1}% chance per Power to spawn a Cold Remnant on\nFreezing a target\n+{1:1}% chance to spawn a Fire Remnant on\nIgniting a non-Ignited target\n+{2:1}% chance to spawn a Lightning Remnant on\nShocking a non-Shocked target",
+          "rates": [
+            100,
+            100,
+            100
+          ],
+          "efficiency": 0
+        }
+      ],
+      [
+        {
+          "text": "Remnants can be collected from {0:1}% further away",
+          "rates": [
+            1500
+          ],
+          "efficiency": 0
+        }
+      ]
+    ],
+    "cast on elemental ailment": [
+      [
+        {
+          "text": "{0:1}% increased Energy gained",
+          "rates": [
+            750
+          ],
+          "efficiency": 0
+        }
+      ],
+      [
+        {
+          "text": "{0:1}% increased Reservation Efficiency",
+          "rates": [
+            2000
+          ],
+          "efficiency": 2000
+        }
+      ]
+    ],
+    "ember fusillade": [
+      [
+        {
+          "text": "+{0:1}% more Damage for each previous Ember fired in sequence",
+          "rates": [
+            100
+          ],
+          "efficiency": 0
+        }
+      ],
+      [
+        {
+          "text": "{1:-1}% less Skill Effect Duration\nDeals {0:-1}% less damage",
+          "rates": [
+            -1250,
+            -2000
+          ],
+          "efficiency": 0
+        }
+      ]
+    ],
+    "arctic armour": [
+      [
+        {
+          "text": "Maximum {0:1} Stages",
+          "rates": [
+            50
+          ],
+          "efficiency": 0
+        }
+      ],
+      [
+        {
+          "text": "Buff grants {0:1}% increased Armour per Stage",
+          "rates": [
+            250
+          ],
+          "efficiency": 0
+        }
+      ]
+    ],
+    "null trap": [
+      [
+        {
+          "text": "Gains {0:1}% of damage as Chaos damage",
+          "rates": [
+            1000
+          ],
+          "efficiency": 0
+        }
+      ],
+      [
+        {
+          "text": "+{0:1000} seconds to Engulfed in Darkness duration",
+          "rates": [
+            100000
+          ],
+          "efficiency": 0
+        }
+      ]
+    ],
+    "explosive spear": [
+      [
+        {
+          "text": "+{0:10} metres to Explosion radius",
+          "rates": [
+            200
+          ],
+          "efficiency": 0
+        }
+      ],
+      [
+        {
+          "text": "Gains {0:1}% of damage as Fire damage",
+          "rates": [
+            1500
+          ],
+          "efficiency": 0
+        }
+      ]
+    ],
+    "lightning spear": [
+      [
+        {
+          "text": "Fires +{0:1} bolts",
+          "rates": [
+            100
+          ],
+          "efficiency": 0
+        }
+      ],
+      [
+        {
+          "text": "Benefits from consuming Charges have {0:1}% chance to be doubled",
+          "rates": [
+            500
+          ],
+          "efficiency": 0
+        }
+      ]
+    ],
+    "cull the weak": [
+      [
+        {
+          "text": "{0:1}% chance to gain an additional Charge",
+          "rates": [
+            1000
+          ],
+          "efficiency": 0
+        }
+      ],
+      [
+        {
+          "text": "{0:1}% chance to gain an additional random Charge when you gain a Charge",
+          "rates": [
+            1000
+          ],
+          "efficiency": 0
+        }
+      ]
+    ],
+    "disengage": [
+      [
+        {
+          "text": "{0:1}% chance for an additional Shockwave",
+          "rates": [
+            1000
+          ],
+          "efficiency": 0
+        }
+      ],
+      [
+        {
+          "text": "+{0:10} metres to Melee Strike Range",
+          "rates": [
+            500
+          ],
+          "efficiency": 0
+        }
+      ]
+    ],
+    "parry": [
+      [],
+      []
+    ],
+    "wild protector": [
+      [
+        {
+          "text": "Minions deal {0:1}% more damage\nMinions have {1:1}% more Maximum Life",
+          "rates": [
+            1000,
+            1000
+          ],
+          "efficiency": 0
+        }
+      ],
+      []
+    ],
+    "tame beast": [
+      [
+        {
+          "text": "+{0:1000} seconds to Wisp duration",
+          "rates": [
+            80000
+          ],
+          "efficiency": 0
+        }
+      ],
+      [
+        {
+          "text": "{0:1}% reduced Mana Cost",
+          "rates": [
+            2500
+          ],
+          "efficiency": 0
+        }
+      ]
+    ],
+    "quarterstaff strike": [
+      [],
+      []
+    ],
+    "frozen locus": [
+      [
+        {
+          "text": "{0:1}% more Cold Damage",
+          "rates": [
+            1000
+          ],
+          "efficiency": 0
+        }
+      ],
+      [
+        {
+          "text": "Limit {0:1} Ice Crystals",
+          "rates": [
+            50
+          ],
+          "efficiency": 0
+        }
+      ]
+    ],
+    "killing palm": [
+      [
+        {
+          "text": "Recover {0:1}% of maximum Mana over four seconds on Culling an Enemy",
+          "rates": [
+            200
+          ],
+          "efficiency": 0
+        }
+      ],
+      [
+        {
+          "text": "Recover {0:1}% of maximum Life over four seconds on Culling an Enemy",
+          "rates": [
+            500
+          ],
+          "efficiency": 0
+        }
+      ]
+    ],
+    "tempest bell": [
+      [
+        {
+          "text": "Shockwave deals {0:1}% more Damage per Hit taken by Bell",
+          "rates": [
+            150
+          ],
+          "efficiency": 0
+        }
+      ],
+      [
+        {
+          "text": "Bell is destroyed after +{0:1} Hits",
+          "rates": [
+            250
+          ],
+          "efficiency": 0
+        }
+      ]
+    ],
+    "falling thunder": [
+      [
+        {
+          "text": "{0:1}% more Damage per Power Charge Consumed",
+          "rates": [
+            1500
+          ],
+          "efficiency": 0
+        }
+      ],
+      [
+        {
+          "text": "{0:1}% increased Magnitude of Shock inflicted",
+          "rates": [
+            1000
+          ],
+          "efficiency": 0
+        }
+      ]
+    ],
+    "rend": [
+      [
+        {
+          "text": "Buff grants {0:1}% of damage Gained as Lightning",
+          "rates": [
+            500
+          ],
+          "efficiency": 0
+        }
+      ],
+      []
+    ],
+    "siphoning strike": [
+      [
+        {
+          "text": "{0:1}% more Stun buildup",
+          "rates": [
+            1500
+          ],
+          "efficiency": 0
+        }
+      ],
+      [
+        {
+          "text": "{0:1}% chance to gain an additional Charge",
+          "rates": [
+            2500
+          ],
+          "efficiency": 0
+        }
+      ]
+    ],
+    "hollow form": [
+      [
+        {
+          "text": "{0:1}% chance to not remove a Power Charge but still count as consuming it",
+          "rates": [
+            500
+          ],
+          "efficiency": 0
+        }
+      ],
+      []
+    ],
+    "hollow focus": [
+      [
+        {
+          "text": "{0:10} metres to bell appearance radius",
+          "rates": [
+            -200
+          ],
+          "efficiency": 0
+        }
+      ],
+      []
+    ],
+    "comet": [
+      [
+        {
+          "text": "{0:1}% chance to Echo",
+          "rates": [
+            500
+          ],
+          "efficiency": 0
+        }
+      ],
+      [
+        {
+          "text": "{0:1}% increased Damage with Hits against Frozen Enemies",
+          "rates": [
+            2000
+          ],
+          "efficiency": 0
+        }
+      ]
+    ]
+  },
+  "triggers": {
+    "cast on critical": [
+      0,
+      3,
+      6,
+      9,
+      12,
+      15,
+      18,
+      21,
+      24,
+      27,
+      30,
+      33,
+      36,
+      39,
+      42,
+      45,
+      48,
+      51,
+      54,
+      57
+    ],
+    "cast on elemental ailment": [
+      0,
+      3,
+      6,
+      9,
+      12,
+      15,
+      18,
+      21,
+      24,
+      27,
+      30,
+      33,
+      36,
+      39,
+      42,
+      45,
+      48,
+      51,
+      54,
+      57
+    ]
+  },
+  "cycles": {
+    "jagged edge": [
+      [
+        2,
+        8000
+      ],
+      [
+        3,
+        8000
+      ],
+      [
+        4,
+        8000
+      ],
+      [
+        5,
+        8000
+      ],
+      [
+        6,
+        8000
+      ],
+      [
+        7,
+        8000
+      ],
+      [
+        8,
+        8000
+      ],
+      [
+        9,
+        8000
+      ],
+      [
+        10,
+        8000
+      ],
+      [
+        11,
+        8000
+      ],
+      [
+        12,
+        8000
+      ],
+      [
+        13,
+        8000
+      ],
+      [
+        14,
+        8000
+      ],
+      [
+        15,
+        8000
+      ],
+      [
+        16,
+        8000
+      ],
+      [
+        17,
+        8000
+      ],
+      [
+        18,
+        8000
+      ],
+      [
+        19,
+        8000
+      ],
+      [
+        20,
+        8000
+      ],
+      [
+        21,
+        8000
+      ],
+      [
+        22,
+        8000
+      ],
+      [
+        23,
+        8000
+      ],
+      [
+        24,
+        8000
+      ],
+      [
+        25,
+        8000
+      ],
+      [
+        26,
+        8000
+      ],
+      [
+        27,
+        8000
+      ],
+      [
+        28,
+        8000
+      ],
+      [
+        29,
+        8000
+      ],
+      [
+        30,
+        8000
+      ],
+      [
+        31,
+        8000
+      ],
+      [
+        32,
+        8000
+      ],
+      [
+        33,
+        8000
+      ],
+      [
+        34,
+        8000
+      ],
+      [
+        35,
+        8000
+      ],
+      [
+        36,
+        8000
+      ],
+      [
+        37,
+        8000
+      ],
+      [
+        38,
+        8000
+      ],
+      [
+        39,
+        8000
+      ],
+      [
+        40,
+        8000
+      ],
+      [
+        41,
+        8000
+      ]
+    ],
+    "withering presence": [
+      [
+        1800,
+        6000
+      ],
+      [
+        1780,
+        6000
+      ],
+      [
+        1760,
+        6000
+      ],
+      [
+        1740,
+        6000
+      ],
+      [
+        1720,
+        6000
+      ],
+      [
+        1700,
+        6000
+      ],
+      [
+        1680,
+        6000
+      ],
+      [
+        1660,
+        6000
+      ],
+      [
+        1640,
+        6000
+      ],
+      [
+        1620,
+        6000
+      ],
+      [
+        1600,
+        6000
+      ],
+      [
+        1580,
+        6000
+      ],
+      [
+        1560,
+        6000
+      ],
+      [
+        1540,
+        6000
+      ],
+      [
+        1520,
+        6000
+      ],
+      [
+        1500,
+        6000
+      ],
+      [
+        1480,
+        6000
+      ],
+      [
+        1460,
+        6000
+      ],
+      [
+        1440,
+        6000
+      ],
+      [
+        1420,
+        6000
+      ],
+      [
+        1400,
+        6000
+      ],
+      [
+        1380,
+        6000
+      ],
+      [
+        1360,
+        6000
+      ],
+      [
+        1340,
+        6000
+      ],
+      [
+        1320,
+        6000
+      ],
+      [
+        1300,
+        6000
+      ],
+      [
+        1280,
+        6000
+      ],
+      [
+        1260,
+        6000
+      ],
+      [
+        1240,
+        6000
+      ],
+      [
+        1220,
+        6000
+      ],
+      [
+        1210,
+        6000
+      ],
+      [
+        1200,
+        6000
+      ],
+      [
+        1190,
+        6000
+      ],
+      [
+        1180,
+        6000
+      ],
+      [
+        1170,
+        6000
+      ],
+      [
+        1160,
+        6000
+      ],
+      [
+        1150,
+        6000
+      ],
+      [
+        1140,
+        6000
+      ],
+      [
+        1130,
+        6000
+      ],
+      [
+        1120,
+        6000
+      ]
+    ],
+    "herald of thunder": [
+      [
+        2
+      ],
+      [
+        2
+      ],
+      [
+        2
+      ],
+      [
+        2
+      ],
+      [
+        2
+      ],
+      [
+        2
+      ],
+      [
+        2
+      ],
+      [
+        2
+      ],
+      [
+        2
+      ],
+      [
+        2
+      ],
+      [
+        3
+      ],
+      [
+        3
+      ],
+      [
+        3
+      ],
+      [
+        3
+      ],
+      [
+        3
+      ],
+      [
+        3
+      ],
+      [
+        3
+      ],
+      [
+        3
+      ],
+      [
+        3
+      ],
+      [
+        3
+      ],
+      [
+        4
+      ],
+      [
+        4
+      ],
+      [
+        4
+      ],
+      [
+        4
+      ],
+      [
+        4
+      ],
+      [
+        4
+      ],
+      [
+        4
+      ],
+      [
+        4
+      ],
+      [
+        4
+      ],
+      [
+        4
+      ],
+      [
+        5
+      ],
+      [
+        5
+      ],
+      [
+        5
+      ],
+      [
+        5
+      ],
+      [
+        5
+      ],
+      [
+        5
+      ],
+      [
+        5
+      ],
+      [
+        5
+      ],
+      [
+        5
+      ],
+      [
+        5
+      ]
+    ],
+    "wind dancer": [
+      [
+        1500,
+        3
+      ],
+      [
+        1480,
+        3
+      ],
+      [
+        1460,
+        3
+      ],
+      [
+        1440,
+        3
+      ],
+      [
+        1420,
+        3
+      ],
+      [
+        1400,
+        3
+      ],
+      [
+        1380,
+        3
+      ],
+      [
+        1360,
+        3
+      ],
+      [
+        1340,
+        3
+      ],
+      [
+        1320,
+        3
+      ],
+      [
+        1300,
+        3
+      ],
+      [
+        1280,
+        3
+      ],
+      [
+        1260,
+        3
+      ],
+      [
+        1240,
+        3
+      ],
+      [
+        1220,
+        3
+      ],
+      [
+        1200,
+        3
+      ],
+      [
+        1180,
+        3
+      ],
+      [
+        1160,
+        3
+      ],
+      [
+        1140,
+        3
+      ],
+      [
+        1120,
+        3
+      ],
+      [
+        1100,
+        3
+      ],
+      [
+        1080,
+        3
+      ],
+      [
+        1060,
+        3
+      ],
+      [
+        1040,
+        3
+      ],
+      [
+        1020,
+        3
+      ],
+      [
+        1000,
+        3
+      ],
+      [
+        980,
+        3
+      ],
+      [
+        960,
+        3
+      ],
+      [
+        940,
+        3
+      ],
+      [
+        920,
+        3
+      ],
+      [
+        910,
+        3
+      ],
+      [
+        900,
+        3
+      ],
+      [
+        890,
+        3
+      ],
+      [
+        880,
+        3
+      ],
+      [
+        870,
+        3
+      ],
+      [
+        860,
+        3
+      ],
+      [
+        850,
+        3
+      ],
+      [
+        840,
+        3
+      ],
+      [
+        830,
+        3
+      ],
+      [
+        820,
+        3
+      ]
+    ],
+    "ghost dance": [
+      [
+        12000,
+        3
+      ],
+      [
+        11900,
+        3
+      ],
+      [
+        11800,
+        3
+      ],
+      [
+        11700,
+        3
+      ],
+      [
+        11600,
+        3
+      ],
+      [
+        11500,
+        3
+      ],
+      [
+        11400,
+        3
+      ],
+      [
+        11300,
+        3
+      ],
+      [
+        11200,
+        3
+      ],
+      [
+        11100,
+        3
+      ],
+      [
+        11000,
+        3
+      ],
+      [
+        10900,
+        3
+      ],
+      [
+        10800,
+        3
+      ],
+      [
+        10700,
+        3
+      ],
+      [
+        10600,
+        3
+      ],
+      [
+        10500,
+        3
+      ],
+      [
+        10400,
+        3
+      ],
+      [
+        10300,
+        3
+      ],
+      [
+        10200,
+        3
+      ],
+      [
+        10100,
+        3
+      ],
+      [
+        10000,
+        3
+      ],
+      [
+        9900,
+        3
+      ],
+      [
+        9800,
+        3
+      ],
+      [
+        9700,
+        3
+      ],
+      [
+        9600,
+        3
+      ],
+      [
+        9500,
+        3
+      ],
+      [
+        9400,
+        3
+      ],
+      [
+        9300,
+        3
+      ],
+      [
+        9200,
+        3
+      ],
+      [
+        9100,
+        3
+      ],
+      [
+        9000,
+        3
+      ],
+      [
+        8900,
+        3
+      ],
+      [
+        8800,
+        3
+      ],
+      [
+        8700,
+        3
+      ],
+      [
+        8600,
+        3
+      ],
+      [
+        8500,
+        3
+      ],
+      [
+        8400,
+        3
+      ],
+      [
+        8300,
+        3
+      ],
+      [
+        8200,
+        3
+      ],
+      [
+        8100,
+        3
+      ]
+    ]
+  },
+  "affixes": [
+    {
+      "name": "Taskmaster's",
+      "level": 2,
+      "slots": "sceptre",
+      "stat": "minion_skill_gem_level_+",
+      "min": 1,
+      "max": 1
+    },
+    {
+      "name": "Despot's",
+      "level": 25,
+      "slots": "sceptre",
+      "stat": "minion_skill_gem_level_+",
+      "min": 2,
+      "max": 2
+    },
+    {
+      "name": "Overseer's",
+      "level": 55,
+      "slots": "sceptre",
+      "stat": "minion_skill_gem_level_+",
+      "min": 3,
+      "max": 3
+    },
+    {
+      "name": "Slavedriver's",
+      "level": 78,
+      "slots": "sceptre",
+      "stat": "minion_skill_gem_level_+",
+      "min": 4,
+      "max": 4
+    },
+    {
+      "name": "of the Taskmaster",
+      "level": 5,
+      "slots": "helmet / amulet",
+      "stat": "minion_skill_gem_level_+",
+      "min": 1,
+      "max": 1
+    },
+    {
+      "name": "of the Despot",
+      "level": 41,
+      "slots": "helmet / amulet",
+      "stat": "minion_skill_gem_level_+",
+      "min": 2,
+      "max": 2
+    },
+    {
+      "name": "of the Overseer",
+      "level": 75,
+      "slots": "amulet",
+      "stat": "minion_skill_gem_level_+",
+      "min": 3,
+      "max": 3
+    },
+    {
+      "name": "Lady's",
+      "level": 16,
+      "slots": "body armour / amulet",
+      "stat": "base_spirit_from_equipment",
+      "min": 30,
+      "max": 33
+    },
+    {
+      "name": "Baronness'",
+      "level": 25,
+      "slots": "body armour / amulet",
+      "stat": "base_spirit_from_equipment",
+      "min": 34,
+      "max": 37
+    },
+    {
+      "name": "Viscountess'",
+      "level": 33,
+      "slots": "body armour / amulet",
+      "stat": "base_spirit_from_equipment",
+      "min": 38,
+      "max": 42
+    },
+    {
+      "name": "Marchioness'",
+      "level": 46,
+      "slots": "body armour / amulet",
+      "stat": "base_spirit_from_equipment",
+      "min": 43,
+      "max": 46
+    },
+    {
+      "name": "Countess'",
+      "level": 54,
+      "slots": "body armour / amulet",
+      "stat": "base_spirit_from_equipment",
+      "min": 47,
+      "max": 50
+    },
+    {
+      "name": "Duchess'",
+      "level": 60,
+      "slots": "body armour",
+      "stat": "base_spirit_from_equipment",
+      "min": 51,
+      "max": 53
+    },
+    {
+      "name": "Princess'",
+      "level": 65,
+      "slots": "body armour",
+      "stat": "base_spirit_from_equipment",
+      "min": 54,
+      "max": 56
+    },
+    {
+      "name": "Queen's",
+      "level": 78,
+      "slots": "body armour",
+      "stat": "base_spirit_from_equipment",
+      "min": 57,
+      "max": 61
+    },
+    {
+      "name": "Lord's",
+      "level": 1,
+      "slots": "sceptre",
+      "stat": "local_spirit_+%",
+      "min": 20,
+      "max": 26
+    },
+    {
+      "name": "Baron's",
+      "level": 8,
+      "slots": "sceptre",
+      "stat": "local_spirit_+%",
+      "min": 27,
+      "max": 32
+    },
+    {
+      "name": "Viscount's",
+      "level": 16,
+      "slots": "sceptre",
+      "stat": "local_spirit_+%",
+      "min": 33,
+      "max": 38
+    },
+    {
+      "name": "Marquess'",
+      "level": 33,
+      "slots": "sceptre",
+      "stat": "local_spirit_+%",
+      "min": 39,
+      "max": 44
+    },
+    {
+      "name": "Count's",
+      "level": 46,
+      "slots": "sceptre",
+      "stat": "local_spirit_+%",
+      "min": 45,
+      "max": 50
+    },
+    {
+      "name": "Duke's",
+      "level": 60,
+      "slots": "sceptre",
+      "stat": "local_spirit_+%",
+      "min": 51,
+      "max": 55
+    },
+    {
+      "name": "Prince's",
+      "level": 75,
+      "slots": "sceptre",
+      "stat": "local_spirit_+%",
+      "min": 56,
+      "max": 60
+    },
+    {
+      "name": "King's",
+      "level": 82,
+      "slots": "sceptre",
+      "stat": "local_spirit_+%",
+      "min": 61,
+      "max": 65
+    }
+  ]
+}

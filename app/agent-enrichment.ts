@@ -8,6 +8,7 @@ import {
 } from "./community-search";
 import { referenceLink } from "./game-search";
 import { hasNonLatinText } from "./player-language";
+import { preferVersion, type VersionPlan } from "./agent-version";
 
 export type PlayerReport = {
   name: string;
@@ -22,6 +23,7 @@ export async function playerReports(
   names: string[],
   signal: AbortSignal,
   stats: ForumStats,
+  plan?: VersionPlan,
 ): Promise<PlayerReport[]> {
   const problem =
     /\b(?:not|nothing|never|doesn['’]?t|won['’]?t|can['’]?t|fails?|failed|stopped|broken|bug|tried|fix|missing|stuck|incompatible|unable|freeze|tooltip|visual|crash(?:es|ing)?|wrong|issues?)\b|无法|没有|不触发|失效|不生效|没反应/i.test(
@@ -92,9 +94,12 @@ export async function playerReports(
           ? "forum"
           : "archive",
     });
-    if (reports.length === 4) break;
+    if (!plan && reports.length === 4) break;
   }
-  return reports;
+  if (!plan) return reports;
+  const compatible = preferVersion(reports,plan);
+  stats.wrongPatch = reports.length - compatible.length;
+  return compatible.slice(0,4);
 }
 
 // Probe only fixed publisher origins and public article paths. No HTTP request,
@@ -248,6 +253,7 @@ export async function independentPages(
   question: string,
   signal: AbortSignal,
   stats: ForumStats,
+  plan?: VersionPlan,
 ) {
   const subjects = [
     ...new Set([...skills.slice(0, 4), ...names, ...skills.slice(4)].map(wikiSearchTerms).filter(Boolean)),
@@ -335,11 +341,13 @@ export async function independentPages(
       priority[a.origin] - priority[b.origin] ||
       subjects.indexOf(a.name) - subjects.indexOf(b.name),
   );
+  const compatible = plan ? preferVersion(pages,plan) : pages;
+  stats.wrongPatch = pages.length - compatible.length;
   const selected: GamePage[] = [];
   // Reserve room for both a second publisher and a practical example.
-  for (const page of [...new Set(pages.map((p) => p.origin))]
-    .map((o) => pages.find((p) => p.origin === o)!)
-    .concat(pages)) {
+  for (const page of [...new Set(compatible.map((p) => p.origin))]
+    .map((o) => compatible.find((p) => p.origin === o)!)
+    .concat(compatible)) {
     if (selected.some((p) => p.url === page.url || p.body === page.body))
       continue;
     selected.push(page);

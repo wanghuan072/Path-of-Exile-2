@@ -9,7 +9,7 @@ registerHooks({
       c.parentURL?.includes("/app/") &&
         [
           "./compare", "./numeric-review", "./player-tools/craft-advice",
-          "./chat-context",
+          "./chat-context", "./agent-version",
           "./db",
           "./field-guides",
           "./ai-config",
@@ -443,6 +443,23 @@ const compatibility = await chat(
   offline,
 ).text();
 const ice=contextOf(compatibility).supportCatalog.find(x=>x.skill==="Ice Shot");
+const newest = repository.references.filter(e=>e.id.startsWith("bulk:ggg:"))
+  .map(e=>e.patch).sort((a,b)=>a.localeCompare(b,"en",{numeric:true})).at(-1);
+const publishedVersions = JSON.parse(fs.readFileSync("data/game-patches.json","utf8")).map(e=>e.patch);
+assert.ok(publishedVersions.every(v=>newest.localeCompare(v,"en",{numeric:true})>=0));
+const family=newest.split(".").slice(0,2).join(".");
+for(const query of ["Which supports can I use with Ice Shot?", "v"+family+" 冰霜射击有哪些推荐辅助？","What changed in the latest Path of Exile 2 patch?"]){
+  const turn=await chat({snapshot,patch:family,messages:[{role:"user",content:query}]},offline).text();
+  assert.ok(localRequests[0].messages[0].content.includes("Newest imported official patch: "+newest));
+  const details=contextOf(turn);
+  assert.equal(details.latestLocalPatch,newest);
+  if(query.includes("latest")) {
+    assert.ok(details.entries.length>0 && details.entries.every(e=>e.patch===newest));
+  } else {
+    assert.equal(details.requestedPatch,family);
+    assert.ok(details.supportCatalog.some(row=>row.skill==="Ice Shot" && row.supports.length));
+  }
+}
 assert.ok(ice.supports.some(x=>x.name==="Cold Attunement" && x.effect));
 assert.ok(ice.supports.some(x=>x.compatibility?.limits.includes("sockets")));
 
@@ -1200,6 +1217,7 @@ assert.match(diagnostic,/degraded|error/);
 assert.equal(synthesis,undefined);
 assert.equal(lookup.messages.at(-1).content,report);
 assert.match(lookup.messages[0].content,/Never search history/);
+assert.ok(lookup.messages[0].content.includes("Newest imported official patch: "+newest));
 
 await chat({snapshot,items:input.items,messages:[{role:"user",content:report}]},req).text();
 const diagnosticNames=gameContext({messages:synthesis}).entries.map(e=>e.name);
@@ -1267,15 +1285,25 @@ const repeatedCalls=(await requestLedger({user:"mock-player"})).rows;
 assert.equal(repeatedCalls.length,2);
 assert.notEqual(repeatedCalls[0].id,repeatedCalls[1].id);
 assert.deepEqual(repeatedCalls.map(r=>r.total_tokens),[25,25]);
-await voteHelpful(receipt,true);
-await voteHelpful(receipt,true);
+assert.equal(firstRow.rating,0);
+assert.equal(await voteHelpful(receipt,-1,"other-player"),false);
+assert.equal(await voteHelpful(receipt,1,"mock-player"),true);
+assert.equal(await voteHelpful(receipt,1,"mock-player"),true);
+const ratings=async()=> (await requestLedger({user:"mock-player"})).rows;
+assert.equal((await ratings()).find(r=>r.id===firstRow.id).rating,1);
+assert.equal((await ratings()).find(r=>r.id!==firstRow.id).rating,0);
 const qualityData=await qualityStats();
 assert.equal(Number(qualityData.summary.helpful),1);
 assert.equal(Number(qualityData.summary.cached),0);
 assert.equal(Number(qualityData.summary.cited),2);
 assert.equal(Number(qualityData.summary.combined_tokens),50);
 assert.equal(Number(qualityData.summary.answer_tokens),0);
-await voteHelpful(receipt,false);
+assert.equal(await voteHelpful(receipt,-1,"mock-player"),true);
+assert.equal((await ratings()).find(r=>r.id===firstRow.id).rating,-1);
+assert.equal(Number((await qualityStats()).summary.unhelpful),1);
+assert.equal(Number((await qualityStats()).summary.helpful),0);
+assert.equal(await voteHelpful(receipt,0,"mock-player"),true);
+assert.equal(Number((await qualityStats()).summary.unhelpful),0);
 assert.equal(Number((await qualityStats()).summary.helpful),0);
 outputRule=text=>text.includes("Lightning beams charge arrows")?"block":undefined;
 assert.doesNotMatch(await tracked(),/"type":"answer"|"type":"receipt"|"type":"research"/);
@@ -1951,7 +1979,7 @@ console.log("PASS: multi-skill attribution, compound stats, local omission and d
 const {syncBuiltinESMExports}=await import("node:module");
 const originalRead=fs.readFileSync;
 fs.readFileSync=function(path,...args){
- if(String(path).endsWith("/data/game-community.json"))return JSON.stringify([{board:"2214",topics:["Lightning Rod"],id:"9123456"}]);
+ if(String(path).endsWith("/data/game-community.json"))return JSON.stringify([{board:"2214",topics:["Lightning Rod"],id:"9123455"},{board:"2216",topics:["Lightning Rod"],id:"9123456"}]);
  return originalRead.call(this,path,...args);
 };
 syncBuiltinESMExports();
@@ -1966,26 +1994,27 @@ globalThis.fetch=async(url,opts)=>{
  if(addr.startsWith("https://www.pathofexile.com/forum/")){
   forumFetches++;
   assert.equal(opts.redirect,"error");
-  assert.ok(["view-forum/2214","view-thread/9123456"].includes(addr.split("/forum/")[1]));
+  assert.ok(["view-thread/9123455","view-thread/9123456"].includes(addr.split("/forum/")[1]));
   return new Response(addr.includes("view-forum")?'<title>Early Access Bug Reports - Forum</title><a href="/forum/view-thread/9123456">Lightning Rod arrows stay behind</a>':'<td class="content-container"><div class="content">I noticed Lightning Rod arrows remaining on the ground after I changed my weapon set.</div></td>',{headers:{"content-type":"text/html"}});
  }
  communityModels++;
  const request=JSON.parse(opts.body);
  assert.ok(request.web_search_options);
  const snippets=parts(request,"Player observations: ");
- const forum=snippets.find(p=>p.origin==="archive"&&p.body.includes("remaining on the ground"));
+ assert.ok(!snippets.some(p=>p.name.includes("Early Access")));
+ const forum=snippets.find(p=>p.origin==="forum"&&p.body.includes("remaining on the ground"));
  assert.ok(forum);
  const content=combinedBody.replace("【2】","[5]").replace("Face the Lightning Rod arrows before firing Magnetic Salvo [8].","Watch the arrows.")+"\nA player noticed Lightning Rod arrows remaining on the ground after changing weapon sets "+forum.citation+".";
  return Response.json({choices:[{finish_reason:"stop",message:{content,search_results:[simulatedPage]}}]});
 };
 const resultWithForum=await simulateMixed();
 assert.equal(communityModels,1);
-assert.equal(forumFetches,1);
+assert.equal(forumFetches,2);
 assert.match(resultWithForum,/\/forum\/view-thread\/9123456/);
 assert.match(resultWithForum,/A player noticed Lightning Rod/);
 assert.match(resultWithForum,/"outcome":"combined"/);
-assert.equal((await forumReports(["Lightning Rod"],true,new AbortController().signal)).length,1);
-assert.equal(forumFetches,1);
+assert.equal((await forumReports(["Lightning Rod"],true,new AbortController().signal)).length,2);
+assert.equal(forumFetches,2);
 console.log("PASS: independent PoE 2 forum lookup, cache, attributed observation and single generation");
 
 const perClause="Lightning Rod's burst radius is 2 metres [11], while Magnetic Salvo's explosion radius is 2.4 metres [12].";

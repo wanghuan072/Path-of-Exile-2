@@ -136,19 +136,8 @@ try {
     if (width === 390) await page.getByLabel("Chats", { exact: true }).click();
     await page.getByText("New chat", { exact: true }).click();
     assert.equal(await page.locator("#question").inputValue(), "");
-    await page.getByText("Compare gear", { exact: true }).click();
-    const fields = page.locator("textarea");
-    await fields.nth(0).fill("Life = 42\nLightning resistance = 8%");
-    await page
-      .getByRole("button", { name: "Compare these items", exact: true })
-      .click();
-    await page.getByText(/Confirm each value/).waitFor();
-    await fields.nth(1).fill("Life = 38\nLightning resistance = 26%");
-    await page
-      .getByRole("button", { name: "Compare these items", exact: true })
-      .click();
-    await loginPrompt.waitFor();
-    await loginPrompt.getByRole("button", { name: "Maybe later" }).click();
+    assert.equal(await page.locator("#gear-item-0, #gear-item-1").count(), 0);
+    assert.equal(await page.getByRole("button", {name: /^(Compare gear|Compare these items|Hide comparison)$/i}).count(), 0);
     await page.getByText("Explore builds", { exact: false }).first().click();
     await page.waitForURL(base + "/builds");
     await page.locator('a[href="/builds/ice-shot-deadeye"]').first().click();

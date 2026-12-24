@@ -1,3 +1,7 @@
+import { AdminPager } from "../AdminPager";
+import { adminSize, playerMemberships } from "../../billing/store";
+import { billingConfig } from "../../billing/waffo";
+import { MembershipButton } from "../MembershipButton";
 import { AdminPage, requireAdmin, date } from "../AdminPage";
 import s from "../admin.module.css";
 
@@ -9,29 +13,36 @@ export const metadata = {
 export default async function Page({
   searchParams,
 }: {
-  searchParams: Promise<{ page?: string }>;
+  searchParams: Promise<{ page?: string; size?: string }>;
 }) {
   const auth = await requireAdmin();
+  const params = await searchParams;
+  const size = adminSize(params.size);
 
   const { internalAdapter } = await auth.$context;
   const filter = [{ field: "role", value: "player" }];
   const count = await internalAdapter.countTotalUsers(filter);
-  const pages = Math.max(1, Math.ceil(count / 50));
+  const pages = Math.max(1, Math.ceil(count / size));
   const page = Math.max(
     1,
-    Math.min(pages, Math.floor(Number((await searchParams).page) || 1)),
+    Math.min(pages, Math.floor(Number(params.page) || 1)),
   );
   const users = await internalAdapter.listUsers(
-    50,
-    (page - 1) * 50,
+    size,
+    (page - 1) * size,
     { field: "createdAt", direction: "desc" },
     filter,
+  );
+  const config = billingConfig();
+  const memberships = await playerMemberships(
+    config?.scope,
+    users.map((user) => user.id),
   );
   return (
     <AdminPage
       page="users"
       title="注册用户"
-      description="按注册时间倒序排列，每页 50 位玩家，日期为 UTC。"
+      description="按注册时间倒序排列，日期为 UTC。"
     >
       <section className={s.panel}>
         {users.length ? (
@@ -41,6 +52,7 @@ export default async function Page({
                 <tr>
                   <th scope="col">显示名称</th>
                   <th scope="col">邮箱</th>
+                  <th scope="col">会员权益</th>
                   <th scope="col">注册日期</th>
                   <th scope="col">AI 用量</th>
                 </tr>
@@ -50,6 +62,22 @@ export default async function Page({
                   <tr key={user.id}>
                     <td>{user.name}</td>
                     <td>{user.email}</td>
+                    <td>
+                      {memberships.has(user.id) ? (
+                        <a href="/admin/members">
+                          {memberships.get(user.id) === "manual"
+                            ? "手动会员"
+                            : "付费订阅"}
+                        </a>
+                      ) : (
+                        <MembershipButton
+                          userId={user.id}
+                          name={user.name}
+                          email={user.email}
+                          mode={config?.environment}
+                        />
+                      )}
+                    </td>
                     <td>{date.format(new Date(user.createdAt))}</td>
                     <td>
                       <a
@@ -68,11 +96,13 @@ export default async function Page({
         ) : (
           <p className={s.empty}>暂无玩家注册。</p>
         )}
-        <nav className={s.pager} aria-label="列表分页">
-          {page > 1 && <a href={"?page=" + (page - 1)}>上一页</a>}第 {page} /{" "}
-          {pages} 页 · 共 {count} 人
-          {page < pages && <a href={"?page=" + (page + 1)}>下一页</a>}
-        </nav>
+        <AdminPager
+          page={page}
+          pages={pages}
+          size={size}
+          count={count}
+          unit="人"
+        />
       </section>
     </AdminPage>
   );

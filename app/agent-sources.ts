@@ -1,4 +1,6 @@
 import type { GamePage, PlayerReport } from "./agent-enrichment";
+import { usableSource, type VersionPlan } from "./agent-version";
+import { versionScopes } from "./chat-context";
 import {
   citationView,
   claimAt,
@@ -196,6 +198,7 @@ export function linkAnswer(
   upgrades: ReadonlyMap<string, string> = new Map(),
   articles: GamePage[] = [],
   subjects: {name:string;aliases?:string[]}[] = [],
+  plan?: VersionPlan,
 ) {
   const pages = new Map<string, { url: string; title: string }>();
   const snippets = new Map<string, string[]>();
@@ -216,7 +219,9 @@ export function linkAnswer(
     if (!row || typeof row !== "object") continue;
     const { url, name, title, index } = row as Record<string, unknown>;
     const inspected = inspectReference(url);
-    const result = typeof inspected !== "string" && inspected.host.endsWith("nga.cn") &&
+    const wrongPatch = plan && [name, title, (row as {snippet?:unknown}).snippet]
+      .some(v => typeof v === "string" && !usableSource(v, plan.targets));
+    const result = wrongPatch ? "wrong_patch" : typeof inspected !== "string" && inspected.host.endsWith("nga.cn") &&
       !/(?:\bpoe\s*2\b|path of exile\s*2|流放之路\s*2|流亡黯道\s*2)/i.test(
         [name, title, (row as {snippet?:unknown}).snippet].filter(v=>typeof v === "string").join(" "))
       ? "community_topic" : inspected;
@@ -267,6 +272,7 @@ export function linkAnswer(
   const reportCited = new Set<string>();
   // Community IDs cannot collide with Tencent's own result IDs.
   const community = reports.map((report) => {
+    if (plan && (!usableSource(report.name,plan.targets) || !usableSource(report.body,plan.targets))) return;
     const ref = referenceLink(report.url);
     if (
       !ref ||
@@ -285,6 +291,7 @@ export function linkAnswer(
   });
   const independentCited = new Set<string>();
   const independent = articles.map((p) => {
+    if (plan && (!usableSource(p.name,plan.targets) || !usableSource(p.body,plan.targets))) return;
     const ref = referenceLink(p.url);
     if (
       !ref ||
@@ -487,9 +494,12 @@ export function linkAnswer(
       /\b(?:once per|single[- ]use|one use|only once|one time)\b/i,
     ];
     const required = conditions.filter(pattern => pattern.test(claim));
+    const stated = plan ? versionScopes(claim) : [];
+    const scope = stated.length ? stated : plan?.targets;
     const matched = candidate.excerpts.some((excerpt) =>
       excerpt.split(/(?<=[.!?])\s+|[。！？\n]/).some((line) => {
         const snippet = line.trim();
+        if (scope && (!usableSource(snippet,scope) || !usableSource(source.title,scope))) return false;
         if (translatedMatch(claim,snippet,tier)) return true;
         if (tier === "community" && reportedSetup(claim, snippet)) return true;
         if (tier === "community" && (exactStat || /\d/.test(claim))) return false;

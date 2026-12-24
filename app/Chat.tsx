@@ -12,17 +12,23 @@ import { createPortal } from "react-dom";
 import { usePathname } from "next/navigation";
 import {
   ArrowUp,
+  ArrowUpRight,
   BowArrow,
-  Scale,
+  Shield,
   Gem,
   ScrollText,
   Expand,
   Paperclip,
   History,
+  MessageSquare,
+  Minimize,
+  ExternalLink,
   Plus,
   Minus,
   X,
   Copy,
+  ThumbsUp,
+  ThumbsDown,
   Eye,
   Trash2,
 } from "lucide-react";
@@ -32,12 +38,7 @@ import type { config } from "./db";
 import { compareItems, type Values } from "./compare";
 import { compactText, conversationPatch, recentContext } from "./chat-context";
 import { dailyLimit, monthlyPlan } from "./billing/plan";
-import {
-  statLines,
-  englishStatName,
-  hasNonLatinText,
-  playerError,
-} from "./player-language";
+import { englishStatName, playerError } from "./player-language";
 import { ConfirmDialog } from "./ConfirmDialog";
 import { mergeChats } from "./chat-sync";
 import s from "./site.module.css";
@@ -75,7 +76,6 @@ type Msg = {
   receipt?: string;
   failure?: string;
   pending?: boolean;
-  enterGear?: boolean;
 };
 type Context = { id: string; name: string };
 type AccessPrompt = {
@@ -85,7 +85,7 @@ type AccessPrompt = {
 
 const homeQuestions = [
   "Which Ranger ascendancy fits my playstyle?",
-  "Compare two pieces of gear",
+  "How can I survive longer in maps?",
   "How does Ice Shot work?",
   "What changed in the latest patch?",
 ];
@@ -100,7 +100,7 @@ type Session = {
   starters?: Starters;
   context: Context[];
   stage?: string;
-  gear: string[];
+  gear?: string[]; // Older tabs expect this field in stored sessions.
 };
 const sessionId=()=>Array.from(crypto.getRandomValues(new Uint32Array(4)),n=>n.toString(16).padStart(8,"0")).join("");
 const fresh = (initial=false): Session => ({
@@ -108,7 +108,7 @@ const fresh = (initial=false): Session => ({
   messages: [],
   draft: "",
   context: [],
-  gear: ["", ""],
+  gear: [],
 });
 const example: Msg[] = [
   {
@@ -125,21 +125,81 @@ const example: Msg[] = [
     ),
   },
 ];
-function parse(text: string) {
-  const rows: Values = {};
-  for (const line of statLines(text).trim().split("\n")) {
-    const match = line.match(/^([^=]+?)\s*=\s*([+-]?\d+(?:\.\d+)?)(%?)$/);
-    if (!match)
-      throw Error(
-        "Confirm each value using Stat = number. Remove unclear fields.",
-      );
-    const key = englishStatName(match[1].trim() + match[3]);
-    if (hasNonLatinText(key))
-      throw Error("Use the English stat name for any unrecognized stat.");
-    if (key in rows) throw Error("Duplicate stat. Check both items.");
-    rows[key] = +match[2];
+function ReplyFeedback({receipt, value, onSaved}: {
+  receipt:string; value?:string; onSaved:(feedback:string)=>void;
+}) {
+  const [saving, setSaving] = useState(false);
+  const [error, setError] = useState("");
+  async function rate(choice:string) {
+    if (saving) return;
+    const next = value === choice ? "" : choice;
+    setSaving(true);
+    setError("");
+    try {
+      const response = await fetch("/api/feedback", {
+        method:"POST", headers:{"Content-Type":"application/json"},
+        body:JSON.stringify({id:receipt, rating:next === "helpful" ? 1 : next ? -1 : 0}),
+        keepalive:true,
+      });
+      if (response.status===404) return setError("Feedback is unavailable for this reply.");
+      if (response.status===401) return setError("Sign in to rate this reply.");
+      if (!response.ok || !(await response.json()).ok) throw Error();
+      onSaved(next);
+    } catch {
+      setError("Couldn’t save feedback. Please try again.");
+    } finally {
+      setSaving(false);
+    }
   }
-  return rows;
+  return (
+    <span className={s.replyFeedback} role="group" aria-label="Rate this answer" aria-busy={saving}>
+      {(["helpful","unhelpful"] as const).map(choice=>{
+        const Icon = choice === "helpful" ? ThumbsUp : ThumbsDown;
+        const label = choice === "helpful" ? "Helpful" : "Not helpful";
+        return <button key={choice} type="button" data-vote={choice}
+          aria-pressed={value===choice} disabled={saving}
+          title={value===choice ? "Remove feedback" : label}
+          onClick={()=>void rate(choice)}>
+          <Icon size={15} aria-hidden="true" />{label}
+        </button>;
+      })}
+      {error && <small role="alert">{error}</small>}
+    </span>
+  );
+}
+
+type Skill = {name:string; src:string; tags:string};
+let skillIndex: Promise<Skill[]> | undefined;
+function SkillCards({text}:{text:string}) {
+  const [items, setItems] = useState<Skill[]>([]);
+  useEffect(()=>{
+    let active=true;
+    skillIndex ??= fetch("/api/assistant-skills").then(async response=>{
+      if(!response.ok) throw Error();
+      const skills: Skill[]=await response.json();
+      return skills.sort((a,b)=>b.name.length-a.name.length);
+    }).catch(()=>{skillIndex=undefined;return [];});
+    void skillIndex.then(skills=>{
+      if(!active) return;
+      const body=text.toLowerCase();
+      const matches:{index:number;skill:Skill}[]=[];
+      for(const skill of skills){
+        const name=skill.name.toLowerCase();
+        if(!name || !body.includes(name) || (name.length<5 && !text.includes(skill.name))) continue;
+        const index=body.search(new RegExp("\\b"+name.replace(/[.*+?^${}()|[\]\\]/g,"\\$&")+"\\b"));
+        if(index<0 || matches.some(m=>index>=m.index && index<m.index+m.skill.name.length)) continue;
+        matches.push({index,skill});
+      }
+      setItems(matches.sort((a,b)=>a.index-b.index).slice(0,2).map(m=>m.skill));
+    });
+    return ()=>{active=false;};
+  },[text]);
+  if(!items.length)return null;
+  return <div className={s.skillCards}>{items.map(skill=>
+    <a key={skill.name} href={"/database/skill-gems?q="+encodeURIComponent(skill.name)}>
+      <span aria-hidden style={{backgroundImage:"url("+skill.src+")"}} />
+      <b>{skill.name}<small>{skill.tags}</small></b>
+    </a>)}</div>;
 }
 
 function ReplyText({ text, sources=[], writing=false,expected }: {expected?:number; text: string; sources?:WebSource[]; writing?:boolean }) {
@@ -198,7 +258,18 @@ function ReplyText({ text, sources=[], writing=false,expected }: {expected?:numb
       blocks.push(<p key={i}>{inline(line)}</p>);
     }
   }
-  return <div className={s.reply} data-writing={writing||undefined} aria-busy={writing}>{blocks}
+  const split = lines[0]?.startsWith("#") ? 2 : 1;
+  return <div className={s.reply} data-writing={writing||undefined} aria-busy={writing}>
+    {blocks.slice(0,split)}
+    {!writing && <SkillCards text={view.body} />}
+    {blocks.slice(split)}
+    {!writing && view.cited>0 && <div className={s.sourceStrip}>
+      <b>Sources</b>
+      {links.slice(0,Math.min(3,view.cited)).map((ref,i)=>ref &&
+        <a key={i} href={ref.url} title={view.entries[i].source.title} target="_blank" rel="noopener noreferrer nofollow">
+          <span>{i+1}</span>{ref.host}<ExternalLink size={12}/>
+        </a>)}
+    </div>}
     {!writing && (view.unavailable>0 || (expected!=null && expected!==view.cited)) && <small>Some references are unavailable. Refresh the page to load the latest source list.</small>}
     {!writing && links.some(Boolean) && <details className={s.researchLinks}>
       <summary>Web sources · {links.filter(Boolean).length} from {domains} {domains === 1 ? "site" : "sites"} · {view.cited} cited</summary>
@@ -426,6 +497,7 @@ type RequestContext = Pick<Session, "context" | "draft" | "stage" | "patch"> & {
   starters?: Starters;
 };
 type ChatProps = {
+  standalone?: boolean;
   settings: Pick<Settings, "snapshot" | "vision" | "ai">;
   floating?: boolean;
 };
@@ -458,16 +530,31 @@ const chatAuth = createAuthClient();
 
 export function FloatingChat({ settings }: ChatProps) {
   const path = usePathname();
-  if (path === "/" || path === "/admin" || path.startsWith("/admin/"))
+  if (path === "/" || path === "/agent" || path === "/admin" || path.startsWith("/admin/"))
     return null;
   return <Chat settings={settings} floating />;
 }
 
-export function Chat({ settings, floating }: ChatProps) {
+export function Chat({ settings, floating, standalone }: ChatProps) {
   const dialog = useRef<HTMLDialogElement>(null);
   const [request, setRequest] = useState<RequestContext | null | undefined>();
   const [activity, report] = useState<Activity>("");
   const [interactive, setInteractive] = useState(false);
+  const [overComposer, setOverComposer] = useState(false);
+  useEffect(()=>{
+    if (standalone || floating || !interactive) return;
+    const check = () => {
+      const rect = document.getElementById("assistant")?.getBoundingClientRect();
+      setOverComposer(!!rect && rect.bottom>innerHeight-85 && rect.top<innerHeight);
+    };
+    check();
+    window.addEventListener("scroll",check,{passive:true});
+    window.addEventListener("resize",check);
+    return ()=>{
+      window.removeEventListener("scroll",check);
+      window.removeEventListener("resize",check);
+    };
+  },[standalone,floating,interactive]);
   const [panel, mount] = useState<HTMLDialogElement | null>(null);
   function open(page: RequestContext | null) {
     const element = dialog.current;
@@ -559,18 +646,19 @@ export function Chat({ settings, floating }: ChatProps) {
   }, []);
   return (
     <>
-      <button
+      {!standalone && <button
         type="button"
         aria-haspopup="dialog"
         aria-label={activity ? "Open AI Assistant · " + activity : "Open AI Assistant"}
         data-activity={activity ? (activity.endsWith("…") ? "working" : "ready") : undefined}
         className={s.launcher}
+        data-overlap={overComposer || undefined}
         disabled={!interactive}
         onClick={openPage}
       >
         <Eye size={23} />
         <span>{activity || "AI Assistant"}</span>
-      </button>
+      </button>}
       <dialog
         className={s.dialog}
         ref={dialog}
@@ -585,6 +673,7 @@ export function Chat({ settings, floating }: ChatProps) {
       {!floating && panel && <div aria-hidden className={s.chat} />}
       {(!floating || panel) && (
         <ChatSession
+          standalone={standalone}
           settings={settings}
           report={report}
           floating={floating}
@@ -623,6 +712,7 @@ function ChatSession(props: WorkspaceProps) {
 }
 
 function ChatWorkspace({
+  standalone,
   settings,
   report,
   panel,
@@ -642,7 +732,6 @@ function ChatWorkspace({
     [preview, view] = useState(false),
     [busy, status] = useState(""),
     [error, warn] = useState(""),
-    [gear, toggle] = useState(false),
     [file, attach] = useState<File>(),
     [url, image] = useState(""),
     [limit, setLimit] = useState<AccessPrompt>(),
@@ -681,9 +770,19 @@ function ChatWorkspace({
   const keep = (x: Session) =>
     Boolean(
       x.messages.length ||
-      x.gear.some((item) => item.trim()) ||
       (x.draft.trim() && !x.prefilled),
     );
+  const today = ready ? new Date() : new Date(0);
+  const yesterday = new Date(today);
+  yesterday.setDate(today.getDate()-1);
+  const history = all.map((chat,i)=>{
+    const last = chat.messages.findLast(m=>m.answeredAt)?.answeredAt;
+    const time = last ? Date.parse(last) : 0;
+    const date = new Date(time).toDateString();
+    const group = !time ? "Recent chats" : date===today.toDateString() ? "Today" :
+      date===yesterday.toDateString() ? "Yesterday" : "Earlier";
+    return {chat,i,time,group};
+  }).filter(item=>keep(item.chat)).sort((a,b)=>(b.time || Infinity)-(a.time || Infinity));
   const pagePrompts = current.starters;
   const initial = pagePrompts || context.length > 0;
 
@@ -753,7 +852,6 @@ function ChatWorkspace({
               x &&
               Array.isArray(x.messages) &&
               typeof x.draft === "string" &&
-              Array.isArray(x.gear) &&
               Array.isArray(x.context),
           )
           .map((chat: Session & { character?: string; league?: string }) => {
@@ -770,7 +868,7 @@ function ChatWorkspace({
           selected = state.index;
         if (state.index === -1) saved.unshift(fresh());
       }
-      if (first && !floating && location.hash === "#assistant") {
+      if (first && !floating && (standalone || location.hash === "#assistant")) {
         const raw = sessionStorage.getItem(transferKey);
         if (raw) {
           sessionStorage.removeItem(transferKey);
@@ -782,7 +880,6 @@ function ChatWorkspace({
     if (!saved.length) saved.push(fresh());
     set(saved);
     select(selected);
-    toggle(saved[selected].gear.some(Boolean));
     if (!first) {
       view(false);
       offer(false);
@@ -826,7 +923,6 @@ function ChatWorkspace({
     if (
       page.resume &&
       (current.messages.length ||
-        current.gear.some((v) => v.trim()) ||
         (!current.starters && !context.length && keep(current)))
     )
       return;
@@ -852,7 +948,6 @@ function ChatWorkspace({
       keep(current) &&
       (!sameTopic ||
         edited ||
-        current.gear.some((v) => v.trim()) ||
         (current.snapshot && current.snapshot !== settings.snapshot))
     ) {
       if (sameTopic && draft === page.draft) return;
@@ -880,7 +975,7 @@ function ChatWorkspace({
           if (busy || file) return;
           const previous:Session[]=JSON.parse(lastStored.current||"null")?.chats??[];
           const other:Session[]=JSON.parse(latest||"null")?.chats??[];
-          if(!Array.isArray(other) || !other.every(c=>c?.sessionId && Array.isArray(c.messages) && typeof c.draft==="string" && Array.isArray(c.gear) && Array.isArray(c.context))) return;
+          if(!Array.isArray(other) || !other.every(c=>c?.sessionId && Array.isArray(c.messages) && typeof c.draft==="string" && Array.isArray(c.context))) return;
           chats=mergeChats(previous,chats,other,sessionId);
           const active=all[index];
           const next=keep(active)?chats:[active,...chats];
@@ -911,7 +1006,7 @@ function ChatWorkspace({
       }
   }, [ready, all, index, storageKey, owner, busy, file]);
   useEffect(() => {
-    if (!jump && log.current) log.current.scrollTop = log.current.scrollHeight;
+    if (!jump && log.current) log.current.scrollTop = messages.length || preview ? log.current.scrollHeight : 0;
   }, [messages, jump, preview, panel, reveal]);
   useEffect(() => {
     if (!file) return;
@@ -924,13 +1019,9 @@ function ChatWorkspace({
     view(false);
     show(false);
     attach(undefined);
-    toggle(false);
     offer(false);
   }
-  function editGear(i: number, t: string) {
-    update({ gear: current.gear.map((v, j) => (i === j ? t : v)) });
-  }
-  async function readImage(i: number) {
+  async function readImage() {
     if (!file || busy || abort.current) return;
     report("Reading image…");
     const ctl = new AbortController();
@@ -949,10 +1040,15 @@ function ChatWorkspace({
       ctl.signal.throwIfAborted();
       if (showAccessPrompt(v)) return;
       if (!v.text) throw Error(v.error || "No readable fields.");
-      editGear(i, v.text);
-      toggle(true);
+      const nextDraft = [draft, v.text].filter(Boolean).join("\n\n");
+      if (nextDraft.length > 6000) {
+        warn("The extracted stats won’t fit. Shorten your draft and read the image again.");
+        return;
+      }
+      update({ draft: nextDraft, prefilled: false });
       attach(undefined);
-      warn(v.partial ? "Some stats were unreadable. Check and complete both items before sending." : "Check every extracted field before sending.");
+      warn(v.partial ? "Some stats were unreadable. Check the details before sending." : "Check the extracted stats before sending.");
+      requestAnimationFrame(() => input.current?.focus());
     } catch (e) {
       warn(
         ctl.signal.aborted ? "Image reading interrupted. Try again when ready." : playerError(
@@ -967,22 +1063,6 @@ function ChatWorkspace({
       status("");
     }
   }
-  function submitComparison() {
-    let items: [Values, Values];
-    try {
-      items = [parse(current.gear[0]), parse(current.gear[1])];
-    } catch (e) {
-      warn((e as Error).message);
-      return;
-    }
-    const previousQuestion = messages.at(-2);
-    const text =
-      messages.at(-1)?.enterGear && previousQuestion?.role === "user"
-        ? previousQuestion.content
-        : "Compare my confirmed item values.";
-    void send(text, items);
-  }
-
   async function send(selectedText?: string, items?: [Values, Values]) {
     if (busy || abort.current || file) return;
     const changedSnapshot =
@@ -1038,13 +1118,16 @@ function ChatWorkspace({
       const animate=!reply.pending && !reply.failure && !reply.degraded && reply.content.length>65 &&
         !minimized() && !document.hidden && !window.matchMedia?.("(prefers-reduced-motion: reduce)")?.matches;
       setReveal(animate?{reply,end:revealStops(reply.content)[0]??reply.content.length}:undefined);
-      update({
+      // An earlier reply can be rated while the next answer is streaming.
+      set(old=>old.map(chat=>chat.sessionId !== current.sessionId ? chat : {
+        ...chat,
         snapshot: settings.snapshot,
         patch,
         context: activeContext,
         stage: changedSnapshot ? undefined : current.stage,
-        messages: [...next, reply],
-      });
+        messages: [...next.map((msg,j)=>msg.receipt && chat.messages[j]?.receipt===msg.receipt
+          ? chat.messages[j] : msg), reply],
+      }));
     };
     paint();
     if (!preserveDraft) update({ draft: "" });
@@ -1106,7 +1189,6 @@ function ChatWorkspace({
             answer.rows = data;
             paint();
           }
-          if (type === "enterGear") answer.enterGear = true;
           if (type === "error") throw Error(data);
           if (type === "done") completed = true;
           if (type === "degraded") answer.degraded = true;
@@ -1219,6 +1301,7 @@ function ChatWorkspace({
           </>
         )}
       </dialog>
+      {sidebar && <button className={s.chatShade} aria-label="Close history" onClick={()=>show(false)}/>}
       <aside className={sidebar ? s.visible : ""}>
         <button
           disabled={!!busy}
@@ -1238,28 +1321,26 @@ function ChatWorkspace({
         >
           <Plus size={18} /> New chat
         </button>
-        <h2>Recent chats</h2>
         <div className={s.history}>
-          {!all.some(keep) && <small>Your chats will appear here.</small>}
-          {all.map((x, i) => (
-            <div key={i}>
-              {keep(x) && (
-                <>
+          {!history.length && <><h2>Recent chats</h2><small>Your chats will appear here.</small></>}
+          {history.map(({chat:x, i, group}, row) => (
+            <div key={x.sessionId || i}>
+              {history[row-1]?.group!==group && <h2>{group}</h2>}
+              <div className={s.thread}>
                   <button
                     disabled={!!busy}
                     aria-pressed={index === i}
                     onClick={() => {
                       select(i);
                       clear();
-                      toggle(x.gear.some(Boolean));
                     }}
                   >
-                    <History size={15} />{" "}
-                    {(
+                    <MessageSquare size={15} />
+                    <span>{(
                       x.messages[0]?.content ||
                       x.draft ||
-                      "Gear comparison"
-                    ).slice(0, 27)}
+                      "New chat"
+                    )}</span>
                   </button>
                   <button
                     aria-label="Delete"
@@ -1276,13 +1357,11 @@ function ChatWorkspace({
                       select(nextIndex);
                       if (i !== index) return;
                       clear();
-                      toggle(remaining[nextIndex].gear.some(Boolean));
                     }}
                   >
                     <X size={14} />
                   </button>
-                </>
-              )}
+              </div>
             </div>
           ))}
         </div>
@@ -1312,12 +1391,12 @@ function ChatWorkspace({
           >
             <History />
           </button>
-          <b>✧ AI Assistant</b>
-          <small>Path of Exile 2</small>
+          <b role={standalone ? "heading" : undefined} aria-level={standalone ? 1 : undefined}><Eye aria-hidden /> AI Assistant</b>
+          {!standalone && !close && !busy && <a href="/agent" className={s.openAgent}>Open workspace</a>}
           {close ? (
             <>
               {busy ? <small>Minimize to keep working on this page</small> : <a
-                href="/#assistant"
+                href="/agent"
                 onClick={() => {
                   if (!keep(current) && current.prefilled) {
                     try {
@@ -1343,10 +1422,10 @@ function ChatWorkspace({
           ) : (
             <button
               ref={fullButton}
-              aria-label="Expand"
+              aria-label={full ? "Exit fullscreen" : "Expand"}
               onClick={() => expand(!full)}
             >
-              <Expand size={19} />
+              {full ? <Minimize size={19}/> : <Expand size={19} />}
             </button>
           )}
         </div>
@@ -1372,14 +1451,13 @@ function ChatWorkspace({
                       key={t}
                       onClick={() => {
                         update({ draft: t });
-                        toggle(!initial && t === "Compare two pieces of gear");
                         input.current?.focus();
                       }}
                     >
-                      {[BowArrow, Scale, Gem, ScrollText].map((Icon, n) =>
+                      {[BowArrow, Shield, Gem, ScrollText].map((Icon, n) =>
                         n === i ? <Icon key={n} size={17} aria-hidden /> : null,
                       )}{" "}
-                      {t} ↗
+                      <span>{t}</span><ArrowUpRight size={16} aria-hidden />
                     </button>
                   ),
                 )}
@@ -1395,9 +1473,10 @@ function ChatWorkspace({
           {(preview ? example : messages).map((m, i) => {
             const writing=activeReveal===m;
             return m.role === "user" ? (
-              <p key={i} className={s.bubble}>
-                {m.content}
-              </p>
+              <div key={i} className={s.playerLine}>
+                <p className={s.bubble}>{m.content}</p>
+                <span aria-hidden="true" />
+              </div>
             ) : (
               <div key={i} className={s.answer}>
                 <Eye />
@@ -1410,7 +1489,7 @@ function ChatWorkspace({
                   {m.content && <ReplyText text={stripEvidenceTags(writing?m.content.slice(0,reveal?.end):m.content)} expected={m.research?.totalCited} sources={m.research?.sources} writing={writing} />}
                   {writing && <button className={s.showReply} onClick={()=>setReveal(undefined)}>Show full answer</button>}
                   {!writing && m.content && !m.degraded && m.research && (
-                    <small>
+                    <details className={s.lookupNotes}><summary>Search details</summary><small>
                       {m.research.outcome === "plugin_cooldown" ? "Search plugin paused · using available game data" : m.research.outcome === "combined" ? (m.research.included>0 ? `${m.research.included} ${m.research.included === 1 ? "source" : "sources"} available` :
                          m.research.returned ? "No eligible source links" : m.research.providerSearches ? "Web search returned no links" : "Web search not confirmed") :
                        m.research.outcome === "cached" ? `Recent web results · ${m.research.included} reused · ${m.research.hosts.join(", ")}` : m.research.outcome === "included"
@@ -1430,7 +1509,7 @@ function ChatWorkspace({
                         (!m.attempt || m.attempt !== newReply?.attempt) && <span> · Previous answer</span>}
                       {m.answeredAt && <time dateTime={m.answeredAt}> · {new Date(m.answeredAt).toLocaleString("en-US")}</time>}
                       {process.env.NODE_ENV==="development" && m.research.trace && ` · Request ${m.research.trace}`}
-                    </small>
+                    </small></details>
                   )}
                   {process.env.NODE_ENV==="development" && !writing && m.research?.turnStats && (
                     <details className={s.researchLinks}>
@@ -1446,18 +1525,6 @@ function ChatWorkspace({
                       <div>Citation links · {m.research.turnStats.firstPass} · {m.research.turnStats.tokens ?? "—"} tokens</div>
                       {m.research.turnStats.stepsFilled != null && <div>Default troubleshooting steps · {m.research.turnStats.stepsFilled}</div>}
                     </details>
-                  )}
-                  {m.enterGear && (
-                    <button
-                      onClick={() => {
-                        toggle(true);
-                        requestAnimationFrame(() =>
-                          document.getElementById("gear-item-0")?.focus(),
-                        );
-                      }}
-                    >
-                      Enter ring stats
-                    </button>
                   )}
                   {!preview && (m.failure || (!busy && !m.content.trim())) && (
                     <p>
@@ -1485,7 +1552,7 @@ function ChatWorkspace({
                     )}
                   {m.rows && <Table rows={m.rows} preview={preview} />}
                   {!writing && !preview && m.content && (
-                    <>
+                    <div className={s.replyActions}>
                       {!busy && !file && !m.degraded && m.research && i === messages.length - 1 &&
                         messages[i - 1]?.role === "user" && !messages[i - 1].items && (
                           <button type="button" title="Send this question again using fresh sources. Counts as a new question."
@@ -1499,32 +1566,20 @@ function ChatWorkspace({
                       >
                         <Copy size={15} />
                       </button>
-                      <button
-                        aria-pressed={!!m.feedback}
-                        onClick={() => {
-                          if(m.receipt) void fetch("/api/feedback",{
-                            method:"POST",headers:{"Content-Type":"application/json"},
-                            body:JSON.stringify({id:m.receipt,helpful:!m.feedback}),keepalive:true
-                          }).catch(()=>{});
-                          update({
-                            messages: messages.map((v, j) =>
-                              j === i
-                                ? {
-                                    ...v,
-                                    feedback: v.feedback ? "" : "helpful",
-                                  }
-                                : v,
-                            ),
-                          });
-                        }}
-                      >
-                        Helpful
-                      </button>
-                    </>
+                      {m.receipt && !m.degraded && !m.failure && !m.pending && (
+                        <ReplyFeedback key={m.receipt} receipt={m.receipt} value={m.feedback}
+                          onSaved={feedback=>set(old=>old.map(chat=>
+                            chat.sessionId===current.sessionId ? {
+                              ...chat, messages:chat.messages.map(msg=>
+                                msg.receipt===m.receipt ? {...msg, feedback} : msg)
+                            } : chat
+                          ))} />
+                      )}
+                    </div>
                   )}
                   {!preview &&
                     ready &&
-                    !writing && (m === newReply || m.follow) &&
+                    !writing && (m === newReply || (m.receipt && m.receipt===newReply?.receipt) || m.follow) &&
                     settings.ai &&
                     !busy &&
                     !m.failure &&
@@ -1545,13 +1600,14 @@ function ChatWorkspace({
                         saved={m.follow}
                         disabled={!!file}
                         onLoaded={(follow) =>
-                          update({
-                            messages: messages.map((entry, j) =>
+                          set(old=>old.map(chat=>chat.sessionId !== current.sessionId ? chat : {
+                            ...chat,
+                            messages: chat.messages.map((entry, j) =>
                               j === i
                                 ? { ...entry, follow, followWithHistory: true }
                                 : entry,
                             ),
-                          })
+                          }))
                         }
                         onSelect={(text) => void send(text)}
                       />
@@ -1580,41 +1636,6 @@ function ChatWorkspace({
               {c.name} ×
             </button>
           ))}
-          <button disabled={!!busy} onClick={() => toggle(!gear)}>
-            {gear ? "Hide comparison" : "Compare gear"}
-          </button>
-          <a className={s.chatPlans} href="/pricing">
-            View subscription plans
-          </a>
-          {gear && (
-            <>
-              <small> Enter matching stats, one per line.</small>
-              <div className={s.flex}>
-                {current.gear.map((t, i) => (
-                  <textarea
-                    key={i}
-                    id={"gear-item-" + i}
-                    aria-label={i ? "Item B stats" : "Item A stats"}
-                    placeholder={
-                      messages.at(-1)?.enterGear
-                        ? "Lightning Resistance =\nMaximum Life ="
-                        : (i ? "B" : "A") + " · Stat = value"
-                    }
-                    value={t}
-                    readOnly={!!busy}
-                    onChange={(e) => editGear(i, e.target.value)}
-                  />
-                ))}
-              </div>
-              <button
-                type="button"
-                disabled={!!busy || !!file}
-                onClick={submitComparison}
-              >
-                Compare these items
-              </button>
-            </>
-          )}
           {file && (
             <div>
               <button
@@ -1629,39 +1650,31 @@ function ChatWorkspace({
                 />
               </button>
               Send to third-party vision provider for extraction?{" "}
-              <button disabled={!!busy} onClick={() => readImage(0)}>Read A</button>
-              <button disabled={!!busy} onClick={() => readImage(1)}>Read B</button>
+              <button disabled={!!busy} onClick={readImage}>Read stats</button>
               <button disabled={!!busy} onClick={() => attach(undefined)}>Remove</button>
             </div>
           )}
-          <small role="status">
-            {" "}
-            {(busy && (file ? "Reading image…" : "Stay on this page for your reply. Stop to edit.")) ||
-              error ||
-              (!settings.ai
-                ? "AI offline · local search and calculations available"
-                : <>AI-generated answers can be wrong. Check in-game. <a href="/legal/ai-disclaimer">AI details</a> · <a href="/legal/privacy-policy#ai">Waffo and Tencent Cloud data use</a></>)}
-          </small>
           <div className={s.input}>
             {settings.vision && (
-              <label>
-                <Paperclip />
+              <label title="Attach gear image">
+                <Paperclip size={20} />
                 <input
                   type="file"
                   disabled={!!busy}
-                  hidden
+                  aria-label="Attach gear image"
                   accept="image/png,image/jpeg,image/webp"
                   onChange={(e) => pick(e.target.files?.[0])}
                 />
               </label>
             )}
             <textarea
+              aria-label="Ask the assistant"
               data-composer=""
               ref={input}
               rows={1}
               maxLength={6000}
               id="question"
-              placeholder={busy && !file ? "Waiting for a reply…" : "Ask about your build, gear or a mechanic…"}
+              placeholder={busy && !file ? "Waiting for a reply…" : messages.length ? "Ask a follow-up…" : "Ask about your build, gear or a mechanic…"}
               readOnly={!!busy}
               value={draft}
               onPaste={(e) => pick(e.clipboardData.files[0])}
@@ -1684,6 +1697,15 @@ function ChatWorkspace({
             >
               {busy ? "Stop" : <ArrowUp />}
             </button>
+          </div>
+          <div className={s.chatNotice}>
+            <small role="status">
+              {(busy && (file ? "Reading image…" : "Stay on this page for your reply. Stop to edit.")) ||
+                error ||
+                (!settings.ai ? "AI offline · local search and calculations available"
+                  : <>AI can make mistakes. Verify in-game. <a href="/legal/ai-disclaimer">AI details</a> · <a href="/legal/privacy-policy#ai">Waffo and Tencent Cloud data use</a></>)}
+            </small>
+            <a className={s.chatPlans} href="/pricing">View subscription plans</a>
           </div>
         </div>
       </div>

@@ -27,7 +27,6 @@
   color: #f6deae;
   font:
     600 clamp(30px, 4vw, 44px)/1.2 var(--game-font);
-  text-transform: uppercase;
   letter-spacing: 0.14em;
   text-indent: 0.14em;
   text-shadow: 0 2px 12px #000;

@@ -3,6 +3,7 @@ import { createHash } from "node:crypto";
 import fs from "node:fs/promises";
 import { chromium } from "playwright";
 
+import {reviewQuests,validateContent} from "./content-review.mjs";
 const output = "data/gameplay-import.local.json";
 const questUrl = "https://poe2db.tw/us/Quest";
 const leagueUrl = "https://poe2db.tw/us/Conquerors_of_Wraeclast_league";
@@ -288,9 +289,11 @@ try {
 }
 
 assert(records.size, "No gameplay records to write.");
+const reviewed=reviewQuests([...records.values()]);
+validateContent({records:reviewed});
 const temporary = output + "." + process.pid + ".tmp";
 try {
-  await fs.writeFile(temporary, JSON.stringify([...records.values()]));
+  await fs.writeFile(temporary, JSON.stringify(reviewed));
   await fs.rename(temporary, output);
 } finally {
   await fs.rm(temporary, { force: true });

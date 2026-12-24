@@ -451,7 +451,7 @@ export function Workbench({ path, p }: { path: string; p: Params }) {
   return (
     <section className={s.work}>
       <header>
-        <small>PATH OF EXILE 2　 /　 DATABASE</small>
+        <small>Path of Exile 2　 /　 Database</small>
         <h1>PoE 2 Item Modifiers</h1>
         <p>{tdk(path).description}</p>
       </header>

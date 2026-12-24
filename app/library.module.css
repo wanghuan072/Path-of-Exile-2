@@ -125,8 +125,7 @@
   gap: 4px;
 }
 .card strong {
-  font:
-    600 clamp(17px, 1.65vw, 21px)/1.2 var(--game-font);
+  font: 600 clamp(17px, 1.65vw, 21px)/1.2 var(--game-font);
 }
 .card small,
 .cardText > span,
@@ -241,10 +240,21 @@
   padding: 20px;
   background: linear-gradient(145deg, #282219, #101619 78%);
 }
-.classChoices small { color: var(--brass); letter-spacing: .05em; }
-.classChoices h3 { margin: 12px 0; }
-.classChoices p { line-height: 1.65; }
-.classChoices a { color: var(--brass); text-decoration: underline; text-underline-offset: 3px; }
+.classChoices small {
+  color: var(--brass);
+  letter-spacing: 0.05em;
+}
+.classChoices h3 {
+  margin: 12px 0;
+}
+.classChoices p {
+  line-height: 1.65;
+}
+.classChoices a {
+  color: var(--brass);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
 .panel summary {
   color: var(--brass);
   cursor: pointer;
@@ -340,8 +350,7 @@
   gap: 4px 12px;
 }
 .chapterGrid strong {
-  font:
-    600 24px var(--game-font);
+  font: 600 24px var(--game-font);
   color: var(--ivory);
 }
 .chapterGrid span {
@@ -550,8 +559,7 @@
 
 .library h2 small {
   color: var(--muted);
-  font:
-    400 14px/1.4 var(--game-font);
+  font: 400 14px/1.4 var(--game-font);
   margin-left: 8px;
 }
 
@@ -622,8 +630,7 @@
 .dropRow strong,
 .gemRows strong {
   color: var(--ivory);
-  font:
-    600 19px/1.26 var(--game-font);
+  font: 600 19px/1.26 var(--game-font);
 }
 
 .dataRows small,
@@ -1166,8 +1173,7 @@
   display: none;
 }
 .library .banner h1 {
-  font:
-    600 clamp(30px, 3.5vw, 55px)/1.15 var(--game-font);
+  font: 600 clamp(30px, 3.5vw, 55px)/1.15 var(--game-font);
   color: #f6d9a4;
 }
 .library .banner p {
@@ -1453,4 +1459,213 @@
 }
 .classRail a:has(> span:only-child)::after {
   display: none;
+}
+
+.playbook,
+.budget,
+.variants details {
+  border: 1px solid var(--edge);
+  background: var(--surface);
+  border-radius: 6px;
+  padding: 16px 20px;
+  overflow-wrap: anywhere;
+}
+.playbook {
+  margin-bottom: 18px;
+}
+.playbook :is(h2, h3, p) {
+  margin: 0 0 8px;
+}
+.playbook :is(h3, a),
+.budget summary,
+.budget output,
+.variants summary span,
+.typeCheck {
+  color: var(--brass);
+}
+.tactics {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 260px), 1fr));
+  gap: 14px;
+  margin: 12px 0;
+}
+.playbook nav,
+.budgetRow {
+  display: flex;
+  gap: 8px 14px;
+  flex-wrap: wrap;
+  align-items: center;
+  border-top: 1px solid var(--edge);
+  padding: 10px 0;
+}
+.playbook nav {
+  margin-top: 14px;
+  padding-bottom: 0;
+}
+.playbook nav a,
+.budget button,
+.budget select,
+.budget input:not([type="checkbox"]) {
+  background: #101517;
+  color: inherit;
+  padding: 6px 9px;
+  border: 1px solid var(--edge);
+  border-radius: 4px;
+  font: inherit;
+}
+.playbook nav a:hover,
+.budget button:hover {
+  border-color: var(--brass);
+}
+.budget {
+  margin: 16px 20px 0;
+  padding: 12px 14px;
+  font-size: 14px;
+}
+.budget summary,
+.variants summary,
+.budget button,
+.budget label {
+  cursor: pointer;
+}
+.budget label {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.budgetRow label:first-child {
+  margin-right: auto;
+}
+.budget input:not([type="checkbox"]) {
+  width: 5.2em;
+}
+.budget input[type="checkbox"] {
+  accent-color: var(--brass);
+}
+.budget :disabled {
+  opacity: 0.55;
+}
+.budget p,
+.itemHint,
+.typeCheck {
+  font-size: 13px;
+  line-height: 1.45;
+}
+.budget p,
+.itemHint {
+  color: var(--muted);
+}
+.variants {
+  min-width: 0;
+  display: flex;
+}
+.variants details {
+  padding: 0;
+  width: 100%;
+  display: grid;
+  align-content: center;
+  background: linear-gradient(155deg, #202528, #0b1014);
+}
+.variants summary {
+  display: grid;
+  justify-items: center;
+  gap: 6px;
+  padding: 12px 5px;
+  text-align: center;
+}
+.variants summary span {
+  font-size: 13px;
+}
+.variants ul {
+  display: grid;
+  gap: 4px;
+  padding: 4px;
+  list-style: none;
+}
+.variants details[open] {
+  border-color: var(--brass);
+}
+
+.upgradeOrder {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 16px;
+  border-top: 1px solid var(--edge);
+  margin: 10px 0;
+  padding-top: 8px;
+}
+.upgradeOrder > span {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  max-width: 100%;
+  overflow-wrap: anywhere;
+}
+
+.comboLine,
+.socketList {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px 14px;
+}
+.comboLine {
+  padding: 10px 12px;
+  border-left: 2px solid var(--brass);
+  background: #252421;
+  margin: 8px 0;
+}
+.comboHelp {
+  font-size: 14px;
+  color: var(--muted);
+}
+.socketList {
+  flex-basis: 100%;
+}
+.budgetRow label,
+.budget select,
+.socketList,
+.socketList span {
+  min-width: 0;
+  max-width: 100%;
+}
+.budgetRow label {
+  flex-wrap: wrap;
+}
+.socketList select {
+  max-width: min(100%, 18rem);
+}
+.budget .socketList button {
+  padding: 2px 7px;
+}
+.budget .socketList a {
+  color: var(--brass);
+}
+
+.lineage {
+  margin: 6px 0 12px;
+}
+.lineage select {
+  margin-bottom: 6px;
+}
+
+.socketList small {
+  display: block;
+  color: var(--muted);
+  margin-top: 4px;
+}
+
+.rowModifiers {
+  flex-basis: 100%;
+  min-width: 0;
+}
+.rowModifiers label {
+  margin: 8px 0;
+}
+.rowModifiers small {
+  color: var(--muted);
+}
+.budgetRow > small {
+  flex-basis: 100%;
 }

@@ -33,7 +33,8 @@ import {
 import { findCurrencyRate } from "./exchange-data";
 import { compareItems } from "./compare";
 import { itemClipboard, statLines, hasNonLatinText } from "./player-language";
-import { compactText, conversationPatch, latestUpdate } from "./chat-context";
+import { fitsVersion, versionPlan } from "./agent-version";
+import { compactText, conversationPatch } from "./chat-context";
 import { z } from "zod";
 import sharp from "sharp";
 import { answerTurn } from "./agent-research";
@@ -64,7 +65,7 @@ const schema = z.object({
   snapshot: z.string().max(64),
   patch: z
     .string()
-    .regex(/^\d+\.\d+\.\d+[a-z]?$/)
+    .regex(/^\d+\.\d+(?:\.\d+[a-z]?)?$/)
     .max(24)
     .nullable()
     .optional(),
@@ -81,7 +82,7 @@ const relatedInput = z.object({
   answer: z.string().trim().min(1).max(2200),
   patch: z
     .string()
-    .regex(/^\d+\.\d+\.\d+[a-z]?$/)
+    .regex(/^\d+\.\d+(?:\.\d+[a-z]?)?$/)
     .max(24)
     .optional(),
   history: z
@@ -421,14 +422,16 @@ export function chat(
     x.patch === undefined ? messages : [q],
     x.patch ?? undefined,
   );
-  const patch =
-    requestedVersion ??
-    (latestUpdate.test(q.content)
-      ? latestOfficialPatch(a.references, /hotfix|热修/i.test(q.content))
-      : undefined);
+  const plan = versionPlan(q.content, requestedVersion, latestOfficialPatch(a.references));
+  const patch = plan.notesOnly
+    ? requestedVersion ?? latestOfficialPatch(a.references, /hotfix|热修/i.test(q.content))
+    : !plan.currentRules && requestedVersion?.split(".").length === 3 ? requestedVersion : null;
   const evidence = new Map<string, Entry>();
-  const patchMatches = (entry: Entry) =>
-    !patch || requestedPatch(entry.patch) === patch;
+  const patchMatches = (entry: Entry) => {
+    const value = requestedPatch(entry.patch);
+    if (patch) return value === patch;
+    return value ? fitsVersion(value, plan.targets) : plan.currentRules;
+  };
   const levelQuery = /(?:\b(?:gem |skill )?(?:level|lvl?|niveau|nivel|stufe)|等级|等級|レベル|레벨)\s*[:：]?\s*(\d+)(?!\d)/i.exec(q.content)
     ?? /(\d+)\s*(?:级|級|レベル|레벨)/.exec(q.content);
   function relevantLevels(entry: Entry) {
@@ -500,7 +503,15 @@ export function chat(
         /ascendanc|升华/i.test(message.content) &&
         a.findClasses(message.content).length > 0,
     );
-  const currentMatches = a.search(q.content, { patch }).filter((entry) => {
+  const searchOptions = {
+    patch,
+    gameplay: !plan.notesOnly && plan.currentRules,
+    accept: patchMatches,
+    preferPatch: plan.currentRules ? plan.latest : undefined,
+  };
+  const currentMatches = a.search(q.content, searchOptions).filter((entry) => {
+    if (!patchMatches(entry)) return false;
+    if (plan.notesOnly && entry.id.startsWith("bulk:ggg:")) return true;
     if (entry.id.startsWith("player-tool:") || route !== "lite" || namesEntry(q.content, entry)) return true;
     // A shared noun alone is not evidence for a location or cosmetic.
     if (/hideout|encounter access/i.test(entry.name + " " + entry.type) ||
@@ -552,7 +563,7 @@ export function chat(
     /兼容|能装|能连|可装|可连|支持哪些|适合哪些|推荐|搭配|\b(?:compatib\w*|which supports?|can (?:i|it) (?:use|socket|link)|why (?:can't|cannot))\b/i.test(
       q.content,
     );
-  if (!patch && asksCompatibility) {
+  if (plan.currentRules && asksCompatibility) {
     const requested = a
       .list("support-gems")
       .filter((entry) => namesEntry(q.content, entry));
@@ -731,7 +742,7 @@ export function chat(
     return reply(
       {
         error:
-          "AI is not configured. Open Compare gear and provide both confirmed items as Stat = number.",
+          "AI is not configured. You can still check item stats in the database.",
         sources: sources(),
       },
       503,
@@ -749,7 +760,7 @@ export function chat(
   const quality = beginQuality();
   console.info(
     "chat_started",
-    JSON.stringify({ trace, searchRoute: route, askAgain: !!x.askAgain }),
+    JSON.stringify({ trace, searchRoute: route, release: plan.current, patch: plan.latest, askAgain: !!x.askAgain }),
   );
   return new Response(
     new ReadableStream({
@@ -844,7 +855,7 @@ export function chat(
               for (const prior of messages.slice(0, -1).reverse()) {
                 if (prior.role !== "user") continue;
                 const matches = a
-                  .search(prior.content, { patch })
+                  .search(prior.content, searchOptions)
                   .filter((e) => namesEntry(prior.content, e));
                 if (matches.length) {
                   for (const e of collect(matches).slice(0, 2))
@@ -854,7 +865,7 @@ export function chat(
               }
             }
           }
-          const crafting = !patch && !rows && a.playerTools ? craftAdvice(clipboard, a.playerTools, a.id) : undefined;
+          const crafting = plan.currentRules && !rows && a.playerTools ? craftAdvice(clipboard, a.playerTools, a.id) : undefined;
           const localData = {
             crafting,
             entries: rankedEvidence().filter(e=>!crafting?.stop || !e.id.startsWith("player-tool:")).slice(0, 6).map(modelEvidence),
@@ -872,7 +883,7 @@ export function chat(
             selectedLeague: x.league,
             calculation: rows,
             requestedPatch: requestedVersion,
-            latestLocalPatch: requestedVersion ? undefined : patch,
+            latestLocalPatch: plan.latest,
           };
           const result = await answerTurn(
             settings,
@@ -884,10 +895,11 @@ export function chat(
             quality,
             send,
             trace,
-            requestedVersion
+            plan,
+            !plan.currentRules
               ? []
               : [...exact, ...possibleSkills, ...context].map((e) => e.name),
-            requestedVersion ? [] : [...exact,...context].filter(e=>e.kind==="skill-gems"||e.kind==="support-gems").map(e=>e.name).concat(possibleSkills.map(e=>e.name)),
+            !plan.currentRules ? [] : [...exact,...context].filter(e=>e.kind==="skill-gems"||e.kind==="support-gems").map(e=>e.name).concat(possibleSkills.map(e=>e.name)),
           );
           if (quality) quality.stage = "output";
           send("status", "Checking response…");

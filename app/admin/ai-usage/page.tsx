@@ -1,7 +1,8 @@
+import { AdminPager } from "../AdminPager";
 import { requireAdmin } from "../AdminPage";
-import { ArrowLeft, RefreshCw } from "lucide-react";
+import { ArrowLeft, RefreshCw, ThumbsDown, ThumbsUp } from "lucide-react";
 
-import { anonymousTurns, requestLedger } from "../../billing/store";
+import { adminSize, anonymousTurns, requestLedger } from "../../billing/store";
 import { AdminSignOut } from "../AdminLogin";
 import s from "../admin.module.css";
 import { AdminNav } from "../AdminNav";
@@ -13,6 +14,13 @@ export const metadata = {
   robots: { index: false, follow: false },
 };
 const labels = { success: "成功", failed: "失败", blocked: "已拦截" };
+function Rating({value}: {value:number|null}) {
+  if (value == null || value === 0) return <small>{value == null ? "未记录" : "未评价"}</small>;
+  const Icon = value === 1 ? ThumbsUp : ThumbsDown;
+  return <span className={value === 1 ? u.success : u.failed}>
+    <Icon size={14} aria-hidden="true" /> {value === 1 ? "有用" : "无用"}
+  </span>;
+}
 const reasons: Record<string, string> = {
   legacy_single_account: "历史补录",
   provider_cooldown: "服务暂停",
@@ -58,12 +66,14 @@ export default async function Usage({
     model = read("model"),
     result = read("result"),
     day = read("day");
+  const size = adminSize(read("size"));
   const { stats, rows, models, page, pages } = await requestLedger({
     user,
     model,
     result,
     day,
     page: Number(read("page")),
+    size,
   });
   const ids = [...new Set(rows.map((r) => r.user_id))];
   const { internalAdapter } = await auth.$context;
@@ -78,6 +88,7 @@ export default async function Usage({
     new URLSearchParams({
       view: "calls",
       page: String(n),
+      size: String(size),
       user: id,
       model,
       result,
@@ -85,8 +96,11 @@ export default async function Usage({
     });
   const count = Number(stats.requests);
   const archive = read("view") === "anonymous";
-  const history = archive ? await anonymousTurns(Number(read("p"))) : null;
-  const historyHref = (p: number) => "/admin/ai-usage?view=anonymous&p=" + p;
+  const history = archive
+    ? await anonymousTurns(Number(read("p")), size)
+    : null;
+  const historyHref = (p: number) =>
+    "/admin/ai-usage?view=anonymous&size=" + size + "&p=" + p;
   return (
     <main className={s.dashboard + " " + u.wrap} lang="zh-CN">
       <header className={s.header}>
@@ -108,14 +122,17 @@ export default async function Usage({
                   : "每次请求单独一行，最新记录在前 · 近 30 天 · 北京时间"}
               </p>
             </div>
-            <a className={u.back} href={history ? "/admin/ai-usage" : link(1)}>
+            <a
+              className={u.back}
+              href={history ? historyHref(history.page) : link(page)}
+            >
               <RefreshCw size={15} />
               刷新记录
             </a>
           </div>
           <nav className={s.tabs + " " + u.views} aria-label="记录类型">
             <a
-              href="/admin/ai-usage?view=calls"
+              href={"/admin/ai-usage?view=calls&size=" + size}
               aria-current={!history ? "page" : undefined}
             >
               逐次调用明细
@@ -150,6 +167,7 @@ export default async function Usage({
                       {[
                         "日期（UTC）",
                         "结果",
+                        "玩家反馈",
                         "模型调用次数",
                         "总 Token",
                         "返回资料",
@@ -178,6 +196,7 @@ export default async function Usage({
                             <small>{reasons[r.fallback] || r.fallback}</small>
                           )}
                         </td>
+                        <td>{r.completed ? <Rating value={r.helpful} /> : "—"}</td>
                         <td>{num(r.model_calls)}</td>
                         <td>{Number(r.tokens) > 0 ? num(r.tokens) : "—"}</td>
                         <td>{num(r.returned)}</td>
@@ -188,17 +207,14 @@ export default async function Usage({
                   </tbody>
                 </table>
               </div>
-              {history.pages > 1 && (
-                <nav className={u.pages} aria-label="匿名问答分页">
-                  {history.page > 1 && (
-                    <a href={historyHref(history.page - 1)}>上一页</a>
-                  )}
-                  第 {history.page} / {history.pages} 页
-                  {history.page < history.pages && (
-                    <a href={historyHref(history.page + 1)}>下一页</a>
-                  )}
-                </nav>
-              )}
+              <AdminPager
+                page={history.page}
+                pages={history.pages}
+                size={size}
+                count={history.count}
+                filters={{ view: "anonymous" }}
+                pageKey="p"
+              />
             </section>
           ) : (
             <>
@@ -209,6 +225,7 @@ export default async function Usage({
                   method="get"
                   key={link(page)}
                 >
+                  <input type="hidden" name="size" value={size} />
                   <input type="hidden" name="view" value="calls" />
                   <label>
                     账户 ID
@@ -245,7 +262,7 @@ export default async function Usage({
                     </select>
                   </label>
                   <button type="submit">筛选</button>
-                  <a href="/admin/ai-usage?view=calls">重置</a>
+                  <a href={"/admin/ai-usage?view=calls&size=" + size}>重置</a>
                 </form>
                 <div
                   className={s.table + " " + u.grid}
@@ -259,6 +276,7 @@ export default async function Usage({
                         {[
                           "提问时间",
                           "账户",
+                          "玩家反馈",
                           "模型 / 类型",
                           "预估费用（元）",
                           "输入 Token",
@@ -301,6 +319,7 @@ export default async function Usage({
                                 <small>按当日唯一账户匹配</small>
                               )}
                             </td>
+                            <td>{r.kind==="chat" && r.result==="success" ? <Rating value={r.rating} /> : "—"}</td>
                             <td>
                               {r.model || "—"}
                               <small>
@@ -348,11 +367,13 @@ export default async function Usage({
                       : "当前环境尚无新版明细。可切换到匿名问答记录查看历史数据。"}
                   </p>
                 )}
-                <nav className={u.pages} aria-label="记录分页">
-                  {page > 1 && <a href={link(page - 1)}>上一页</a>}第 {page} /{" "}
-                  {pages} 页 · 共 {num(count)} 条
-                  {page < pages && <a href={link(page + 1)}>下一页</a>}
-                </nav>
+                <AdminPager
+                  page={page}
+                  pages={pages}
+                  count={count}
+                  size={size}
+                  filters={{ view: "calls", user, model, result, day }}
+                />
               </section>
               <div className={u.note}>
                 {rows.some((r) => r.reason === "legacy_single_account") && (

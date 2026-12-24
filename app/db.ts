@@ -1,3 +1,4 @@
+import { publicCurrency } from "./currency-availability.mjs";
 import { guideEntries as fieldEntries } from "./field-guides";
 import { prepareTools, toolEvidence } from "./player-tools/context.mjs";
 import { mentionedPatches } from "./chat-context";
@@ -118,12 +119,13 @@ function load(id: string) {
   } catch {
     console.error("Player tools unavailable for snapshot", id);
   }
+  // Apply after pack verification. Never change the sealed snapshot on disk.
   a.entries = [
-    ...a.entries.filter((entry) => entry.kind !== "guides"),
+    ...a.entries.filter((entry) => entry.kind !== "guides" && publicCurrency(entry)),
     ...fieldEntries,
   ];
   const { rules, guideEntries } = loadBuildRules(id, a.entries);
-  const references = loadImportedKnowledge(id);
+  const references = loadImportedKnowledge(id).filter(publicCurrency);
   const existingIds = new Set(a.entries.map((entry) => entry.id));
   const materialPrefix = "bulk:repoe:item:";
   const extra = JSON.parse(
@@ -183,7 +185,7 @@ function load(id: string) {
         href: `/database/currency/materials/${name}-${suffix}`,
       };
     });
-  const publicEntries = [...a.entries, ...materials];
+  const publicEntries = [...a.entries, ...materials.filter(publicCurrency)];
   const searchable = [
     ...a.entries,
     ...knowledgeEntries,
@@ -392,7 +394,7 @@ function load(id: string) {
     findClasses,
     search: (query: string, filters?: Parameters<typeof scoreKnowledge>[2]) => {
       const hits = scoreKnowledge(searchable, query, filters);
-      if (!playerTools || filters?.patch || mentionedPatches(query).length)
+      if (!playerTools || filters?.patch || (filters?.patch !== null && mentionedPatches(query).length))
         return hits;
       return [...toolEvidence(playerTools, query, filters?.kind), ...hits];
     },

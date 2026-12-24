@@ -33,6 +33,7 @@ if (successful.includes("repoe")) {
     "data/base-facts.json",
     "data/catalog-extra.json",
     "data/player-materials.json",
+    "data/build-spirit.json",
     "data/artwork/entities.json",
     "public/images/branches/*.webp",
     "public/images/game/*.webp",

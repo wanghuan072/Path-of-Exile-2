@@ -23,9 +23,7 @@
   gap: 10px;
   align-items: center;
   font:
-    600 22px Cinzel,
-    Georgia,
-    serif;
+    600 22px var(--game-font);
   color: #ebd29a;
 }
 .hero {
@@ -40,9 +38,7 @@
 .gate h1 {
   margin: 0;
   font:
-    600 clamp(30px, 5vw, 50px) Cinzel,
-    Georgia,
-    serif;
+    600 clamp(30px, 5vw, 50px) var(--game-font);
   color: #f1e4c8;
 }
 .hero p,
@@ -329,7 +325,57 @@
 .shortcuts a:hover,.shortcuts a:focus-visible {border-color:#be995d}
 .shortcuts svg{flex-shrink:0}
 .shortcuts small {display:block;color:#b5c4c2;margin-top:6px}
-.pager {display:flex;align-items:center;gap:16px;justify-content:center;margin-top:20px;flex-wrap:wrap}
-.pager a,.table a {color:#efd29a}
+.table a {color:#efd29a}
+.grantButton {
+  display:inline-flex;
+  align-items:center;
+  justify-content:center;
+  white-space:nowrap;
+  gap:6px;
+  padding:7px 12px;
+  font:600 14px/1.5 system-ui,sans-serif;
+  background:linear-gradient(#483923,#292116);
+  color:#ffdda1;
+  border:1px solid #a38049;
+  border-radius:6px;
+}
+.grantButton[data-revoke=true] {color:#ffc1b6;border-color:#985647;background:#40251e}
+.grantButton:hover {filter:brightness(1.24)}
+.grantDialog {
+  width:min(430px,calc(100vw - 28px));
+  padding:clamp(16px,4vw,26px);
+  background:linear-gradient(150deg,#202929,#111719);
+  border:1px solid #ad8c55;
+  color:#f5e6c9;
+  border-radius:12px;
+  font:15px/1.6 system-ui,sans-serif;
+  text-align:left;
+  white-space:normal;
+  overflow-wrap:anywhere;
+}
+.grantDialog::backdrop {background:#010407b8;backdrop-filter:blur(4px)}
+.grantDialog header,.grantDialog footer {display:flex;align-items:center;gap:12px}
+.grantDialog header {justify-content:space-between;font-size:20px}
+.grantDialog footer {justify-content:flex-end;padding-top:12px;border-top:1px solid #3c4746}
+.grantDialog button {padding:8px 14px}
+.grantDialog header button {background:none;border:none;padding:5px}
+.grantDialog input {display:block;margin-top:6px;width:100%;font-size:16px}
+.grantDialog p {margin:15px 0;color:#d0d9d7}
+.grantDialog [role=alert] {color:#ffb4a1}
 @media(max-width:650px){.shortcuts {grid-template-columns:1fr}}
 @media(max-width:420px){.sidebar a {font-size:13px;line-height:1.4;}.sidebar svg{width:15px}}
+
+.pager,.steps,.sizes { display:flex;align-items:center;justify-content:center;gap:5px;flex-wrap:wrap }
+.pager {margin-top:18px;gap:12px 20px;color:#bcc9ca;font-size:14px;font-variant-numeric:tabular-nums}
+.pager :is(a,div span) {display:grid;place-items:center;min-width:32px;min-height:36px;padding:4px 8px;color:#f0d39b;border:1px solid #435251;border-radius:5px;background:#101719;text-decoration:none}
+.pager a:hover,.pager a:focus-visible {border-color:#e6bc71;background:#352a1e}
+.pager [aria-current] {background:#e6c58b;color:#211707;border-color:#e6c58b;font-weight:700}
+.pager [aria-disabled] {color:#84908e;background:transparent;border-color:#33403f}
+.sizes a,.sizes span {min-width:28px;padding:4px}
+@media(max-width:620px){
+ .pager{gap:10px;font-size:13px}
+ .steps,.sizes{flex-basis:100%;gap:3px}
+ .steps{order:1}
+ .sizes{order:2}
+ .pager :is(a,div span){padding:4px;min-width:28px;min-height:38px}
+}

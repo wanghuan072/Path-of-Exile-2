@@ -52,6 +52,13 @@ export function entityImage(id: string) {
   return approvedArtwork().get(id) ?? staticArtwork().get(id);
 }
 
+// Route handlers run outside the React render cache. Load each index once per request.
+export function artworkLookup() {
+  const approved = approvedArtwork();
+  const assets = staticArtwork();
+  return (id:string) => approved.get(id) ?? assets.get(id);
+}
+
 export function EntityArtwork({
   id,
   detail = false,

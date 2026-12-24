@@ -19,6 +19,7 @@ const group = (k) => entries.filter((e) => e.kind === k);
 const guides = json("data/build-guides.local.json").filter((g) =>
   /^https:\/\/poe2source\.com\/build-guides\/[a-z0-9-]+$/.test(g.source),
 );
+const jsonInteractions = json("data/build-interactions.json");
 const builds = Object.fromEntries(
   guides.map((g) => ["/builds/guides/" + guideSlug(g.source), g]),
 );
@@ -42,6 +43,7 @@ for (const f of [
   "ClassGuide",
   "Workbench",
   "PlayerNotes",
+  "BuildSpirit",
   "BuildAdvice",
   "ModifierControls",
   "PatchTopics",
@@ -199,9 +201,24 @@ function inputs(p) {
     ];
   if (builds[p])
     return [
-      part(lib, "function BuildGuide(", "function ActTabs("),
+      part(lib, "function guideGem(", "function ActTabs("),
       builds[p],
-      ...(p.endsWith("-endgame")
+      json("data/build-playbooks.json")[builds[p].source.split("/").at(-1)],
+      jsonInteractions.builds[builds[p].source.split("/").at(-1)],
+      builds[p].stages.flatMap((s) =>
+        s.gear
+          .map((x) => jsonInteractions.uniques[x.split(", ")[0]])
+          .filter(Boolean),
+      ),
+      content("BuildSpirit"),
+      text("app/build-reservation.ts"),
+      json("data/build-spirit.json"),
+      ...(p.endsWith("-endgame") ||
+      [
+        "/builds/guides/cyclone-duelist",
+        "/builds/guides/earthshatter-warbringer",
+        "/builds/guides/plant-oracle-druid",
+      ].includes(p)
         ? [part(content("BuildAdvice"), "function EndgameTransition")]
         : []),
       ...(p.endsWith("/skeletal-sniper-infernalist")
@@ -265,6 +282,12 @@ function inputs(p) {
   if (k === "items" || k === "unique-items" || k === "currency")
     return [
       part(lib, "function ItemCatalog(", "function itemLibraryDetails("),
+      ...(k === "currency"
+        ? [
+            text("app/currency-availability.mjs"),
+            part(lib, "function CurrencyStatus(", "function ItemCatalog("),
+          ]
+        : []),
       ...(k === "items"
         ? ["Rankings.tsx", "browse.ts", "tools.module.css"].map((f) =>
             text("app/player-tools/" + f),

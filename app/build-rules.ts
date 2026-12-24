@@ -36,6 +36,7 @@ export type Guide = {
   version: string;
   stages: {
     stage: string;
+    requirement?: string;
     gear: string[];
     skills: string[];
     priorities: { slot: string; stats: string[] }[];
@@ -146,6 +147,7 @@ export function loadBuildRules(snapshot: string, entries: Entry[]) {
       type: "Published stage equipment example",
       body: [
         `Guide version label: ${guide.version}. Stage: ${stage.stage}. These are guide examples; item requirements and availability can vary.`,
+        stage.requirement??"",
         "Equipment by slot: " + stage.gear.join("; "),
         stage.skills.length ? "Shown skills: " + stage.skills.join(", ") : "",
         ...stage.priorities.map(

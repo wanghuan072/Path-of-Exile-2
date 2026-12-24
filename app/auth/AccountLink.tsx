@@ -21,7 +21,9 @@ export async function AccountLink({ className }: { className: string }) {
   const name = session.user.name || session.user.username || "Player";
   const subscription = await subscriptionFor(session.user.id);
   const member = Boolean(subscription) || await hasReviewAccess(session.user);
-  const label = member ? `${name} · AI Assistant Monthly` : name;
+  const manual = subscription?.state === "manual";
+  const plan = manual ? "Complimentary access" : "AI Assistant Monthly";
+  const label = member ? `${name} · ${plan}` : name;
   return (
     <details className={s.userMenu} data-member={member}>
       <summary title={label} aria-label={`Account menu for ${label}`}>
@@ -38,10 +40,10 @@ export async function AccountLink({ className }: { className: string }) {
           <div className={s.memberPlan}>
             <span>
               <Crown size={16} aria-hidden="true" />
-              AI Assistant Monthly
+              {plan}
             </span>
             <small>Unlimited AI questions</small>
-            {subscription?.state === "canceling" && (
+            {(manual || subscription?.state === "canceling") && (
               <small>
                 Access ends{" "}
                 {new Intl.DateTimeFormat("en", {

@@ -11,7 +11,7 @@ registerHooks({
     return next(
       ctx.parentURL?.includes("/app/") &&
         [
-          "./game-search",
+          "./game-search", "./agent-version", "./chat-context",
           "./answer-plan",
           "./player-language",
           "./wiki-search",
@@ -1143,6 +1143,48 @@ check("busy tab cannot restore deleted conversations or lose concurrent addition
   assert.deepEqual(mergeChats([a],[edited],[b],()=> "fork"),[b]);
   assert.deepEqual(mergeChats([a],[edited],[a,b],()=> "fork"),[edited,b]);
   assert.deepEqual(mergeChats([a],[edited],[{...a,text:"other"}],()=> "fork").map(c=>c.text),["done","other"]);
+});
+const {versionPlan, preferVersion, usableSource} = await import("../app/agent-version.ts");
+const {conversationPatch, versionScopes} = await import("../app/chat-context.ts");
+const live = versionPlan("How do I improve my build?", undefined, "1.0.1");
+check("release baseline advances from official patches only",()=>{
+  assert.deepEqual(live.targets,["1.0"]);
+  assert.equal(versionPlan("",undefined,"1.1.2b").current,"1.1");
+  for(const invalid of [undefined,"0.5.5h","1.0.0.4.3","preview"]){
+    const plan=versionPlan("",undefined,invalid);
+    assert.equal(plan.latest,undefined);
+    assert.equal(plan.current,"1.0");
+  }
+});
+check("family, exact patch, comparison and latest reset",()=>{
+  for(const text of ["In 1.0, what changed?","1.0正式版开荒","PoE 2 1.0 builds","patch 1.0","v1.0","v1.0.x","1.0.x 赛季"]) {
+    const selected=conversationPatch([{role:"user",content:text}],"0.5.4c");
+    assert.equal(selected,"1.0",text);
+    assert.ok(versionPlan(text,selected,"1.0.1").currentRules);
+  }
+  assert.deepEqual(versionPlan("Compare patch 1.0 and 0.5").targets,["1.0","0.5"]);
+  assert.equal(conversationPatch([{role:"user",content:"按最新版本怎么开荒？"}],"0.5.4c"),undefined);
+  assert.equal(versionPlan("最新版本怎么开荒？",undefined,"1.0.1").notesOnly,false);
+  assert.equal(versionPlan("最新补丁改动",undefined,"1.0.1").notesOnly,true);
+  assert.equal(versionPlan("patch 1.0.0","1.0.0","1.0.1").currentRules,false);
+  assert.equal(usableSource("Patch 1.0.1",["1.0.0"]),false);
+});
+check("units and export numbers do not change release",()=>{
+  for(const s of ["Hit in 1.0 seconds","1.0 attacks per second","0.5 秒","1.0% critical chance","1.0.0.4.3","0.5 metres"]) assert.deepEqual(versionScopes(s),[],s);
+});
+check("select current guides before filling evidence slots",()=>{
+  const rows=["Early Access","Patch 0.5.5f","PoE 1 guide","[0.5] Build","Patch 1.0.0c","Unversioned","Patch 1.0.1"].map(name=>({name,body:"Bow tactics"}));
+  assert.deepEqual(preferVersion(rows,live).map(r=>r.name),["Patch 1.0.1","Patch 1.0.0c","Unversioned"]);
+  assert.ok(usableSource("0.5.5f Patch Notes",["0.5"]));
+  assert.ok(!usableSource("抢先体验攻略",live.targets));
+});
+check("stale provider IDs cannot point at surviving pages",()=>{
+  const rows=["0.5.4c","1.0.1"].map((p,i)=>({name:"Patch "+p,index:i+1,url:"https://poe2db.tw/us/"+(i?"Ice_Shot":"Arc"),snippet:"Ice Shot fires an arrow."}));
+  const linked=linkAnswer("Ice Shot fires an arrow [1].",rows,[],new Map(),[],[],live);
+  assert.equal(linked.rejected.wrong_patch,1);
+  assert.equal(linked.providerAvailable,1);
+  assert.equal(linked.cited,0);
+  assert.equal(linked.rejected.filtered_marker,1);
 });
 let failed = 0;
 for (const [name, fn] of cases) {

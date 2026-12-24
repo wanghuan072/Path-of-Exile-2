@@ -309,9 +309,10 @@ export async function BillingPage({ kind }: { kind: string }) {
           <p>
             To measure answer quality, we record response times, token counts,
             search outcomes, source domains, citation counts and safety check
-            outcomes. A random reply ID lets you mark a reply as helpful or
-            undo that vote. These measurements contain no account IDs, questions
-            or answers. We remove records older than 30 days during routine
+            outcomes. A random reply ID links these measurements to your account’s
+            usage record. Administrators can see whether you marked a reply as
+            helpful or not helpful. You can change or remove your vote. These
+            records contain no questions or answers. We remove records older than 30 days during routine
             cleanup. Public game references may be cached for up to 15 minutes.
           </p>
           <p>

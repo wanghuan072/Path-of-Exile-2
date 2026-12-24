@@ -34,13 +34,11 @@ function knowledgeFile(snapshot: string) {
       : "data/game-entries.json")
   );
 }
-const officialFile = fs.existsSync("data/patch-notes.local.json")
-  ? "data/patch-notes.local.json"
-  : "data/game-patches.json";
+const officialFiles = ["data/game-patches.json", "data/patch-notes.local.json"];
 const gameplayFile = "data/gameplay-import.local.json";
 export function importedKnowledgeStamp(snapshot: string) {
   try {
-    return [knowledgeFile(snapshot), officialFile, gameplayFile].reduce(
+    return [knowledgeFile(snapshot), ...officialFiles, gameplayFile].reduce(
       (stamp, file) =>
         stamp + (fs.statSync(file, { throwIfNoEntry: false })?.mtimeMs ?? 0),
       0,
@@ -89,9 +87,21 @@ export function loadImportedKnowledge(snapshot: string): Entry[] {
     };
     if (batch.schema !== 1 || !Array.isArray(batch.records))
       throw Error("Invalid knowledge batch");
-    const official: ImportedRecord[] = fs.existsSync(officialFile)
-      ? JSON.parse(fs.readFileSync(officialFile, "utf8"))
-      : [];
+    // Preserve published posts absent from an older local refresh. Replace a
+    // whole post together, since section IDs can change when GGG edits it.
+    const posts = new Map<string, ImportedRecord[]>();
+    for (const path of officialFiles) {
+      if (!fs.existsSync(path)) continue;
+      const rows: ImportedRecord[] = JSON.parse(fs.readFileSync(path, "utf8"));
+      const incoming = new Map<string, ImportedRecord[]>();
+      for (const row of rows) {
+        const post = row.source.split("#")[0];
+        if (!incoming.has(post)) incoming.set(post, []);
+        incoming.get(post)!.push(row);
+      }
+      for (const [post, sections] of incoming) posts.set(post, sections);
+    }
+    const official = [...posts.values()].flat();
     const gameplay: ImportedRecord[] = fs.existsSync(gameplayFile)
       ? JSON.parse(fs.readFileSync(gameplayFile, "utf8"))
       : [];
@@ -510,13 +520,20 @@ function patchMatches(entries: Entry[], text: string, patch?: string) {
 export function scoreKnowledge(
   entries: Entry[],
   query: string,
-  filters: { patch?: string; kind?: string } = {},
+  filters: {
+    patch?: string | null;
+    kind?: string;
+    gameplay?: boolean;
+    accept?: (entry: Entry) => boolean;
+    preferPatch?: string;
+  } = {},
 ) {
   const text = query.normalize("NFKC").toLowerCase().trim();
   if (!text) return [];
   const topic = topicPatterns.find(([, pattern]) => pattern.test(text))?.[0];
-  const patch = filters.patch ?? mentionedPatches(text)[0];
-  if (!filters.kind || filters.kind === "patches") {
+  // null means the Agent already resolved a current release family.
+  const patch = filters.patch === null ? undefined : filters.patch ?? mentionedPatches(text)[0];
+  if (!filters.gameplay && (!filters.kind || filters.kind === "patches")) {
     const notices = patchMatches(entries, text, patch);
     if (notices) return notices;
   }
@@ -542,6 +559,7 @@ export function scoreKnowledge(
   for (const entry of entries) {
     if (filters.kind && filters.kind !== entry.kind) continue;
     if (patch && requestedPatch(entry.patch) !== patch) continue;
+    if (filters.accept && !filters.accept(entry)) continue;
     const named = matches(entry.name) || matchesSkillPlural(text, entry);
     const namedEntity =
       [
@@ -640,6 +658,7 @@ export function scoreKnowledge(
     )
       continue;
     const score =
+      (entry.id.startsWith("bulk:ggg:") && entry.patch === filters.preferPatch ? 8 : 0) +
       (exact ? 60 : 0) +
       phrase +
       (exactSkillTag ? 28 : 0) +

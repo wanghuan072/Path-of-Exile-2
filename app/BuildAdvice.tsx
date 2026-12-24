@@ -89,18 +89,92 @@ export function SniperNotes() {
 
 export function EndgameTransition({ id }: { id: string }) {
   switch (id) {
+    case "cyclone-duelist":
+      return (
+        <section>
+          <h2>Level with Charged Slash, then switch to Cyclone</h2>
+          <p>
+            Use Bloodied Blade and Charged Slash while levelling. The six setups
+            below keep that route through early maps. Cyclone first becomes an
+            option with a tier 7 gem at level 22. Check the Strength and
+            Dexterity on your gem and equip a two-handed sword or two swords.
+          </p>
+          <p>
+            Try a short channel in a familiar area. Check mana while moving and
+            test a single rare enemy before changing supports or refunding
+            passives. Keep Charged Slash available if you cannot sustain the
+            channel. For the first full Cyclone setup, follow the{" "}
+            <a href="/builds/guides/cyclone-duelist-endgame#stage-1">
+              single-sword endgame transition
+            </a>
+            .
+          </p>
+        </section>
+      );
+    case "earthshatter-warbringer":
+      return (
+        <section>
+          <h2>Movement with a two-handed mace</h2>
+          <p>
+            Open with Rolling Slam and Boneshatter. Once Earthshatter appears
+            below, place spikes and use Infernal Cry to detonate them. Dodge out
+            of danger between slams.
+          </p>
+          <p>
+            Optional swap from level 6 · Shield Charge needs an armoured shield.
+            To use it, put a one-handed weapon and an armoured shield in weapon
+            set II, assign Shield Charge to that set and check that the skill
+            lights up. Switch back to the maul for slams.
+          </p>
+        </section>
+      );
+    case "plant-oracle-druid":
+      return (
+        <section>
+          <h2>Stay on the staff for your spell rotation</h2>
+          <p>
+            Cast Entangle in the path of a pack, then aim Volcano where enemies
+            gather. Use dodge rolls to reposition and keep your spell weapon
+            equipped.
+          </p>
+          <p>
+            Optional swap from level 6 · Pounce requires a talisman for the
+            werewolf form. Equip one in weapon set II and assign Pounce to that
+            set. Check the gem requirements before relying on the leap. Return
+            to the staff before casting your main spells.
+          </p>
+        </section>
+      );
+    case "trap-shadow-infiltrator-endgame":
+      return (
+        <section>
+          <h2>One endgame loadout</h2>
+          <p>
+            Shrapnel Trap, Cluster Trap, Contingency Plan and Despair share the
+            same equipment here. The Masterwork Trap base requires level 78, 86
+            Dexterity and 100 Intelligence. Check those requirements before
+            replacing your current trap. Test a pack and an isolated target
+            before replacing gear. Compare one skill change at a time while
+            watching your available Spirit.
+          </p>
+        </section>
+      );
     case "cyclone-duelist-endgame":
       return (
         <section>
           <h2>Moving from one sword to two</h2>
           <p>
             Coming from the{" "}
-            <a href="/builds/guides/cyclone-duelist">campaign Cyclone setup</a>?
-            Keep your first Hungering Longsword while you collect the second
-            one. Compare the two weapons on the same route before changing your
-            helmet. The final setup also replaces the Warmonger Greathelm with
-            Blood Price and the Ornate Plate with an Abyssal Cuirass. Check
-            which resistances those two swaps would cost you together.
+            <a href="/builds/guides/cyclone-duelist">
+              Charged Slash levelling route
+            </a>
+            ? Start with a single Hungering Longsword. It is a two-handed sword.
+            Read the <a href="#stage-2">dual-wield requirements</a> before
+            buying a second one. Compare both setups on the same route before
+            changing your helmet. The final setup also replaces the Warmonger
+            Greathelm with Blood Price and the Ornate Plate with an Abyssal
+            Cuirass. Check which resistances those two swaps would cost you
+            together.
           </p>
           <p>
             Keep Cyclone and Engage on familiar keys while you try the new
@@ -116,18 +190,16 @@ export function EndgameTransition({ id }: { id: string }) {
         <section>
           <h2>Before switching to Low Life</h2>
           <p>
-            Keep the Withered Wand, Tasalian Focus and Sacramental Robe equipped
-            while you compare the two stages. Those base names stay the same,
-            but the rolls on your own gear matter. Write down your available
-            life, energy shield and resistances before replacing Atziri’s
-            Disdain with Visage of Ayah. Keep the original helmet until you have
-            tested your recovery after taking a hit.
+            Tasalian Focus needs level 80 and 115 Intelligence. Use a lower
+            focus until then. Check the damage bypassing energy shield on
+            Atziri’s Disdain before lowering life. The second helmet is a
+            separate mana conversion option, not a complete Low Life setup.
           </p>
           <p>
-            Essence Drain, Contagion and Dark Effigy remain in both setups.
-            Practise the transition with those skills first, then compare the
-            later Ravenous Swarm setup with your earlier Sigil of Power setup.
-            Still in the acts? Start with the{" "}
+            Essence Drain, Contagion and Dark Effigy remain in both setups. The
+            wand and focus do not grant Sigil of Power. Use a Chiming Staff in
+            set II if you want the sigil. Check your defences when the focus is
+            unequipped. Still in the acts? Start with the{" "}
             <a href="/builds/guides/essence-drain-contagion-lich">
               campaign progression
             </a>

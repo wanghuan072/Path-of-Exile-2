@@ -20,7 +20,6 @@
 .history time {
   font: 600 12px/1.6 var(--game-font);
   letter-spacing: 1.6px;
-  text-transform: uppercase;
   color: #dcaf72;
 }
 .history nav {

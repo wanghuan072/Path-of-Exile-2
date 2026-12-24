@@ -175,9 +175,13 @@ async function handlePost(req: Request, k: string, trace?: string) {
     const input = await req.json();
     if(k==="feedback"){
       if(req.headers.get("sec-fetch-site")!=="same-origin" || !req.headers.get("content-type")?.startsWith("application/json"))return reply({},403);
-      if(typeof input?.id!=="string"|| !/^[a-f0-9]{8}-(?:[a-f0-9]{4}-){3}[a-f0-9]{12}$/.test(input.id) || typeof input.helpful!=="boolean")return reply({},400);
-      if(!await billingUser(req.headers))return reply({},401);
-      await voteHelpful(input.id,input.helpful);
+      if(typeof input?.id!=="string"|| !/^[a-f0-9]{8}-(?:[a-f0-9]{4}-){3}[a-f0-9]{12}$/.test(input.id))return reply({},400);
+      // Older clients used helpful:false to retract a positive vote.
+      const rating=input.rating===undefined && typeof input.helpful==="boolean" ? Number(input.helpful) : input.rating;
+      if(rating!==1 && rating!==-1 && rating!==0)return reply({},400);
+      const user=await billingUser(req.headers);
+      if(!user)return reply({},401);
+      if(!await voteHelpful(input.id,rating,user.id))return reply({},404);
       return reply({ok:true});
     }
     if (k === "tree") {

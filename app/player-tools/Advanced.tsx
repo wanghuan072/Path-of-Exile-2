@@ -197,7 +197,7 @@ export function Dps({
                   {(["physical", "elemental", "chaos"] as const).map((k) => (
                     <div key={k}>
                       <div className={s.row}>
-                        <strong>{k.toUpperCase()}</strong>
+                        <strong>{k.charAt(0).toUpperCase() + k.slice(1)}</strong>
                         <span>{v[k].toFixed(2)}</span>
                       </div>
                       <div className={s.track}>

@@ -102,7 +102,7 @@ const mainLinks = [
   ["Skill Tree", "/skill-tree"],
   ["Market", "/market"],
 ];
-function AppHeader({ path }: { path: string }) {
+export function AppHeader({ path }: { path: string }) {
   function menuLink([label, href]: string[]) {
     return (
       <a
@@ -171,7 +171,7 @@ function AppHeader({ path }: { path: string }) {
           <a
             className={navStyles.assistant}
             data-open-assistant=""
-            href="/#assistant"
+            href={path==="/agent" ? "#assistant" : "/#assistant"}
             aria-label="Ask AI"
           >
             <Sparkles size={16} aria-hidden="true" />
@@ -353,7 +353,12 @@ function Rows({ rows, compact = false }: { rows: Entry[]; compact?: boolean }) {
                 <small>
                   {e.props.Ascendancy ||
                     e.props.Published ||
-                    e.props.Tags ||
+                    String(e.props.Tags ?? "")
+                      .split(",")
+                      .map((tag) => tag.trim())
+                      .filter((tag) => tag && !/^grants_|^internal_/i.test(tag))
+                      .map((tag) => tag.replaceAll("_", " "))
+                      .join(" · ") ||
                     e.type}
                 </small>
               </span>
@@ -372,14 +377,14 @@ function Home() {
   const faq = [
     [
       "Can I use the AI assistant as a guest?",
-      "You can browse the database and compare gear stats as a guest. Sign in to ask the AI assistant." +
+      "You can browse the database and plan your passive tree as a guest. Sign in to ask the AI assistant." +
         (settings.ai ? "" : " AI generation is currently offline."),
     ],
     [
       "Can I upload gear screenshots?",
       settings.vision
-        ? "Images are sent to a third-party model for extraction. Check the fields before comparing."
-        : "Image uploads are disabled. Enter confirmed stats in Compare gear.",
+        ? "Images are sent to a third-party model for extraction. Review the extracted stats in your message before sending."
+        : "Image uploads are disabled. Paste your item stats into the chat instead.",
     ],
     [
       "Which class should I start with?",
@@ -592,6 +597,11 @@ function Index({ kind, p }: { kind: string; p: Record<string, string> }) {
                     id: e.node,
                     name: e.name,
                     portrait: classPortraitKey(e),
+                    attributes: [
+                      Number(e.props.Strength),
+                      Number(e.props.Dexterity),
+                      Number(e.props.Intelligence),
+                    ],
                   },
                 ],
           )}
@@ -759,7 +769,7 @@ function Index({ kind, p }: { kind: string; p: Record<string, string> }) {
                       ""
                     }
                   >
-                    <option value="">{k.toUpperCase()}</option>
+                    <option value="">{k.charAt(0).toUpperCase() + k.slice(1)}</option>
                     {v.map((t) => (
                       <option key={t}>{t}</option>
                     ))}

@@ -1,0 +1,294 @@
+{
+  "poison-shadow-infiltrator": {
+    "packs": "Approach from Shroud and use Viper Strike across the front rank. Step away once the pack is poisoned.",
+    "boss": "On a lone target, build poison before using Viper's Bite when available. Reapply after conversion and save Shroud for the next telegraph.",
+    "upgrade": "Physical damage on the weaker dagger → check the other hand → life and resists on rings",
+    "steps": {
+      "Act 1": "Poison with Viper Strike, then disengage with Shroud. Leave Jagged Edge off until you can both inflict and extract Impale.",
+      "Act 2": "Use Whispers of the Damned before attacking a group. Its linked damage needs more than one target.",
+      "Act 3": "Practise the Bite conversion before spending Spirit on pack spread.",
+      "Act 4": "Replace the weaker dagger first. Test both hands on the same rare.",
+      "Acts 5-6": "Keep enough movement speed to leave melee after a stab.",
+      "Early Maps": "Wait for the heavy poison highlight before using Viper’s Bite for the serpent. Poison again after conversion. Stay close for Withering Presence only during safe openings."
+    },
+    "order": [
+      "Weapon 1",
+      "Weapon 2",
+      "Ring 1"
+    ]
+  },
+  "cyclone-duelist": {
+    "packs": "Use Charged Slash from Ready Stance to reach the back row. Cross the edge with Bloodied Blade to reposition.",
+    "boss": "Take a single slash after a missed swing. Wait outside melee for the next stance opening if another hit would trap you.",
+    "upgrade": "Sword physical hit → attack speed within mana budget → boots and resistances",
+    "steps": {
+      "Act 1": "Use Sword Slash between openings to conserve mana.",
+      "Act 2": "Check the spinning projectiles appear before moving to the next pack.",
+      "Act 3": "Blood Rage spends all Rage for a chance at Frenzy Charges. Check that you gained a charge before using Echoing Strikes, then spend the empowerment on Charged Slash.",
+      "Act 4": "Drop the second Herald first if the two reservations compete.",
+      "Acts 5-6": "Herald of Thunder needs a non-Herald attack hit to kill a shocked enemy. Turn it off first if you cannot sustain that condition.",
+      "Early Maps": "Check sustain on a rare without kills before trying Cyclone."
+    },
+    "order": [
+      "Weapon 1",
+      "Boots",
+      "Flask 2"
+    ]
+  },
+  "cyclone-duelist-endgame": {
+    "packs": "Close with Engage and sweep past the pack in a short Cyclone arc. Release before entering the next group.",
+    "boss": "Intimidate after a missed swing, then channel Cyclone along the flank. Stop before your resource runs low. With Blood Magic, each channel spends life.",
+    "upgrade": "One strong longsword → Strength and recovery → second sword after the attribute check",
+    "steps": {
+      "Early Endgame": "Test one sword and a short channel on mana. Blood Rage spends Rage. Only budget Herald of Blood if you can cause bleeding.",
+      "Endgame": "Test your second sword before changing helmets. Berserk reserves Spirit and drains life while you have Rage and are not losing it. Test recovery outside a pack."
+    },
+    "order": [
+      "Weapon 1",
+      "Amulet",
+      "Weapon 2",
+      "Body Armour",
+      "Helmet"
+    ]
+  },
+  "earthshatter-warbringer": {
+    "packs": "Start with Rolling Slam and finish primed enemies with Boneshatter. Once Earthshatter is available, aim the pillar into the pack and use Infernal Cry nearby.",
+    "boss": "Place pillars where the boss finishes moving. Cry before it leaves the overlap and use the recovery time to step out.",
+    "upgrade": "Maul physical hit → swing speed → life and armour on chest",
+    "steps": {
+      "Act 1": "Angle the second slam away from the next pack.",
+      "Act 2": "Practise placing the pillar just behind the front enemy before crying.",
+      "Act 3": "Use Sunder down long lanes when walking into melee is unsafe.",
+      "Act 4": "Scavenged Plating needs a full Armour Break. If no stacks appear after a pack, reclaim its Spirit until you have a source.",
+      "Acts 5-6": "Build Glory with attacks before placing War Banner. Wait for maximum Glory and a stationary damage window.",
+      "Early Maps": "Compare a new maul by how many slams actually land between boss attacks."
+    },
+    "order": [
+      "Weapon 1",
+      "Body Armour",
+      "Boots"
+    ]
+  },
+  "essence-drain-contagion-lich-endgame": {
+    "packs": "Apply Contagion and hit the same weak enemy with Essence Drain. Move with the spread and place Dark Effigy facing survivors.",
+    "boss": "Apply Despair manually or stay in Blasphemy range. Refresh Essence Drain before replacing Dark Effigy. Channel Soul Extraction only with a safe opening and a source of Decay.",
+    "upgrade": "Chaos spell levels on wand → check shield and mana recovery → upgrade focus only if you can equip it",
+    "steps": {
+      "Early Endgame": "Cast Despair manually at range or socket it in Blasphemy and stay close. Only use Sigil of Power if a separate staff grants it.",
+      "Endgame (Low Life)": "Keep an energy shield helmet until you have tested your actual defences. If your shield is gone, turn off Convalescence. Reserve Ravenous Swarm only after checking the remaining Spirit."
+    },
+    "order": [
+      "Weapon 1",
+      "Weapon 2",
+      "Body Armour"
+    ]
+  },
+  "essence-drain-contagion-lich": {
+    "packs": "Cast Contagion on a weak front target, then land Essence Drain there. Let the first death carry the effects through a dense group.",
+    "boss": "Lead a moving boss with Essence Drain. Refresh when the debuff ends and cast between dodges instead of firing into an empty lane.",
+    "upgrade": "Wand spell levels → focus energy shield → life or shield recovery",
+    "steps": {
+      "Act 1": "Start with Contagion and the Chaos Bolt granted by Withered Wand. Add Essence Drain at tier 3. Aim both debuffs at one weak target.",
+      "Act 2": "Use Bonestorm in longer openings while the damage over time runs.",
+      "Act 3": "Apply Essence Drain before Dark Effigy. The totem needs nearby enemies taking chaos damage over time.",
+      "Act 4": "Blasphemy needs a socketed curse. Leave it off if you have none.",
+      "Acts 5-6": "Maintain Essence Drain and Contagion first. Soul Extraction consumes Decay for its big hit. Confirm a source of Decay before relying on it.",
+      "Early Maps": "Check boss uptime separately from pack spread before investing in more clear speed."
+    },
+    "order": [
+      "Weapon 1",
+      "Weapon 2",
+      "Body Armour"
+    ]
+  },
+  "grenade-gemling": {
+    "packs": "Throw Explosive Grenade ahead of a group. Once available, fire Explosive Shot into the landing area to trigger the grenades.",
+    "boss": "Wait out a dash, cluster throws around the landing point and detonate. Reload while moving away and keep Flash Grenade for pressure.",
+    "upgrade": "Crossbow hit damage → reload comfort → boots for kiting",
+    "steps": {
+      "Act 1": "Use Permafrost Bolts while waiting for the first fuse.",
+      "Act 2": "Aim Explosive Shot at the grenades even if the first target dies.",
+      "Act 3": "Place Oil Grenade on the approach before the main volley.",
+      "Act 4": "Mortar Cannon costs mana. Socket a grenade there. Projected Mirage is separate and needs a projectile attack and a dodge roll before it contributes.",
+      "Acts 5-6": "If Spirit runs short, test Time of Need against the cost of Projected Mirage.",
+      "Early Maps": "Compare grenade cooldowns and the time to fire Explosive Shot separately. A faster reload alone will not restore grenade uses."
+    },
+    "order": [
+      "Weapon 1",
+      "Boots",
+      "Body Armour"
+    ]
+  },
+  "lightning-arrow-deadeye": {
+    "packs": "Fire Lightning Arrow through the front row. Plant Lightning Rod where a dense pack will cross your line of fire.",
+    "boss": "Place rods close to the stopped boss, then fire Lightning Arrow through that area. Replace rods after a leap and mark the target when available.",
+    "upgrade": "Bow attack damage → quiver added damage → accuracy and resistances on jewellery",
+    "steps": {
+      "Act 1": "Compare an arrow alone with an arrow fired through a rod cluster.",
+      "Act 2": "Apply Voltaic Mark to a durable target, hit with Electrocuting Arrow, then use lightning hits to build Electrocution. Reapply the consumed mark after it activates.",
+      "Act 3": "Compare the quiver with the bow held constant. Check accuracy before dropping Dexterity.",
+      "Act 4": "Test the new quiver with the same bow and rod placement.",
+      "Acts 5-6": "If you run dry, shorten volleys before adding attack speed.",
+      "Early Maps": "Try an open map boss to check how often you need to reposition rods."
+    },
+    "order": [
+      "Weapon 1",
+      "Weapon 2",
+      "Ring 1"
+    ]
+  },
+  "plant-oracle-druid": {
+    "packs": "Cast Entangle along the enemy path. Aim Thrashing Vines into the slowed group once unlocked.",
+    "boss": "Wait for the boss to stop, lay a fissure under its path and aim the next cast at its feet. Move when the boss leaves the vines.",
+    "upgrade": "Staff spell levels → cast speed within mana budget → defensive body armour",
+    "steps": {
+      "Act 1": "Aim Volcano where the first fissure holds enemies.",
+      "Act 2": "Cast Thunderstorm over Entangle to overgrow plants inside its rain. Keep enemies inside the overlap.",
+      "Act 3": "Try manual Thrashing Vines first. An empty Blasphemy gives no curse.",
+      "Act 4": "Overlap the vine area with the fissure rather than chasing a single straggler.",
+      "Acts 5-6": "Cast on Critical needs 100 base Spirit, critical hits and a socketed spell. Try casting both plant spells manually before committing.",
+      "Early Maps": "Thunderstorm is absent here. Keep it manually if you depend on rain for Overgrowth. Confirm a socketed spell before enabling Cast on Critical."
+    },
+    "order": [
+      "Weapon 1",
+      "Body Armour",
+      "Boots"
+    ]
+  },
+  "poisonburst-arrow-acolyte-of-chayula": {
+    "packs": "Send Vine Arrow into the lane and follow with Poisonburst Arrow. Release Plague Bearer into dense groups once charged.",
+    "boss": "Drop Toxic Growth when available, then poison the pustules with Poisonburst Arrow for a faster detonation. Reposition while poison ticks.",
+    "upgrade": "Bow physical damage → quiver damage and accuracy → movement speed",
+    "steps": {
+      "Act 1": "Enable Plague Bearer first, poison a pack to fill it, then release the stored poison near a dense group.",
+      "Act 2": "Place Toxic Growth, fire Poisonburst Arrow at its pustules and move away. Into the Breach requires Waking Dream.",
+      "Act 3": "Check the bow upgrade on one target without stored plague damage.",
+      "Act 4": "Herald of Plague spreads poison on kills. On an isolated boss, prioritise Wind Dancer or Plague Bearer if Spirit is tight.",
+      "Acts 5-6": "Compare poison damage on the same enemy before replacing the quiver.",
+      "Early Maps": "Save Toxic Growth for the end of a boss movement skill."
+    },
+    "order": [
+      "Weapon 1",
+      "Weapon 2",
+      "Boots"
+    ]
+  },
+  "shrapnel-dart-trap-infiltrator": {
+    "packs": "Place Freezing Trap on the approach and Shrapnel Trap just behind it. Once available, Dart Traps fires from activated hazards automatically.",
+    "boss": "Lay traps where the target will stop. Once Detonate is available, use Shroud after placement and detonate from stealth.",
+    "upgrade": "Trap base damage → movement speed for placement → evasion and energy shield",
+    "steps": {
+      "Early Campaign": "Let enemies walk onto the first trap before spending another throw.",
+      "Mid Campaign": "Dart Traps needs the Infiltrator passive. Place hazards first, enter Shroud and use Detonate from stealth. Check the dart cross pattern.",
+      "End Campaign": "Allow time for the smaller Cluster Trap bombs to land.",
+      "Maps": "Amphora Trap grants Release Toxins. It triggers on trap activation. Despair helps the chaos portion, not the physical shrapnel.",
+      "Endgame": "With Scrap Collector, pick up four scrap parts for Ordnance. Save Contingency Plan for a stationary target. Every trap spends a cooldown use, including the extra throw."
+    },
+    "order": [
+      "Weapon 1",
+      "Boots",
+      "Body Armour"
+    ]
+  },
+  "skeletal-sniper-infernalist": {
+    "packs": "Send the Sniper gas command into the pack, then cast Flame Wall across the firing lane. Move behind your minions as they advance.",
+    "boss": "Aim the gas command after the boss stops. Use Flame Wall again as spirits expire and pull back if the front line falls.",
+    "upgrade": "Sceptre Spirit → minion skill levels → defensive focus",
+    "steps": {
+      "Act 1": "A level 1 Sniper costs 90 Spirit. Add Raging Spirits only with 30 more free. A higher Sniper gem level can free up Spirit before a sceptre swap.",
+      "Act 2": "Verify the Infernal Hound is unlocked before relying on it to take the lead.",
+      "Act 3": "Cast Elemental Weakness during a fire damage window.",
+      "Act 4": "Socket a spell in Demon Magus after unlocking it. You pay its casting cost. Check mana over several casts before adding another spell.",
+      "Acts 5-6": "A tier 13 Brute starts at 51 Spirit. Compare the Snipers you would lose against the value of a front line.",
+      "Early Maps": "Swap sceptres in town and verify every minion count before entering maps."
+    },
+    "order": [
+      "Weapon 1",
+      "Weapon 2",
+      "Body Armour"
+    ]
+  },
+  "spark-stormweaver-endgame": {
+    "packs": "Cast Orb of Storms by the first group and fire Spark across the room. Use walls to keep projectiles near the fight.",
+    "boss": "Apply Elemental Weakness, place the orb and use short Mana Tempest bursts. Leave the area before you lose the mana needed to recast.",
+    "upgrade": "Lightning spell levels → mana recovery → cast speed that preserves a reserve",
+    "steps": {
+      "Endgame (Spark Swap)": "Use Flame Wall across the firing line and measure mana after one burst.",
+      "Endgame (CoA Comet)": "Call of the Brotherhood converts lightning damage to cold. Check Freeze generation on the boss instead of assuming Shock. Socket Comet, reserve 100 base Spirit for the trigger and keep mana for the cast."
+    },
+    "order": [
+      "Weapon 1",
+      "Ring 1",
+      "Amulet",
+      "Body Armour"
+    ]
+  },
+  "spark-stormweaver": {
+    "packs": "Start with Spark through Flame Wall. Once Ember Fusillade appears, build embers during the approach and pause to let them fire.",
+    "boss": "Position before building embers. Stop casting as the target finishes moving so the volley fires into its recovery.",
+    "upgrade": "Staff spell levels → mana regeneration → cast speed for a short volley",
+    "steps": {
+      "Act 1": "Fire Spark down a corridor to keep the bolts near the pack.",
+      "Act 2": "Practice releasing one Ember Fusillade volley before charging another.",
+      "Act 3": "Apply Elemental Weakness before the volley against a durable rare.",
+      "Act 4": "Elemental Weakness drops out of the list. Keep it socketed in Blasphemy to run the aura, or leave the aura off and cast the curse manually.",
+      "Acts 5-6": "Budget Arctic Armour separately and compare stationary casting with frequent movement.",
+      "Early Maps": "Use Spark for corridors and release embers during boss recovery. When switching between fire and lightning, compare both spells before buying a single-element staff."
+    },
+    "order": [
+      "Weapon 1",
+      "Amulet",
+      "Ring 1",
+      "Body Armour"
+    ]
+  },
+  "trap-shadow-infiltrator-endgame": {
+    "packs": "Lay Null Trap at a choke point, then layer Shrapnel Trap and Cluster Trap along the approach. Dart Traps fires as hazards activate.",
+    "boss": "Apply Despair for Null Trap and poison. It does not scale the physical shrapnel. Throw under the boss as it stops and save Contingency Plan for the next move.",
+    "upgrade": "Masterwork Trap requirements → damage on the trap → evasion and energy shield",
+    "steps": {
+      "Endgame trap setup": "Masterwork Trap does not grant the Amphora Trap gas cloud. Test a wave with Null Trap first, then add Cluster Trap where the boss pauses."
+    },
+    "order": [
+      "Weapon 1",
+      "Body Armour",
+      "Boots"
+    ]
+  },
+  "twister-huntress": {
+    "packs": "Throw Lightning Spear into grouped enemies. Use Disengage to regain distance when the front line reaches you.",
+    "boss": "Plant Explosive Spear during a pause, step away and return with Cull The Weak when the target is in culling range.",
+    "upgrade": "Spear attack damage → buckler for Parry → movement speed and life",
+    "steps": {
+      "Act 1": "Practise Parry against one predictable attack before trying a crowd.",
+      "Act 2": "Parry a predictable hit with the buckler. Hit the parried target with Disengage to consume the debuff and gain a Frenzy Charge, then spend it on Lightning Spear.",
+      "Act 3": "Wild Protector requires its passive. Let the bear engage, then throw past it. Check its unlock again after refunding points.",
+      "Act 4": "Save Disengage for a second attack instead of spending it on approach.",
+      "Acts 5-6": "Capture a rare beast before estimating its actual companion reservation.",
+      "Early Maps": "Test a lone boss with the companion active and check whether you still have room for the Herald."
+    },
+    "order": [
+      "Weapon 1",
+      "Weapon 2",
+      "Boots"
+    ]
+  },
+  "whirling-martial-artist": {
+    "packs": "Start with Quarterstaff Strike and hit Tempest Bell in a dense pack. Finish a weakened enemy with Killing Palm and spend a charge on Falling Thunder.",
+    "boss": "Without adds, wait for a Hollow Focus bell once unlocked. Cull it with Killing Palm before another hit destroys it. Check the Power Charge counter, then aim Falling Thunder down a clear line.",
+    "upgrade": "Quarterstaff physical damage → attack speed → life and evasion before a second weapon set",
+    "steps": {
+      "Act 1": "Build combo before placing the bell where several strikes will connect.",
+      "Act 2": "Rend is the Wyvern attack. It needs a talisman on set II and may spend a Power Charge. Keep the quarterstaff for Falling Thunder.",
+      "Act 3": "Use Siphoning Strike on a shocked enemy to consume Shock for a Power Charge. Spend it on Falling Thunder or Rend, not both.",
+      "Act 4": "Hollow Form needs a compatible socketed melee attack. Test the images before channelling longer. Keep enough charges for your next manual attack.",
+      "Acts 5-6": "Hollow Focus replaces the manual bell here. Keep the quarterstaff equipped, aim Killing Palm at a fresh bell and confirm the charge before committing to a spender.",
+      "Early Maps": "Let Hollow Focus produce the next bell before channelling Hollow Form. If an image hits it first, wait for another bell to cull. Check how many charges remain after Falling Thunder."
+    },
+    "order": [
+      "Weapon 1",
+      "Body Armour",
+      "Boots"
+    ]
+  }
+}

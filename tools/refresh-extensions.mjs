@@ -12,6 +12,7 @@ export function verifyExtensions(root, id) {
     facts = get("base-facts"),
     uniques = get("unique-details");
   assert.deepEqual(get("player-materials"),compileMaterials(root,id),"Stale crafting material links");
+  assert.equal(get("build-spirit").snapshot, id);
   assert.equal(extras.id, id);
   assert.equal(facts.id, id);
   assert.equal(get("game-entries").snapshot, id);
@@ -39,8 +40,9 @@ export function refreshExtensions(id, activate) {
       "knowledge-import.local.json",
     ])
       copy("data/releases/" + id + "/" + f);
-    for (const f of ["tree.json", "base_items.min.json", "mods.min.json"])
+    for (const f of ["tree.json", "base_items.min.json", "mods.min.json", "skills.min.json", "skill_gems.min.json"])
       copy("data/raw/" + id + "/" + f);
+    copy("data/build-guides.local.json");
     copy("data/unique-details.json");
     copy("data/artwork/entities.json");
     fs.writeFileSync(at("data/active.json"), JSON.stringify({ id }));
@@ -50,6 +52,7 @@ export function refreshExtensions(id, activate) {
         [path.resolve("tools/" + name + ".mjs"), ...args],
         { cwd: scratch, windowsHide: true, timeout: 240000 },
       );
+    run("build-spirit");
     run("pack-tools", "repoe");
     run("import-unique-details");
     run("base-facts");
@@ -63,6 +66,7 @@ export function refreshExtensions(id, activate) {
     fs.writeFileSync(at(auditFile), JSON.stringify(report));
     const names = [
       auditFile,
+      "data/build-spirit.json",
       "data/game-entries.json",
       "data/tool-rules.json",
       "data/unique-details.json",

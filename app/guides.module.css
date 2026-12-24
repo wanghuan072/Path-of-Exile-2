@@ -46,7 +46,6 @@
 .article small,
 .cards small {
   color: #e6bd78;
-  text-transform: uppercase;
   letter-spacing: 1.6px;
   font:
     12px/1.5 var(--game-font);

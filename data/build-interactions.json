@@ -1,0 +1,123 @@
+{
+  "builds": {
+    "poison-shadow-infiltrator": {
+      "node": "Perfect Crime",
+      "skill": "Viper Strike",
+      "support": "Deadly Poison I",
+      "note": "Trade direct hit damage for stronger poison. Rebuild poison before the next Bite. Keep a living Shade nearby for hit protection. A dash that leaves it far behind can cost you that buffer."
+    },
+    "cyclone-duelist": {
+      "node": "Weapon Mastery: Consideration",
+      "skill": "Charged Slash",
+      "support": "Chain I",
+      "note": "Test the readied projectiles in packs. Hits after chaining deal less damage. Recheck single-target damage without it. The optional Master at Arms node increases Spirit, but it does not generate Frenzy Charges."
+    },
+    "cyclone-duelist-endgame": {
+      "node": "Weapon Mastery: Consideration",
+      "skill": "Cyclone",
+      "support": "Close Combat I",
+      "note": "Channel close to the target in short passes. Check the cost of each pass before extending it, especially with Blood Magic. If you choose Master at Arms, read your new Spirit total after allocating the node."
+    },
+    "earthshatter-warbringer": {
+      "node": "Warcaller's Bellow",
+      "skill": "Rolling Slam",
+      "support": "Stun I",
+      "note": "Use the extra stun buildup to set up Boneshatter. After switching to Earthshatter, cry near the pillars. With this node warcries do not spend cooldown uses. Corpse explosions need kills."
+    },
+    "essence-drain-contagion-lich-endgame": {
+      "node": "Incessant Cacophony",
+      "skill": "Essence Drain",
+      "support": "Swift Affliction II",
+      "note": "The damage over time runs out sooner. Refresh Essence Drain even when the curse remains. A second curse slot does not make a second Blasphemy curse free. Cast the extra curse manually if Spirit is tight."
+    },
+    "essence-drain-contagion-lich": {
+      "node": "Rupture the Soul",
+      "skill": "Contagion",
+      "support": "Magnified Area I",
+      "note": "Use the wider spread on a tightly packed lane. Apply a curse before the first death if you want the chance for a chaos explosion. Contagion by itself is not a curse."
+    },
+    "grenade-gemling": {
+      "node": "A Solid Plan",
+      "skill": "Explosive Grenade",
+      "support": "Short Fuse I",
+      "note": "Short Fuse leaves less time to aim Explosive Shot. Detonate earlier or leave the fuse to finish the pack. A Solid Plan lowers reservation on persistent buffs. It cannot reduce the mana cost of throwing grenades."
+    },
+    "lightning-arrow-deadeye": {
+      "node": "Gathering Winds",
+      "skill": "Lightning Arrow",
+      "support": "Chain I",
+      "note": "Use a fresh rod cluster when the boss moves. Compare the first hit with the weaker hits after a chain. Tailwind can speed up the rotation. Check mana on a boss without Herald kills."
+    },
+    "plant-oracle-druid": {
+      "node": "Forced Outcome",
+      "skill": "Entangle",
+      "support": "Accelerated Growth",
+      "note": "Use rain to overgrow plants and trigger the bloom. When Thunderstorm leaves the list, keep a source of Overgrowth or change this support. Check critical hits and trigger energy separately."
+    },
+    "poisonburst-arrow-acolyte-of-chayula": {
+      "node": "Waking Dream",
+      "skill": "Poisonburst Arrow",
+      "support": "Deadly Poison I",
+      "note": "Compare poison on a durable enemy instead of the initial hit. Collect Flames of Chayula between volleys only when safe. If Into the Breach is unavailable, keep the regular poison rotation."
+    },
+    "shrapnel-dart-trap-infiltrator": {
+      "node": "Expert Planning",
+      "skill": "Shrapnel Trap",
+      "support": "Rearm I",
+      "note": "A rearm is a chance, not a guaranteed second hit. Place traps on the next stopping point. Spend the extra cooldown use on an opening and hold one throw for movement."
+    },
+    "skeletal-sniper-infernalist": {
+      "node": "Beidat's Will",
+      "skill": "Skeletal Sniper",
+      "support": "Bidding I",
+      "note": "Bidding shortens the wait between gas commands. Budget the command separately from each Sniper. Before reserving Life for Spirit, check your remaining Life and the mana paid for any Demon Magus spell."
+    },
+    "spark-stormweaver-endgame": {
+      "node": "Shaper of Winter",
+      "skill": "Spark",
+      "support": "Rapid Casting II",
+      "note": "Cast Spark in short bursts and check mana after a trigger. Avoid Elemental Focus on the hit feeding the trigger. Shaper of Winter helps Chill, but the trigger needs actual Freeze, Shock or Ignite."
+    },
+    "spark-stormweaver": {
+      "node": "Constant Gale",
+      "skill": "Spark",
+      "support": "Rapid Casting II",
+      "note": "With permanent Arcane Surge, check whether faster casting drains mana before the next dodge. On the ember stages, stop casting for the volley to launch. Do not assume faster casting shortens the release delay."
+    },
+    "trap-shadow-infiltrator-endgame": {
+      "node": "Expert Planning",
+      "skill": "Shrapnel Trap",
+      "support": "Cooldown Recovery I",
+      "note": "Expert Planning adds a cooldown use to non-instant skills with cooldowns. Let the boss stop before committing extra throws. Watch uses during Contingency Plan. A faster cooldown does not make a trap trigger sooner."
+    },
+    "twister-huntress": {
+      "node": "Idolatry",
+      "skill": "Explosive Spear",
+      "support": "Short Fuse I",
+      "note": "Parry, then hit the parried enemy with Disengage. Decide which spear gets the Frenzy Charge before throwing. Short Fuse reduces your detonation window. Idolatry also penalises elemental resistances for non-Idol augments."
+    },
+    "whirling-martial-artist": {
+      "node": "Martial Adept",
+      "skill": "Falling Thunder",
+      "support": "Perpetual Charge",
+      "note": "Extra Combo helps prepare Tempest Bell while it is equipped. Combo is separate from Power Charges. After Falling Thunder, check whether a charge was preserved before trying Rend."
+    }
+  },
+  "uniques": {
+    "Wake of Destruction": "Move through the pack to lay shocked ground. A boss that leaves the trail loses that setup. Ground shock alone is not a source of bleeding.",
+    "Beira's Anguish": "The charm reacts to your own Ignite. Do not plan a guaranteed ignited ground effect at the start of every Cyclone pass.",
+    "Blood Price": "Check the actual helmet for Blood Magic. Test a short Cyclone pass and the drain from Berserk separately. Mana recovery cannot fund a life cost.",
+    "Atziri's Disdain": "Some damage bypasses energy shield. Test a hit with your remaining life before lowering life further. Check your version of the helmet.",
+    "Ingenuity": "Unequip one ring at a time to check attributes and resistances. Confirm the actual charm slots before relying on every charm listed below.",
+    "Nascent Hope": "Freeze can start shield recharge when the charm activates. Check charges and remaining shield before counting on this recovery.",
+    "The Fall of the Axe": "Onslaught depends on the charm activating against a Slow. Test your normal cast or throw speed before the charm fires.",
+    "Visage of Ayah": "With Eldritch Battery, test a full cast sequence at doubled mana costs. Check the remaining shield before reserving Convalescence.",
+    "Vestige of Darkness": "Physical hits can contribute to Freeze buildup. Check actual freezes and shatters before relying on Herald of Ice. Nearby blind does not protect a distant trap position.",
+    "Birthright Buckle": "Instant mana flask recovery depends on Low Mana. Try a short Mana Tempest burst before testing the flask near empty.",
+    "Glowswarm": "Mana flask use grants temporary Guard. Recheck recovery and defence when replacing the ring for the trigger setup.",
+    "Yoke of Suffering": "Count distinct elemental ailments actually present. Check their duration on the boss. A stronger hit that cannot inflict ailments can slow your trigger.",
+    "Call of the Brotherhood": "Lightning converts to cold. Test Freeze against the boss before relying on Shock. Keep another ailment source if the target rarely freezes.",
+    "Ventor's Gamble": "Use the actual Spirit roll, then recheck all three elemental resistances. Replacing this ring can disable your trigger even if the damage roll improves.",
+    "The Black Cat": "This charm activates when you become Shocked. Its lightning hit protection is temporary and does not generate trigger energy."
+  }
+}

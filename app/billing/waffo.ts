@@ -11,6 +11,7 @@ import { getAuth } from "../auth/server";
 import { monthlyPlan } from "./plan";
 import {
   activeSubscription,
+  manualAccess,
   latestCheckoutId,
   recordSubscription,
   savePayments,
@@ -69,7 +70,8 @@ export async function hasReviewAccess(user: {id:string;email:string;emailVerifie
 
 export async function subscriptionFor(userId: string) {
   const config = billingConfig();
-  return config && activeSubscription(config.scope, userId);
+  const paid = config && await activeSubscription(config.scope, userId);
+  return paid ?? manualAccess(config?.scope, userId);
 }
 
 export function waffoClient({ merchantId, privateKey }: BillingConfig) {

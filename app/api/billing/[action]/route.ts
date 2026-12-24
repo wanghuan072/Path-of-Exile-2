@@ -44,7 +44,8 @@ export async function POST(
   try {
     const client = waffoClient(config);
     if (action === "portal") {
-      if (!(await subscriptionFor(user.id)))
+      const paid = await subscriptionFor(user.id);
+      if (!paid || paid.state === "manual")
         return redirect("/account?view=billing#subscription");
       const { portalUrl } = await client.auth.createCustomerPortalLink({
         storeId: config.storeId,

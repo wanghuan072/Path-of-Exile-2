@@ -1,9 +1,13 @@
+import { AdminPager } from "../AdminPager";
+import { MembershipButton } from "../MembershipButton";
+import { adminSize } from "../../billing/store";
 import { AdminPage, requireAdmin, date } from "../AdminPage";
 import s from "../admin.module.css";
 
 import { billingConfig } from "../../billing/waffo";
 import { adminMembers } from "../../billing/store";
 const subscriptionStatus = new Map([
+  ["manual", "手动开通"],
   ["active", "生效中"],
   ["canceling", "已取消续订"],
   ["past_due", "续费逾期"],
@@ -18,14 +22,18 @@ export const metadata = {
 export default async function Page({
   searchParams,
 }: {
-  searchParams: Promise<{ page?: string }>;
+  searchParams: Promise<{ page?: string; size?: string }>;
 }) {
   const auth = await requireAdmin();
+  const params = await searchParams;
+  const size = adminSize(params.size);
 
   const { internalAdapter } = await auth.$context;
+  const config = billingConfig();
   const { members, count, page, pages } = await adminMembers(
-    billingConfig()?.scope,
-    Number((await searchParams).page),
+    config?.scope,
+    Number(params.page),
+    size,
   );
   const memberIds = members.map(({ user_id }) => user_id);
   const memberProfiles = memberIds.length
@@ -33,13 +41,16 @@ export default async function Page({
         { field: "id", operator: "in", value: memberIds },
       ])
     : [];
-  const names = new Map(
-    memberProfiles.map((user) => [user.id, user.name || user.email]),
-  );
+  const names = new Map(memberProfiles.map((user) => [user.id, user]));
 
   return (
     <AdminPage
       page="members"
+      extra={
+        <a href="/admin/users" className={s.grantButton}>
+          选择用户开通会员
+        </a>
+      }
       title="订阅会员"
       description="仅显示当前环境中权益仍有效的会员，按到期时间倒序排列。"
     >
@@ -50,35 +61,68 @@ export default async function Page({
               <thead>
                 <tr>
                   <th scope="col">玩家</th>
-                  <th scope="col">订单号</th>
+                  <th scope="col">来源 / 订单号</th>
                   <th scope="col">订阅状态</th>
                   <th scope="col">权益有效期至（UTC）</th>
+                  <th scope="col">操作</th>
                 </tr>
               </thead>
               <tbody>
-                {members.map((member) => (
-                  <tr key={member.order_id}>
-                    <td>{names.get(member.user_id) ?? member.user_id}</td>
-                    <td>{member.order_id}</td>
-                    <td>
-                      <span className={s.status}>
-                        {subscriptionStatus.get(member.state) ?? "未知状态"}
-                      </span>
-                    </td>
-                    <td>{date.format(Number(member.expires_at))}</td>
-                  </tr>
-                ))}
+                {members.map((member) => {
+                  const user = names.get(member.user_id);
+                  return (
+                    <tr key={member.user_id}>
+                      <td>
+                        {user?.name || member.user_id}
+                        <br />
+                        <small>{user?.email}</small>
+                      </td>
+                      <td>
+                        {member.order_id && <>Waffo · {member.order_id}</>}
+                        {member.manual_id && <div>管理员授权</div>}
+                      </td>
+                      <td>
+                        <span className={s.status}>
+                          {subscriptionStatus.get(member.state) ?? "未知状态"}
+                        </span>
+                      </td>
+                      <td>
+                        {date.format(Number(member.expires_at))}
+                        {member.manual_end && member.order_id && (
+                          <div>
+                            手动权益至 {date.format(Number(member.manual_end))}
+                          </div>
+                        )}
+                      </td>
+                      <td>
+                        {member.manual_id && user ? (
+                          <MembershipButton
+                            userId={user.id}
+                            email={user.email}
+                            name={user.name}
+                            mode={config?.environment}
+                            grantId={member.manual_id}
+                          />
+                        ) : (
+                          "—"
+                        )}
+                      </td>
+                    </tr>
+                  );
+                })}
               </tbody>
             </table>
           </div>
         ) : (
           <p className={s.empty}>当前环境暂无有效订阅。</p>
         )}
-        <nav className={s.pager} aria-label="列表分页">
-          {page > 1 && <a href={"?page=" + (page - 1)}>上一页</a>}第 {page} /{" "}
-          {pages} 页 · 共 {count} 人
-          {page < pages && <a href={"?page=" + (page + 1)}>下一页</a>}
-        </nav>
+        <AdminPager
+          page={page}
+          pages={pages}
+          size={size}
+          count={count}
+          unit="人"
+        />
       </section>
     </AdminPage>
   );

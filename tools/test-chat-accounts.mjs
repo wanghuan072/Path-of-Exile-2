@@ -61,7 +61,7 @@ try {
     await open();
     const prompt = await compose.inputValue();
     await dialog.getByRole("link", { name: "Open workspace" }).click();
-    await p.waitForURL("**/#assistant");
+    await p.waitForURL("**/agent");
     await p.waitForLoadState("networkidle");
     assert.equal(
       await p

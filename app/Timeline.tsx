@@ -135,7 +135,7 @@ export function Timeline({
   return (
     <div className={s.history}>
       <header>
-        <small>PATH OF EXILE 2　 ◆　 UPDATE ARCHIVE</small>
+        <small>Path of Exile 2　 ◆　 Update archive</small>
         <h1>Path of Exile 2 Patch Notes</h1>
         <p>
           Balance changes, new content and fixes by version. Dates are shown in

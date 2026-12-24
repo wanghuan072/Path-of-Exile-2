@@ -84,7 +84,8 @@ export default async function AccountPage({
       timeZone: "UTC",
     });
     const returned = params.billing === "return";
-    const planName = subscription || review ? "AI Assistant Monthly" : "Free";
+    const manual = subscription?.state === "manual";
+    const planName = manual ? "Complimentary access" : subscription || review ? "AI Assistant Monthly" : "Free";
     const displayName = session.user.name || session.user.username || "Player";
     return (
       <main className={styles.dashboard} data-billing={billingView}>
@@ -178,7 +179,9 @@ export default async function AccountPage({
                   {planName}
                 </span>
               </div>
-              {review ? (
+              {manual ? (
+                <p>Unlimited AI questions until {new Date(subscription.expiresAt).toUTCString()}. No charge or automatic renewal.</p>
+              ) : review ? (
                 <p>Unlimited AI questions · Complimentary review access. No payment or renewal required.</p>
               ) : subscription ? (
                 <p>
@@ -208,7 +211,7 @@ export default async function AccountPage({
                       ? "Upgrade to Monthly"
                       : "View billing"}
                 </a>
-              ) : review ? (
+              ) : review || manual ? (
                 <a className={styles.action} href="/#assistant">Open AI Assistant</a>
               ) : billing ? (
                 <>

@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import fs from "node:fs/promises";
 import { chromium } from "playwright";
 
+import {reviewGuides,validateContent} from "./content-review.mjs";
 const output = "data/build-guides.local.json";
 const root = "https://poe2source.com";
 const selectedGuide = process.argv[2];
@@ -95,7 +96,7 @@ try {
         }));
         if (data.gear.length) rows.push({ stage: names[i].trim(), ...data });
       }
-      assert(rows.length, "No structured equipment examples.");
+      assert.equal(rows.length, names.length, "Incomplete stages. Retain the previous guide.");
       guides.push({
         title,
         source: root + path,
@@ -126,6 +127,8 @@ if (failed.length || selectedGuide) {
   }
 }
 assert(guides.length, "No guide batch to write.");
+guides = reviewGuides(guides);
+validateContent({guides});
 const temporary = output + "." + process.pid + ".tmp";
 try {
   await fs.writeFile(temporary, JSON.stringify(guides));

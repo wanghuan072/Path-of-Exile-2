@@ -94,7 +94,6 @@
   font:
     600 12px/1.45 system-ui,
     sans-serif;
-  text-transform: uppercase;
   letter-spacing: 0.14em;
   margin-bottom: 9px;
 }
@@ -389,7 +388,6 @@
   padding-bottom: 9px;
 }
 .affix small {
-  text-transform: uppercase;
   letter-spacing: 0.1em;
   min-width: 66px;
   color: #e7c17c;

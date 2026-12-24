@@ -48,6 +48,19 @@ try {
   execFileSync(process.execPath, [packer, "official-patches"]);
   assert.equal(await readFile("data/game-patches.json", "utf8"), published);
   console.log("PASS: unchanged patch feed packs byte-identically without a local snapshot");
+  const later = {
+    ...JSON.parse(published)[0],
+    id: "bulk:ggg:1.1.2b:25409:1",
+    title: "Patch 1.1.2b — Hotfix",
+    patch: "1.1.2b",
+    source: "https://pathofexile2.com/en/community/post/25409",
+  };
+  const newer = JSON.stringify([...JSON.parse(published), later]);
+  await writeFile("data/game-patches.json", newer);
+  await import("./import-patches.mjs?older-cache");
+  execFileSync(process.execPath, [packer, "official-patches"]);
+  assert.equal(await readFile("data/game-patches.json", "utf8"), newer);
+  console.log("PASS: older local refresh cannot drop a newer published patch");
 } finally {
   chromium.launch = launch;
   process.chdir(original);

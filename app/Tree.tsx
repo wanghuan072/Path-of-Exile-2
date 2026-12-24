@@ -27,6 +27,13 @@ import {
   Plus,
   X,
 } from "lucide-react";
+import {
+  Changes,
+  Stats,
+  useComparison,
+  tones,
+  type Change,
+} from "./TreeInsights";
 import layout from "./tree.module.css";
 import s from "./site.module.css";
 type Plan = {
@@ -63,7 +70,7 @@ function PassiveIcon({
     />
   );
 }
-const initialTreeZoom = 0.14;
+const initialTreeZoom = 0.205;
 
 function fitTree(
   camera: { x: number; y: number; z: number },
@@ -103,7 +110,12 @@ export function Tree({
   small?: boolean;
   overview?: boolean;
   version?: string;
-  classes?: { id: number; name: string; portrait?: string }[];
+  classes?: {
+    id: number;
+    name: string;
+    portrait?: string;
+    attributes?: number[];
+  }[];
 }) {
   const [rawPoints, set] = useState<Point[]>([]),
     [id, focus] = useState(start),
@@ -121,9 +133,14 @@ export function Tree({
     point: Point;
     x: number;
     y: number;
+    above: boolean;
     pathSize?: number;
+    path?: number[];
   }>();
   const [expanded, expand] = useState(false);
+  const picker = useRef<HTMLDialogElement>(null);
+  const searchInput = useRef<HTMLInputElement>(null);
+  const [pickError, setPickError] = useState("");
   const [classStart, chooseClass] = useState("");
   const [planning, setPlanning] = useState(false);
   const [drafts, setDrafts] = useState<Record<string, PassiveDraft>>({});
@@ -134,12 +151,19 @@ export function Tree({
     kit?: Picked[];
   }>();
   const upload = useRef<HTMLInputElement>(null);
-  const [redo, setRedo] = useState<PassiveDraft>();
+  const [future, setFuture] = useState<PassiveDraft[]>([]);
   const [portrait, setPortrait] = useState<HTMLImageElement>();
-  const [lastAllocation, setLastAllocation] = useState<PassiveDraft>();
+  const [past, setPast] = useState<PassiveDraft[]>([]);
   const [allocationMessage, setAllocationMessage] = useState("");
   const plannerStorage = "exile.tree.planner." + commit;
   const branch = drafts[classStart]?.ascendancy;
+  const hero = classes.find((c) => c.name === classStart);
+  const artwork =
+    planning && branch && /^[a-z]+[0-9]+$/i.test(branch)
+      ? "/images/branches/" + branch + ".webp"
+      : hero?.portrait
+        ? "/images/" + hero.portrait + ".webp"
+        : "";
   const transform = useMemo(() => {
     if (!branch || !planning) return;
     const part = rawPoints.filter((p) => p.branch === branch);
@@ -166,14 +190,14 @@ export function Tree({
     );
   }, [rawPoints, branch, transform]);
   useEffect(() => {
-    if (!branch || !planning || !/^[a-z]+[0-9]+$/i.test(branch)) return;
+    if (!artwork) return;
     const img = new Image();
     img.onload = () => setPortrait(img);
-    img.src = "/images/branches/" + branch + ".webp";
+    img.src = artwork;
     return () => {
       img.onload = null;
     };
-  }, [branch, planning]);
+  }, [artwork]);
   const nodeMap = useMemo(
     () => new Map(points.map((p) => [p.id, p])),
     [points],
@@ -189,6 +213,7 @@ export function Tree({
   const root = classes.find((c) => c.name === classStart)?.id;
   useEffect(() => {
     if (small) return;
+    let restore = false;
     try {
       const stored = JSON.parse(localStorage.getItem(plannerStorage) ?? "null");
       if (!stored || typeof stored.drafts !== "object" || !stored.drafts)
@@ -198,20 +223,25 @@ export function Tree({
         const parsed = readDraft(value);
         if (parsed) restored[name] = parsed;
       }
+      const savedClass = classes.find(
+        (c) => c.name === stored.className && restored[c.name],
+      );
+      restore = !!savedClass;
       queueMicrotask(() => {
         setDrafts(restored);
-        if (
-          typeof stored.className === "string" &&
-          restored[stored.className]
-        ) {
-          chooseClass(stored.className);
+        if (savedClass && overview) {
+          chooseClass(savedClass.name);
+          focus(savedClass.id);
           setPlanning(true);
         }
       });
     } catch {
       /* Invalid stored planner data can be ignored. */
+    } finally {
+      if (!restore && overview && classes.length && !picker.current?.open)
+        picker.current?.showModal();
     }
-  }, [plannerStorage, small]);
+  }, [plannerStorage, small, overview, classes]);
   const saveDraft = useCallback(
     (name: string, value: PassiveDraft) => {
       const next = { ...drafts, [name]: value };
@@ -243,8 +273,8 @@ export function Tree({
         );
         return false;
       }
-      setRedo(undefined);
-      setLastAllocation(draft);
+      setFuture([]);
+      setPast((prev) => [...prev.slice(-49), draft]);
       if (lane === "set3" && !planTotals(next, reference).thirdSet)
         chooseLane("shared");
       const saved = saveDraft(classStart, next);
@@ -256,6 +286,29 @@ export function Tree({
     [root, reference, classStart, nodeMap, draft, saveDraft, lane],
   );
 
+  function historyStep(forward: boolean) {
+    const source = forward ? future : past;
+    const next = source.at(-1);
+    if (!next || root == null || !reference) return;
+    const issue = validateDraft(next, root, classStart, nodeMap, reference);
+    if (issue) {
+      setAllocationMessage(issue);
+      return;
+    }
+    if (forward) {
+      setFuture(source.slice(0, -1));
+      setPast([...past, draft]);
+    } else {
+      setPast(source.slice(0, -1));
+      setFuture([...future, draft]);
+    }
+    const saved = saveDraft(classStart, next);
+    chooseLane("shared");
+    setAllocationMessage(
+      (forward ? "Change restored." : "Last change undone.") +
+        (saved ? "" : " Browser storage is unavailable."),
+    );
+  }
   const laneFor = useCallback(
     (p: Point): Lane =>
       p.branch && p.branch === branch
@@ -410,7 +463,12 @@ export function Tree({
   const storage = "exile.tree." + commit;
   useEffect(() => {
     if (small) return;
-    const saved = localStorage.getItem(storage);
+    let saved;
+    try {
+      saved = localStorage.getItem(storage);
+    } catch {
+      return;
+    }
     if (saved)
       queueMicrotask(() => {
         try {
@@ -429,16 +487,73 @@ export function Tree({
   const active = points.find((p) => p.id === id);
   const info = reference?.details[id];
   const branchName = (key: string) => reference?.branches[key] ?? key;
-  const matches = points
-    .filter((p) =>
-      q
-        ? [p.name, p.type, p.body, p.branch, p.id]
-            .join(" ")
-            .toLowerCase()
-            .includes(q.toLowerCase())
-        : p.type === "Keystone",
-    )
-    .slice(0, 40);
+  const term = q.trim().toLowerCase();
+  const matches = useMemo(
+    () =>
+      term
+        ? points
+            .filter((p) =>
+              [p.name, p.type, p.body, p.branch, p.id]
+                .join(" ")
+                .toLowerCase()
+                .includes(term),
+            )
+            .sort(
+              (a, b) =>
+                Number(b.name.toLowerCase().startsWith(term)) -
+                Number(a.name.toLowerCase().startsWith(term)),
+            )
+        : points.filter((p) => p.type === "Keystone").slice(0, 40),
+    [term, points],
+  );
+  const [panel, openPanel] = useState<"stats" | "changes" | null>(null);
+  const menu = useRef<HTMLDetailsElement>(null);
+  const comparing = panel === "changes";
+  const comparison = useComparison(comparing, commit, nodeMap, allocated);
+  const { marks } = comparison;
+  const side = useRef<HTMLElement>(null);
+  const [pinned, pinChange] = useState<{ row: Change; fromCanvas: boolean }>();
+  const pin =
+    pinned && marks.get(pinned.row.id) === pinned.row
+      ? pinned.row.id
+      : undefined;
+  useEffect(() => {
+    if (!panel || !side.current) return;
+    const box = side.current;
+    box.scrollTop = 0;
+    if (window.matchMedia("(max-width:820px)").matches)
+      box.scrollIntoView({ block: "nearest" });
+  }, [panel, classStart, expanded]);
+  useEffect(() => {
+    if (pin == null || !pinned?.fromCanvas) return;
+    const box = side.current;
+    const target = box?.querySelector<HTMLElement>(
+      'article[data-selected="true"]',
+    );
+    if (box && target)
+      box.scrollTop +=
+        target.getBoundingClientRect().top -
+        box.getBoundingClientRect().top -
+        58;
+  }, [pin, pinned]);
+  function locateChange(row: Change) {
+    const target = nodeMap.get(row.id) ?? row.before;
+    if (!target) return;
+    pinChange({ row, fromCanvas: false });
+    Object.assign(view.current, { x: target.x, y: target.y, z: 0.17 });
+    redraw.current();
+  }
+  function togglePanel(next: typeof panel) {
+    search("");
+    showDetails(false);
+    setHover(undefined);
+    pinChange(undefined);
+    openPanel(panel === next ? null : next);
+  }
+  const hits = useMemo(
+    () => new Set(term ? matches.map((p) => p.id) : []),
+    [matches, term],
+  );
   useEffect(() => {
     fetch("/api/tree/" + commit)
       .then((r) => r.json())
@@ -467,17 +582,34 @@ export function Tree({
           image.src = data.artwork;
         }
       })
-      .catch(() => {});
+      .catch(() => {
+        if (!controller.signal.aborted)
+          warn("Class data unavailable. Browse the tree or reload to retry.");
+      });
     return () => controller.abort();
   }, [commit, small]);
   useEffect(() => {
-    if (!expanded) return;
+    if (small) return;
     function collapse(e: KeyboardEvent) {
-      if (e.key === "Escape" && !e.defaultPrevented) expand(false);
+      if (e.defaultPrevented || picker.current?.open) return;
+      if (
+        e.key === "/" &&
+        !e.ctrlKey &&
+        !e.metaKey &&
+        !(
+          e.target instanceof HTMLElement &&
+          e.target.closest("input,textarea,select,[contenteditable]")
+        )
+      ) {
+        e.preventDefault();
+        searchInput.current?.focus();
+        searchInput.current?.select();
+      }
+      if (e.key === "Escape" && expanded) expand(false);
     }
     window.addEventListener("keydown", collapse);
     return () => window.removeEventListener("keydown", collapse);
-  }, [expanded]);
+  }, [expanded, small]);
   function fit() {
     if (!canvas.current || !points.length) return;
     fitTree(view.current, points, canvas.current);
@@ -496,7 +628,8 @@ export function Tree({
     function traceHover(point?: Point) {
       if (inspectedId === point?.id) return;
       inspectedId = point?.id;
-      const path = point && planning ? routeTo(point)?.path : undefined;
+      const path =
+        point && planning && !comparing ? routeTo(point)?.path : undefined;
       const hadPath = inspectedPath.size > 0;
       inspectedPath = new Map(path?.map((id, index) => [id, index]));
       if (hadPath || inspectedPath.size) draw();
@@ -529,35 +662,56 @@ export function Tree({
     }
     if (firstDraw.current) {
       firstDraw.current = false;
-      if (overview && el.clientWidth >= 700) {
+      if (planning && el.clientWidth < 620) v.z = 0.135;
+      if (overview && !planning && !small) {
+        v.z = 0.082;
         v.x = 0;
         v.y = 0;
       }
     }
+    let frameId = 0;
     function draw() {
+      if (!frameId) frameId = requestAnimationFrame(paint);
+    }
+    function paint() {
+      frameId = 0;
       const c = ctx!,
         w = el!.clientWidth,
         h = el!.clientHeight,
         d = Math.min(2, devicePixelRatio);
-      el!.width = w * d;
-      el!.height = h * d;
-      c.scale(d, d);
+      if (!w || !h) return;
+      if (el!.width !== Math.round(w * d)) el!.width = Math.round(w * d);
+      if (el!.height !== Math.round(h * d)) el!.height = Math.round(h * d);
+      c.setTransform(d, 0, 0, d, 0, 0);
+      c.clearRect(0, 0, w, h);
       const x = (p: Point) => w / 2 + (p.x - v.x) * v.z,
         y = (p: Point) => h / 2 + (p.y - v.y) * v.z;
-      if (
-        planning &&
-        branch &&
-        portrait?.src.endsWith("/" + branch + ".webp")
-      ) {
+      if (artwork && portrait?.src.endsWith(artwork)) {
         const cx = w / 2 - v.x * v.z,
           cy = h / 2 - v.y * v.z,
-          r = 1260 * v.z;
+          r = (branch && planning ? 1260 : 1410) * v.z;
         c.save();
         c.beginPath();
         c.arc(cx, cy, r, 0, Math.PI * 2);
         c.clip();
         c.globalAlpha = 0.87;
-        c.drawImage(portrait, cx - r, cy - r, r * 2, r * 2);
+        const side = Math.min(portrait.width, portrait.height);
+        c.drawImage(
+          portrait,
+          (portrait.width - side) / 2,
+          (portrait.height - side) / 2,
+          side,
+          side,
+          cx - r,
+          cy - r,
+          2 * r,
+          2 * r,
+        );
+        const shade = c.createRadialGradient(cx, cy, 0, cx, cy, r);
+        shade.addColorStop(0, "#00000008");
+        shade.addColorStop(1, "#06070abb");
+        c.fillStyle = shade;
+        c.fillRect(cx - r, cy - r, 2 * r, 2 * r);
         c.restore();
         for (const delta of [0, 3, 6]) {
           c.beginPath();
@@ -652,17 +806,49 @@ export function Tree({
         }
       for (const p of shown) {
         const planned = planning ? draft.nodes[p.id] : undefined;
-        const main = p.id === id,
+        const kind = marks.get(p.id)?.kind;
+        const hit = hits.has(p.id) || !!kind,
+          main = p.id === id || p.id === root,
           large = ["Keystone", "Notable", "Start"].includes(p.type),
           r = Math.max(
             main ? 5 : 1.15,
             Math.min(
-              main ? 21 : large ? 16 : 9,
+              main ? 36 : large ? 31 : 18,
               v.z * (main ? 135 : large ? 100 : 58),
             ),
           );
         c.save();
         c.translate(x(p), y(p));
+        if (
+          !hit &&
+          !main &&
+          !planned &&
+          !marked.has(p.id) &&
+          !inspectedPath.has(p.id)
+        ) {
+          if (hits.size) c.globalAlpha = 0.32;
+          else if (planning && !dict.get(root!)?.edges.includes(p.id))
+            c.globalAlpha = 0.67;
+        }
+        if (comparing && !hit) c.globalAlpha *= 0.33;
+        if (hit || p.id === root || (large && r > 8)) {
+          c.beginPath();
+          c.arc(0, 0, hit ? Math.max(6, r + 4) : r + 2, 0, Math.PI * 2);
+          c.lineWidth = hit ? 2 : 1;
+          c.strokeStyle = hit
+            ? kind
+              ? tones[kind]
+              : "#6ef7ed"
+            : p.id === root
+              ? "#ffdc79"
+              : "#947348";
+          if (hit || p.id === root) {
+            c.shadowColor = c.strokeStyle;
+            c.shadowBlur = 10;
+          }
+          c.stroke();
+          c.shadowBlur = 0;
+        }
         c.beginPath();
         if (p.type === "Jewel") {
           c.rotate(0.785);
@@ -696,14 +882,26 @@ export function Tree({
               : "#82745b";
         c.stroke();
         const frame = reference?.icons[p.id];
-        if (sheet && frame && r >= 4) {
+        if (p.type === "Start" && r >= 4) {
+          c.fillStyle = p.id === root ? "#332112" : "#14161b";
+          c.fill();
+          c.fillStyle = p.id === root ? "#ffda82" : "#a38d68";
+          c.font = Math.round(r * 1.55) + "px Georgia";
+          c.textAlign = "center";
+          c.textBaseline = "middle";
+          c.fillText("✦", 0, 0);
+        } else if (sheet && frame && r >= 4) {
           c.save();
           c.clip();
-          c.globalAlpha =
-            main || planned || marked.has(p.id) || inspectedPath.has(p.id)
+          c.globalAlpha *=
+            hit ||
+            main ||
+            planned ||
+            marked.has(p.id) ||
+            inspectedPath.has(p.id)
               ? 1
               : planning
-                ? 0.53
+                ? 0.57
                 : 0.85;
           c.drawImage(
             sheet,
@@ -730,6 +928,31 @@ export function Tree({
         }
         c.restore();
       }
+      if (comparing) {
+        for (const row of marks.values()) {
+          const p = dict.get(row.id) ?? row.before;
+          if (!p || (row.kind !== "Removed" && row.id !== pin)) continue;
+          const cx = w / 2 + (p.x - v.x) * v.z,
+            cy = h / 2 + (p.y - v.y) * v.z;
+          if (cx < -40 || cx > w + 40 || cy < -40 || cy > h + 40) continue;
+          const size = Math.max(4, Math.min(14, v.z * 70));
+          c.strokeStyle = tones[row.kind];
+          c.lineWidth = 2;
+          if (row.kind === "Removed") {
+            c.beginPath();
+            c.moveTo(cx - size, cy - size);
+            c.lineTo(cx + size, cy + size);
+            c.moveTo(cx - size, cy + size);
+            c.lineTo(cx + size, cy - size);
+            c.stroke();
+          }
+          if (row.id === pin) {
+            c.beginPath();
+            c.arc(cx, cy, 34, 0, Math.PI * 2);
+            c.stroke();
+          }
+        }
+      }
       if (!small) {
         c.fillStyle = "#0a0d11db";
         c.fillRect(10, h - 100, 95, 90);
@@ -746,6 +969,7 @@ export function Tree({
       }
     }
     redraw.current = draw;
+    draw();
     const ro = new ResizeObserver(draw);
     ro.observe(el);
     const pointers = new Map<number, [number, number]>();
@@ -800,16 +1024,25 @@ export function Tree({
             point
               ? {
                   point,
+                  above: e.offsetY > el.clientHeight / 2,
+                  path:
+                    inspectedPath.size > 1
+                      ? [...inspectedPath.keys()].slice(1)
+                      : undefined,
                   pathSize: inspectedPath.size
                     ? inspectedPath.size - 1
                     : undefined,
                   x: Math.max(
                     5,
-                    Math.min(e.offsetX + 16, el.clientWidth - 258),
+                    e.offsetX + 270 < el.clientWidth
+                      ? e.offsetX + 16
+                      : e.offsetX - 266,
                   ),
                   y: Math.max(
                     4,
-                    Math.min(e.offsetY + 14, el.clientHeight - 135),
+                    e.offsetY > el.clientHeight / 2
+                      ? e.offsetY - 12
+                      : e.offsetY + 14,
                   ),
                 }
               : undefined,
@@ -821,8 +1054,17 @@ export function Tree({
       moved = true;
       const d = pointers.size === 2 ? distance() : 0;
       pointers.set(e.pointerId, [e.clientX, e.clientY]);
-      if (d) zoom(distance() / d);
-      else {
+      if (d) {
+        const [one, two] = [...pointers.values()];
+        const rect = el.getBoundingClientRect();
+        v.x -= (e.clientX - a[0]) / (2 * v.z);
+        v.y -= (e.clientY - a[1]) / (2 * v.z);
+        zoom(
+          distance() / d,
+          (one[0] + two[0] - rect.left - rect.right) / 2,
+          (one[1] + two[1] - rect.top - rect.bottom) / 2,
+        );
+      } else {
         v.x -= (e.clientX - a[0]) / v.z;
         v.y -= (e.clientY - a[1]) / v.z;
         draw();
@@ -830,7 +1072,7 @@ export function Tree({
     };
     el.onpointercancel = (e) => pointers.delete(e.pointerId);
     el.onpointerup = (e) => {
-      pointers.delete(e.pointerId);
+      if (!pointers.delete(e.pointerId)) return;
       if (!moved && !small && e.button === 0) {
         if (
           e.offsetX >= 10 &&
@@ -844,7 +1086,31 @@ export function Tree({
           return;
         }
         const point = nearest(e.offsetX, e.offsetY);
+        if (comparing) {
+          let best: Change | undefined;
+          let closest = Math.max(7, Math.min(21, v.z * 115));
+          for (const row of marks.values()) {
+            const p = dict.get(row.id) ?? row.before;
+            if (!p) continue;
+            const d = Math.hypot(
+              (p.x - v.x) * v.z + el.clientWidth / 2 - e.offsetX,
+              (p.y - v.y) * v.z + el.clientHeight / 2 - e.offsetY,
+            );
+            if (d < closest) {
+              best = row;
+              closest = d;
+            }
+          }
+          if (best) pinChange({ row: best, fromCanvas: true });
+          return;
+        }
         if (point) {
+          if (planning && point.id === root) {
+            setAllocationMessage(
+              classStart + " starting point. Choose a connected passive.",
+            );
+            return;
+          }
           if (planning) {
             lastCenter.current = point.id;
             chooseLane(laneFor(point));
@@ -860,6 +1126,7 @@ export function Tree({
       setHover(undefined);
     };
     return () => {
+      cancelAnimationFrame(frameId);
       ro.disconnect();
       el.onwheel =
         el.onpointerdown =
@@ -884,16 +1151,61 @@ export function Tree({
     transform,
     branch,
     portrait,
+    artwork,
+    marks,
+    comparing,
+
+    pin,
+    classStart,
+    hits,
     root,
     allocate,
     laneFor,
     routeTo,
   ]);
+  function startPlan(
+    choice: (typeof classes)[number],
+    asc?: NonNullable<typeof selectedAsc>,
+  ) {
+    const previous = drafts[choice.name] ?? defaultDraft;
+    const next = asc ? { ...previous, ascendancy: asc.id } : previous;
+    if (!reference || !nodeMap.has(choice.id)) return;
+    const issue = validateDraft(
+      next,
+      choice.id,
+      choice.name,
+      nodeMap,
+      reference,
+    );
+    if (issue) {
+      setPickError(issue + " Open your class first to adjust the saved plan.");
+      return;
+    }
+    const saved = saveDraft(choice.name, next);
+    search("");
+    selectClass(choice);
+    if (asc && previous.ascendancy !== asc.id) {
+      setPast((prev) => [
+        ...(choice.name === classStart ? prev.slice(-49) : []),
+        previous,
+      ]);
+      setFuture([]);
+    }
+    if (asc) {
+      chooseLane("ascendancy");
+      focus(asc.root);
+    }
+    if (!saved)
+      setAllocationMessage(
+        "Browser storage unavailable. Export your build before leaving.",
+      );
+    picker.current?.close();
+  }
   function selectClass(startingPoint?: { name: string; id: number }) {
     const name = startingPoint?.name ?? "";
     if (name !== classStart) {
-      setLastAllocation(undefined);
-      setRedo(undefined);
+      setPast([]);
+      setFuture([]);
     }
     chooseClass(name);
     chooseLane("shared");
@@ -904,6 +1216,10 @@ export function Tree({
       fit();
       return;
     }
+    view.current.z =
+      canvas.current && canvas.current.clientWidth < 620
+        ? 0.135
+        : initialTreeZoom;
     locate(startingPoint.id, false);
   }
 
@@ -965,20 +1281,30 @@ export function Tree({
             <div className={layout.search}>
               <Search size={17} aria-hidden="true" />
               <input
+                ref={searchInput}
                 aria-label="Search nodes"
-                placeholder="Search nodes or effects…"
+                placeholder="Search passives or effects  /"
                 value={q}
                 onChange={(e) => search(e.target.value)}
                 onKeyDown={(e) => {
-                  if (e.key === "Enter" && matches.length) {
+                  if (e.key === "Escape") {
+                    e.preventDefault();
+                    search("");
+                    e.currentTarget.blur();
+                  }
+                  if (e.key === "Enter" && term && matches.length) {
                     locate(matches[0].id);
                     search("");
                   }
                 }}
               />
-              {q && (
+              {term && (
                 <div className={layout.matches}>
-                  {!matches.length && <small>No matching passives</small>}
+                  <small>
+                    {matches.length
+                      ? matches.length + " matches · Enter to locate"
+                      : "No matching passives"}
+                  </small>
                   {matches.slice(0, 6).map((p) => (
                     <button
                       key={p.id}
@@ -987,6 +1313,7 @@ export function Tree({
                         search("");
                       }}
                     >
+                      <PassiveIcon reference={reference} id={p.id} />
                       {p.name} #{p.id}
                     </button>
                   ))}
@@ -1014,7 +1341,7 @@ export function Tree({
                 if (!planning && root != null) locate(root);
               }}
             >
-              Plan passives
+              {planning ? "Browse only" : "Plan passives"}
             </button>
             <button onClick={() => toggle(!open)}>Import V7</button>
             {plan && (
@@ -1041,81 +1368,169 @@ export function Tree({
               </button>
             )}
             {classes.length > 0 && (
-              <section
-                className={layout.classPicker}
-                aria-label="Class starting point"
-              >
-                <div className={layout.classPickerHeading}>
-                  <h2>{classStart || "Choose a class"}</h2>
-                  <button
-                    type="button"
-                    className={layout.browseClasses}
-                    aria-pressed={classStart === ""}
-                    onClick={() => selectClass()}
-                  >
-                    View all
-                  </button>
-                </div>
-                <ul className={layout.classList}>
-                  {classes.map((choice) => (
-                    <li key={choice.name}>
+              <>
+                <button
+                  className={layout.classTrigger}
+                  onClick={() => {
+                    setPickError("");
+                    picker.current?.showModal();
+                  }}
+                >
+                  {hero?.portrait && (
+                    <PortraitImage
+                      width={26}
+                      height={26}
+                      unoptimized
+                      src={"/images/" + hero.portrait + ".webp"}
+                      alt=""
+                    />
+                  )}
+                  {classStart || "Choose a class"} ▾
+                </button>
+                <dialog
+                  className={layout.picker}
+                  ref={picker}
+                  aria-labelledby="tree-classes"
+                  onClick={(e) => {
+                    if (e.target === e.currentTarget) picker.current?.close();
+                  }}
+                >
+                  <div>
+                    <header>
+                      <div>
+                        <h2 id="tree-classes">Choose a class</h2>
+                        <p>
+                          Pick a starting point or jump directly to an
+                          ascendancy. Each class keeps its own plan.
+                        </p>
+                      </div>
                       <button
-                        type="button"
-                        aria-pressed={classStart === choice.name}
-                        aria-label={choice.name}
-                        className={layout.classPortrait}
-                        onClick={() => selectClass(choice)}
+                        aria-label="Close class selection"
+                        onClick={() => picker.current?.close()}
                       >
-                        {choice.portrait ? (
-                          <PortraitImage
-                            src={"/images/" + choice.portrait + ".webp"}
-                            alt=""
-                            width={78}
-                            height={78}
-                            unoptimized
-                          />
-                        ) : (
-                          <span aria-hidden="true">{choice.name[0]}</span>
-                        )}
-                        <span
-                          aria-hidden="true"
-                          className={layout.portraitName}
-                        >
-                          {choice.name}
-                        </span>
+                        <X size={18} />
                       </button>
-                    </li>
-                  ))}
-                </ul>
-              </section>
+                    </header>
+                    <div className={layout.classGrid}>
+                      {classes.map((c) => (
+                        <article
+                          key={c.name}
+                          data-current={classStart === c.name}
+                          data-attr={c.attributes?.indexOf(
+                            Math.max(...c.attributes),
+                          )}
+                        >
+                          <button
+                            aria-label={c.name}
+                            disabled={!nodeMap.has(c.id) || !reference}
+                            onClick={() => startPlan(c)}
+                          >
+                            {c.portrait && (
+                              <PortraitImage
+                                width={54}
+                                height={54}
+                                unoptimized
+                                src={"/images/" + c.portrait + ".webp"}
+                                alt=""
+                              />
+                            )}
+                            <span>
+                              <strong>{c.name}</strong>
+                              {c.attributes?.every(Number.isFinite) && (
+                                <small>
+                                  {c.attributes.map((n, i) => (
+                                    <span key={i}>
+                                      {n + " " + ["Str", "Dex", "Int"][i]}
+                                    </span>
+                                  ))}
+                                </small>
+                              )}
+                            </span>
+                          </button>
+                          <div>
+                            {reference?.ascendancies[c.name]?.map((a) => (
+                              <button
+                                key={a.id}
+                                disabled={!nodeMap.has(a.root)}
+                                aria-pressed={
+                                  drafts[c.name]?.ascendancy === a.id
+                                }
+                                onClick={() => startPlan(c, a)}
+                              >
+                                {a.name}
+                              </button>
+                            ))}
+                          </div>
+                        </article>
+                      ))}
+                    </div>
+                    <footer>
+                      <span role="status">
+                        {pickError ||
+                          error ||
+                          (!reference || !points.length
+                            ? "Loading class data…"
+                            : "Select a class to follow connected paths.")}
+                      </span>
+                      <button
+                        onClick={() => {
+                          picker.current?.close();
+                          selectClass();
+                        }}
+                      >
+                        Browse full tree
+                      </button>
+                    </footer>
+                  </div>
+                </dialog>
+              </>
             )}
             {!small && (
-              <Loadout
-                hero={classStart}
-                commit={commit}
-                points={nodeMap}
-                draft={draft}
-                onLoad={(b) => {
-                  const c = classes.find((c) => c.name === b.className),
-                    d = readDraft(b.draft);
-                  if (
-                    !d ||
-                    !reference ||
-                    !c ||
-                    validateDraft(d, c.id, c.name, nodeMap, reference)
-                  ) {
-                    setAllocationMessage(
-                      "Cannot load this plan for this tree.",
-                    );
-                    return;
-                  }
-                  saveDraft(c.name, d);
-                  saveKit(b.kit);
-                  selectClass(c);
-                  setRedo(undefined);
-                  setLastAllocation(undefined);
-                }}
-              />
+              <>
+                <button
+                  className={layout.panelToggle}
+                  aria-pressed={comparing}
+                  onClick={() => togglePanel("changes")}
+                >
+                  Compare patches
+                </button>
+                <button
+                  className={layout.panelToggle}
+                  aria-pressed={panel === "stats"}
+                  onClick={() => togglePanel("stats")}
+                >
+                  Build stats
+                </button>
+                <details ref={menu} className={layout.buildMenu}>
+                  <summary>Build</summary>
+                  <Loadout
+                    hero={classStart}
+                    commit={commit}
+                    points={nodeMap}
+                    draft={draft}
+                    onLoad={(b) => {
+                      const c = classes.find((c) => c.name === b.className),
+                        d = readDraft(b.draft);
+                      if (
+                        !d ||
+                        !reference ||
+                        !c ||
+                        validateDraft(d, c.id, c.name, nodeMap, reference)
+                      ) {
+                        setAllocationMessage(
+                          "Cannot load this plan for this tree.",
+                        );
+                        return;
+                      }
+                      saveDraft(c.name, d);
+                      saveKit(b.kit);
+                      selectClass(c);
+                      setFuture([]);
+                      setPast([]);
+                    }}
+                  />
+                </details>
+              </>
             )}
           </div>
           {!planning && (
@@ -1185,64 +1600,60 @@ export function Tree({
               </div>
               <button
                 type="button"
-                disabled={!lastAllocation}
-                onClick={() => {
-                  if (!lastAllocation) return;
-                  setRedo(draft);
-                  const saved = saveDraft(classStart, lastAllocation);
-                  chooseLane("shared");
-                  setLastAllocation(undefined);
-                  setAllocationMessage(
-                    saved
-                      ? "Last change undone."
-                      : "Last change undone. Browser storage is unavailable.",
-                  );
-                }}
+                disabled={!past.length}
+                onClick={() => historyStep(false)}
               >
                 Undo allocation
               </button>
               <button
-                disabled={!redo}
-                onClick={() => redo && updateDraft(redo, "Change restored.")}
+                disabled={!future.length}
+                onClick={() => historyStep(true)}
               >
                 Redo
               </button>
-              <button
-                disabled={!allocated.size && !branch}
-                onClick={() => {
-                  if (confirm("Clear all allocated passives and ascendancy?"))
-                    updateDraft(
-                      { ...defaultDraft, earned: draft.earned },
-                      "Plan reset.",
-                    );
-                }}
-              >
-                Reset points
-              </button>
-              <button
-                type="button"
-                disabled={root == null || !reference}
-                onClick={exportDraft}
-              >
-                Export build
-              </button>
-              <button
-                type="button"
-                disabled={!reference}
-                onClick={() => upload.current?.click()}
-              >
-                Import build
-              </button>
-              <input
-                hidden
-                type="file"
-                accept=".json,application/json"
-                ref={upload}
-                onChange={(e) => {
-                  void previewDraft(e.target.files?.[0]);
-                  e.target.value = "";
-                }}
-              />
+              <details className={layout.actions}>
+                <summary>Manage plan</summary>
+                <div>
+                  <button
+                    disabled={!allocated.size && !branch}
+                    onClick={() => {
+                      if (
+                        confirm("Clear all allocated passives and ascendancy?")
+                      )
+                        updateDraft(
+                          { ...defaultDraft, earned: draft.earned },
+                          "Plan reset.",
+                        );
+                    }}
+                  >
+                    Reset points
+                  </button>
+                  <button
+                    type="button"
+                    disabled={root == null || !reference}
+                    onClick={exportDraft}
+                  >
+                    Export build
+                  </button>
+                  <button
+                    type="button"
+                    disabled={!reference}
+                    onClick={() => upload.current?.click()}
+                  >
+                    Import build
+                  </button>
+                  <input
+                    hidden
+                    type="file"
+                    accept=".json,application/json"
+                    ref={upload}
+                    onChange={(e) => {
+                      void previewDraft(e.target.files?.[0]);
+                      e.target.value = "";
+                    }}
+                  />
+                </div>
+              </details>
               <div className={layout.planCounts}>
                 <strong>{allocated.size} allocated</strong>
                 <small>
@@ -1343,7 +1754,11 @@ export function Tree({
                   </label>
                 ))}
               </details>
-              <small role="status" className={layout.planStatus}>
+              <small
+                role="status"
+                className={layout.planStatus}
+                data-message={!!allocationMessage}
+              >
                 {allocationMessage ||
                   (root == null
                     ? "Choose a class to start planning."
@@ -1363,11 +1778,11 @@ export function Tree({
                     onClick={() => {
                       const saved = saveDraft(incoming.name, incoming.draft);
                       if (incoming.kit) saveKit(incoming.kit);
-                      setRedo(undefined);
+                      setFuture([]);
                       setPlanning(true);
                       chooseClass(incoming.name);
                       chooseLane("shared");
-                      setLastAllocation(drafts[incoming.name]);
+                      setPast([drafts[incoming.name] ?? defaultDraft]);
                       setIncoming(undefined);
                       const entry = classes.find(
                         (c) => c.name === incoming.name,
@@ -1428,7 +1843,73 @@ export function Tree({
           {error}
         </p>
       )}
-      <div className={small ? "" : layout.viewport}>
+      <div
+        className={small ? "" : layout.viewport}
+        data-panel={panel ?? undefined}
+      >
+        {panel && (
+          <aside
+            key={panel}
+            ref={side}
+            className={layout.insights}
+            aria-label={comparing ? "Patch changes" : "Character stats"}
+          >
+            <header>
+              <strong>{comparing ? "Patch changes" : "Build stats"}</strong>
+              <button
+                onClick={() => togglePanel(null)}
+                aria-label="Close side panel"
+              >
+                <X size={16} />
+              </button>
+            </header>
+            {comparing ? (
+              <Changes
+                points={nodeMap}
+                comparison={comparison}
+                pin={pin}
+                fromCanvas={!!pinned?.fromCanvas}
+                current={version ?? commit.slice(0, 8)}
+                locate={locateChange}
+              />
+            ) : (
+              <Stats
+                key={classStart}
+                hero={classStart}
+                preview={
+                  planning && hover?.path
+                    ? {
+                        name: hover.point.name,
+                        count: hover.path.length,
+                        lane: laneFor(hover.point),
+                        nodes: {
+                          ...draft.nodes,
+                          ...Object.fromEntries(
+                            hover.path.map((id) => [id, laneFor(hover.point)]),
+                          ),
+                        },
+                      }
+                    : undefined
+                }
+                draft={draft}
+                points={nodeMap}
+                initial={hero?.attributes ?? []}
+                reference={reference}
+                version={version}
+                commit={commit}
+                lane={lane}
+                third={totals.thirdSet}
+                locate={(id) => locate(id, false)}
+                openBuild={() => {
+                  if (menu.current) {
+                    menu.current.open = true;
+                    menu.current.scrollIntoView({ block: "nearest" });
+                  }
+                }}
+              />
+            )}
+          </aside>
+        )}
         <div className={small ? s.sky : layout.canvas}>
           <canvas
             style={small ? { height: 250 } : undefined}
@@ -1436,6 +1917,19 @@ export function Tree({
             aria-label="Passive connections"
           />
           <div className={layout.controls}>
+            {!small && root != null && (
+              <button
+                onClick={() => {
+                  view.current.z =
+                    canvas.current && canvas.current.clientWidth < 620
+                      ? 0.135
+                      : initialTreeZoom;
+                  locate(root, false);
+                }}
+              >
+                Class start
+              </button>
+            )}
             {[1.3, 0.77, 0].map((f) => (
               <button
                 key={f}
@@ -1460,10 +1954,21 @@ export function Tree({
           {hover && (
             <div
               className={layout.tooltip}
-              style={{ left: hover.x, top: hover.y }}
+              style={{
+                left: hover.x,
+                top: hover.y,
+                transform: hover.above ? "translateY(-100%)" : undefined,
+              }}
             >
               <PassiveIcon reference={reference} id={hover.point.id} />
-              <strong>{hover.point.name}</strong>
+              <strong>
+                {hover.point.type === "Start"
+                  ? classes
+                      .filter((c) => c.id === hover.point.id)
+                      .map((c) => c.name)
+                      .join(" / ") || hover.point.name
+                  : hover.point.name}
+              </strong>
               <small>{hover.point.type}</small>
               <p>{hover.point.body}</p>
               {hover.pathSize !== undefined && (
@@ -1485,7 +1990,7 @@ export function Tree({
             </p>
           )}
         </div>
-        {!small && active && details && (
+        {!small && active && details && !comparing && (
           <aside className={layout.inspect} aria-label="Selected passive">
             <button
               className={layout.close}
@@ -1649,7 +2154,7 @@ export function Tree({
       {!small && (
         <details className={layout.index}>
           <summary>Node index</summary>
-          {matches.map((p) => (
+          {matches.slice(0, 40).map((p) => (
             <button key={p.id} onClick={() => locate(p.id)}>
               {p.name}
             </button>

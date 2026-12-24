@@ -1,6 +1,11 @@
+import { unavailableCurrency } from "./currency-availability.mjs";
 import { gearIntro, prose } from "./entry-intro";
 import { ExtraInfo, extraFor, readable, Drop } from "./Extra";
 import { buildQuestions, campaignQuestions } from "./chat-starters";
+import { tiers, unlocks, requirements } from "../data/build-spirit.json";
+import { BuildSpirit } from "./BuildSpirit";
+import interactions from "../data/build-interactions.json";
+import playbooks from "../data/build-playbooks.json";
 import { SniperNotes, EndgameTransition } from "./BuildAdvice";
 import { mergedBuild } from "../seo/build-paths.js";
 import { Timeline } from "./Timeline";
@@ -68,6 +73,24 @@ const itemNotes: Record<
     effect:
       "Grants 25–35% to each elemental resistance. This roll applies to fire, cold and lightning resistance.",
     source: "https://poe2db.tw/us/Goldrim",
+  },
+  headhunter: {
+    base: "Heavy Belt",
+    effect:
+      "Steal a slain rare monster's modifiers for 60 seconds. Most useful in maps with frequent rare packs.",
+    source: "https://poe2db.tw/us/Headhunter",
+  },
+  "kaom's heart": {
+    base: "Conqueror Plate",
+    effect:
+      "Gain 1,500 maximum Life and lose all Spirit. Check your reservations before swapping.",
+    source: "https://poe2db.tw/us/Kaom%27s_Heart",
+  },
+  "the adorned": {
+    base: "Diamond",
+    effect:
+      "Improves jewel sockets containing corrupted jewels. Match the variant to rare or magic jewels on your tree.",
+    source: "https://poe2db.tw/us/The_Adorned",
   },
   astramentis: {
     base: "Stellar Amulet",
@@ -476,8 +499,84 @@ function EntityLink({ name, kind }: { name: string; kind?: string }) {
   );
 }
 
+function guideGem(skill: string, guideKey: string) {
+  // Several default attacks share one display name but have different support rules.
+  const grant =
+    guideKey === "cyclone-duelist" && skill === "Sword Slash"
+      ? "Melee2HSwordPlayer"
+      : guideKey === "twister-huntress" && skill === "Parry"
+        ? "ParryPlayer"
+        : guideKey === "poison-shadow-infiltrator" && skill === "Dagger Stab"
+          ? "MeleeDaggerDaggerPlayer"
+          : undefined;
+  if (grant)
+    return db()
+      .list("skill-gems")
+      .find((g) => g.props.Grants === grant);
+  if (skill === "Skeletal Sniper")
+    return db()
+      .list("skill-gems")
+      .find((g) => g.id.endsWith("/SkillGemSkeletalSniper"));
+  return findLibraryEntry(skill, "skill-gems");
+}
+
+function skillSource(skill: string) {
+  const key = skill.toLowerCase();
+  const tier = tiers[key as keyof typeof tiers];
+  const passive = unlocks[key as keyof typeof unlocks];
+  if (tier) return "Gem tier " + tier;
+  if (passive) return "Passive · " + passive;
+  const source: Record<string, string> = {
+    "Sigil of Power": "Optional swap · Chiming Staff",
+    "Chaos Bolt": "Granted by Withered Wand",
+    "Release Toxins": "Granted by Amphora Trap",
+    "Shrapnel Trap": "Granted by trap weapon",
+    Rend: "Weapon set II · Wyvern talisman",
+    Parry: "Requires buckler in this setup",
+  };
+  return source[skill] ?? "Weapon attack";
+}
+function weaponNeeds(name: string, dual: boolean) {
+  const req = requirements[name as keyof typeof requirements];
+  if (!req) return "";
+  const factor = dual ? 3 : 1;
+  return [
+    req.level && "Lv " + req.level,
+    req.strength && req.strength * factor + " Str",
+    req.dexterity && req.dexterity * factor + " Dex",
+    req.intelligence && req.intelligence * factor + " Int",
+  ]
+    .filter(Boolean)
+    .join(" · ");
+}
+const upgradeSlots = [
+  "Weapon 1",
+  "Weapon 2",
+  "Boots",
+  "Body Armour",
+  "Amulet",
+  "Ring 1",
+  "Ring 2",
+  "Helmet",
+  "Belt",
+  "Gloves",
+  "Flask 1",
+  "Flask 2",
+  "Charm 1",
+  "Charm 2",
+  "Charm 3",
+];
 function BuildGuide({ guide }: { guide: Guide }) {
   const guideKey = guide.source.split("/").at(-1)!;
+  const plan = playbooks[guideKey as keyof typeof playbooks];
+  const combo =
+    interactions.builds[guideKey as keyof typeof interactions.builds];
+  const passive = db().nodes.find((n) => n.name === combo.node && n.branch);
+  const ascendancy = db()
+    .list("classes")
+    .flatMap((e) => e.asc ?? [])
+    .find((x) => x.id === passive?.branch);
+  const steps: Record<string, string> = plan.steps;
   const settings = config();
   return (
     <>
@@ -485,7 +584,11 @@ function BuildGuide({ guide }: { guide: Guide }) {
         title={guide.title}
         compact
         detail={
-          guide.version + " · " + guide.stages.length + " progression stages"
+          guide.version +
+          " · " +
+          (guide.stages.length === 1
+            ? "Single setup"
+            : guide.stages.length + " progression stages")
         }
       >
         {guide.stages[0] && (
@@ -522,7 +625,108 @@ function BuildGuide({ guide }: { guide: Guide }) {
         </nav>
         <div>
           {guideKey === "skeletal-sniper-infernalist" && <SniperNotes />}
+          <section className={s.playbook}>
+            <h2>How to play</h2>
+            <div className={s.tactics}>
+              <div>
+                <h3>Clear packs</h3>
+                <p>{plan.packs}</p>
+              </div>
+              <div>
+                <h3>Fight a boss</h3>
+                <p>{plan.boss}</p>
+              </div>
+            </div>
+            <h3>Support and ascendancy choices</h3>
+            <div className={s.comboLine}>
+              {[
+                [combo.skill, "skill-gems"],
+                [combo.support, "support-gems"],
+              ].map(([name, kind]) => (
+                <ArtworkLabel key={kind} id={findLibraryEntry(name, kind)?.id}>
+                  <EntityLink name={name} kind={kind} />
+                </ArtworkLabel>
+              ))}
+              <a href="/skill-tree">
+                {ascendancy?.name} · {combo.node}
+              </a>
+            </div>
+            <p>{combo.note}</p>
+            <p className={s.comboHelp}>
+              Optional pairing. Check the stage skill list and your allocated
+              passives first. A mana cost multiplier alone does not indicate a
+              Spirit cost.
+            </p>
+            {guideKey === "earthshatter-warbringer" && (
+              <p>
+                Once Earthshatter is available, compare{" "}
+                <EntityLink name="Branching Fissures I" kind="support-gems" />{" "}
+                on that skill instead. Place pillars first, then cry near them.
+                Branches change coverage, not the timing of the warcry.
+              </p>
+            )}
+            {guideKey === "spark-stormweaver" && (
+              <p>
+                For the Ember Fusillade stages, move{" "}
+                <EntityLink name="Rapid Casting II" kind="support-gems" /> to
+                the ember skill. Release the cast key before a movement window
+                so the volley can fire.
+              </p>
+            )}
+            {guideKey === "skeletal-sniper-infernalist" && (
+              <p>
+                Check the command cost after linking Bidding. If using{" "}
+                <EntityLink name="Hulking Minions" kind="support-gems" />, check
+                the 130% multiplier under Skill modifiers, or use Final cost. Do
+                not count free warriors granted by a sceptre as paid Snipers.
+              </p>
+            )}
+            <h3>Upgrade order</h3>
+            <p>{plan.upgrade}</p>
+            <p>
+              Patch life and resistance gaps before buying damage. Treat each
+              base as a target. Keep the old item if the new rolls lose damage,
+              attributes or Spirit. Compare one slot at a time.
+            </p>
+            <nav aria-label="Plan this build">
+              {[
+                [
+                  "/skill-tree",
+                  "Plan passives",
+                  "Perfect Jeweller's Orb",
+                  "currency",
+                ],
+                [
+                  "/tools/item-analyzer",
+                  "Compare gear",
+                  guide.stages[0].gear
+                    .find((x) => x.endsWith(", Weapon 1"))
+                    ?.split(", ")[0] ?? "",
+                  "items",
+                ],
+                [
+                  "/tools/anoint-calculator",
+                  "Check anoints",
+                  "Concentrated Liquid Fear",
+                  "currency",
+                ],
+                ["/market", "Check currency rates", "Divine Orb", "currency"],
+                ["/database/items", "Browse bases", "Exalted Orb", "currency"],
+              ].map(([href, label, name, kind]) => (
+                <a key={href} href={href}>
+                  <ArtworkLabel id={findLibraryEntry(name, kind)?.id}>
+                    {label}
+                  </ArtworkLabel>
+                </a>
+              ))}
+            </nav>
+          </section>
           <EndgameTransition id={guideKey} />
+          {guideKey === "trap-shadow-infiltrator-endgame" &&
+            guide.stages.length === 1 &&
+            [2, 3, 4].map((n) => (
+              <span key={n} id={stageId(n - 1)} aria-hidden="true" />
+            ))}
           {guide.stages.map((stage, i) => {
             const previous = guide.stages[i - 1];
             const gear = stage.gear.map((item) => {
@@ -544,6 +748,23 @@ function BuildGuide({ guide }: { guide: Guide }) {
             const swaps = previous
               ? gear.filter((item) => !previous.gear.includes(item.raw))
               : [];
+            const removed =
+              previous?.skills.filter(
+                (name) =>
+                  !stage.skills.some((x) => cleanName(name) === cleanName(x)),
+              ) ?? [];
+            const special = gear.filter((x) =>
+              Object.hasOwn(interactions.uniques, x.name),
+            );
+            const bloodMagic = stage.gear.includes("Blood Price, Helmet");
+            const battery = stage.gear.includes("Visage of Ayah, Helmet");
+            const dual = stage.gear.includes("Hungering Longsword, Weapon 2");
+            const upgrades = [...new Set([...plan.order, ...upgradeSlots])]
+              .flatMap(
+                (slot) =>
+                  (previous ? swaps : gear).find((x) => x.slot === slot) ?? [],
+              )
+              .slice(0, 3);
             const groupedPriorities = new Map<string, Set<string>>();
             for (const priority of stage.priorities) {
               const slot = priority.slot.replaceAll("-", " ");
@@ -578,12 +799,141 @@ function BuildGuide({ guide }: { guide: Guide }) {
                     />
                   )}
                 </header>
-                {(swaps.length > 0 || newSkills.length > 0) && (
+                <div className={s.stageChanges}>
+                  <h3>What to do now</h3>
+                  <p>{steps[stage.stage]}</p>
+                  {dual && (
+                    <p>
+                      With Giant’s Blood, meet the tripled Strength and
+                      Dexterity requirements below before buying a second sword.
+                    </p>
+                  )}
+                  {bloodMagic && (
+                    <p>
+                      On the Blood Magic version of Blood Price, mana costs
+                      become life costs. A mana flask cannot sustain Cyclone.
+                      Check life recovery with Cyclone and Berserk separately
+                      before combining them.
+                    </p>
+                  )}
+                  {battery && (
+                    <p>
+                      Optional helmet only. Visage of Ayah with Eldritch Battery
+                      converts maximum energy shield to mana and doubles mana
+                      costs. It does not put you on Low Life. Keep your shield
+                      setup unless you have a separate survival plan.
+                    </p>
+                  )}
+                  <p>
+                    <b>Weapon setup · </b>
+                    {gear
+                      .filter((x) => x.slot.startsWith("Weapon"))
+                      .map(({ name, slot }, j) => (
+                        <span key={slot}>
+                          {j ? " + " : ""}
+                          <ArtworkLabel
+                            id={findLibraryEntry(name, "items")?.id}
+                          >
+                            <EntityLink name={name} kind="items" />
+                          </ArtworkLabel>
+                          {weaponNeeds(name, dual) && (
+                            <small> ({weaponNeeds(name, dual)})</small>
+                          )}
+                        </span>
+                      ))}
+                  </p>
+                  {upgrades.length > 0 && !battery && (
+                    <div className={s.upgradeOrder}>
+                      <b>Compare first</b>
+                      {upgrades.map(({ slot, name }, rank) => (
+                        <span key={slot}>
+                          {rank + 1}.{" "}
+                          <ArtworkLabel
+                            id={findLibraryEntry(name, "items")?.id}
+                          >
+                            <EntityLink name={name} kind="items" />
+                          </ArtworkLabel>
+                        </span>
+                      ))}
+                    </div>
+                  )}
+                  {stage.skills.includes("Cast on Elemental Ailment") && (
+                    <p>
+                      For the <EntityLink name="Comet" kind="skill-gems" />{" "}
+                      setup, socket Comet in the trigger and check for Freeze,
+                      Shock or Ignite during a boss fight.
+                    </p>
+                  )}
+                  {stage.skills.includes("Rend") && (
+                    <p>
+                      Set II · Equip a talisman for Rend. Return to the
+                      quarterstaff for Falling Thunder.
+                    </p>
+                  )}
+                  {stage.skills.includes("Blasphemy") &&
+                    !stage.skills.some((x) =>
+                      ["Despair", "Elemental Weakness"].includes(x),
+                    ) && (
+                      <p>
+                        No curse listed. Socket a compatible curse or disable
+                        Blasphemy in the planner.
+                      </p>
+                    )}
+                  {stage.skills.includes("Cast on Critical") && (
+                    <p>
+                      Choose a compatible socketed spell and confirm the trigger
+                      gains energy in combat.
+                    </p>
+                  )}
+                </div>
+                {special.length > 0 && (
+                  <details className={s.budget}>
+                    <summary>
+                      Unique equipment · {special.length} effects to check
+                    </summary>
+                    {special.map(({ name, slot }) => (
+                      <div key={slot} className={s.budgetRow}>
+                        <ArtworkLabel id={findLibraryEntry(name, "items")?.id}>
+                          <EntityLink name={name} kind="items" />
+                        </ArtworkLabel>
+                        <span>
+                          {
+                            interactions.uniques[
+                              name as keyof typeof interactions.uniques
+                            ]
+                          }
+                        </span>
+                      </div>
+                    ))}
+                  </details>
+                )}
+                <BuildSpirit
+                  guideKey={guideKey}
+                  gear={special.map((x) => x.name)}
+                  ventor={special.some((x) => x.name === "Ventor's Gamble")}
+                  skills={stage.skills}
+                  skip={battery ? ["Convalescence"] : []}
+                />
+                {stage.requirement && (
+                  <div className={s.stageChanges}>
+                    <h3>Before equipping both weapons</h3>
+                    <p>{stage.requirement}</p>
+                  </div>
+                )}
+                {(swaps.length > 0 ||
+                  newSkills.length > 0 ||
+                  removed.length > 0) && (
                   <div className={s.stageChanges}>
                     <h3>Changes from {previous.stage}</h3>
                     {swaps.length > 0 && (
                       <p>
                         <b>Gear:</b> {swaps.map((item) => item.name).join(", ")}
+                      </p>
+                    )}
+                    {removed.length > 0 && (
+                      <p>
+                        <b>No longer listed:</b> {removed.join(", ")}. Check
+                        reservations and sockets before replacing these.
                       </p>
                     )}
                     {newSkills.length > 0 && (
@@ -596,9 +946,22 @@ function BuildGuide({ guide }: { guide: Guide }) {
                 {stage.skills.length > 0 && (
                   <div className={s.stageSkills}>
                     <h3>Skills</h3>
+                    <p>
+                      Use these as options as you unlock them. Gem tier is the
+                      minimum cutting tier, not your character level.
+                    </p>
                     <ul>
                       {stage.skills.map((skill, j) => {
-                        const entry = findLibraryEntry(skill, "skill-gems");
+                        const entry = guideGem(skill, guideKey);
+                        const typeData =
+                          entry && db().buildRules?.active[entry.id];
+                        const canCheck = typeData?.some(
+                          (row) =>
+                            row.types.length &&
+                            !row.types.some((t) =>
+                              /minion|triggered|proxy/i.test(t),
+                            ),
+                        );
                         const supports =
                           entry?.kind === "skill-gems"
                             ? db()
@@ -612,9 +975,24 @@ function BuildGuide({ guide }: { guide: Guide }) {
                                 <EntityLink name={skill} kind="skill-gems" />
                               </ArtworkLabel>
                             </strong>
+                            <span>{skillSource(skill)}</span>
                             {supports.length > 0 && (
-                              <span>{supports.length} suggested supports</span>
+                              <span>{supports.length} suggestions</span>
                             )}
+                            {entry &&
+                              (canCheck ? (
+                                <a
+                                  className={s.typeCheck}
+                                  href={
+                                    "/database/support-gems?skill=" +
+                                    encodeURIComponent(entry.id)
+                                  }
+                                >
+                                  Check support types
+                                </a>
+                              ) : (
+                                <span>Verify supports in game</span>
+                              ))}
                           </li>
                         );
                       })}
@@ -631,15 +1009,27 @@ function BuildGuide({ guide }: { guide: Guide }) {
                             item.name,
                             "items",
                           );
+                          if (bloodMagic && item.name === "Ultimate Mana Flask")
+                            return null;
                           const required = Number(itemEntry?.props.level ?? 0);
                           return (
                             <div key={item.raw + pos}>
-                              <dt>{item.slot}</dt>
+                              <dt>
+                                {item.slot === "Weapon 1"
+                                  ? "Main hand"
+                                  : item.slot === "Weapon 2"
+                                    ? "Off hand"
+                                    : item.slot}
+                              </dt>
                               <dd>
                                 <ArtworkLabel id={itemEntry?.id}>
                                   <EntityLink name={item.name} kind="items" />
                                 </ArtworkLabel>
-                                {required > 0 && <small> Lv {required}</small>}
+                                {item.slot.startsWith("Weapon") ? (
+                                  <small> {weaponNeeds(item.name, dual)}</small>
+                                ) : (
+                                  required > 0 && <small> Lv {required}</small>
+                                )}
                               </dd>
                             </div>
                           );
@@ -1535,7 +1925,68 @@ export function UniqueModifiers({ entry }: { entry: Entry }) {
   );
 }
 
-function CatalogRow({ entry, index }: { entry: Entry; index?: number }) {
+function catalogGroups(entries: Entry[]) {
+  const groups = new Map<string, Entry[]>();
+  for (const entry of entries) {
+    const key =
+      entry.kind === "currency"
+        ? entry.id
+        : [entry.name.toLowerCase(), entry.props.Rarity].join("|");
+    if (!groups.has(key)) groups.set(key, []);
+    groups.get(key)!.push(entry);
+  }
+  return [...groups.values()];
+}
+function variantTitle(entry: Entry, index: number) {
+  const skill = String(entry.props.Grants ?? "");
+  const parry: Record<string, string> = {
+    ParryPlayer: "Buckler or targe",
+    ParryDaggerPlayer: "Dagger",
+    ParrySwordPlayer: "One-handed sword",
+    ParrySwordTwoHandPlayer: "Two-handed sword",
+    ParryQuarterstaffPlayer: "Quarterstaff",
+  };
+  if (Object.hasOwn(parry, skill)) return parry[skill];
+  if (/^Melee1H/.test(skill)) return "One-handed";
+  if (/^Melee2H/.test(skill)) return "Two-handed";
+  if (/ShieldPlayer/.test(skill)) return "With shield";
+  if (/OffHandPlayer/.test(skill)) return "Off hand";
+  if (/^Melee([A-Za-z]+)\1Player/.test(skill)) return "Dual wield";
+  if (/Ascendancy/.test(entry.id)) return "Ascendancy";
+  return (
+    "Variant " +
+    (index + 1) +
+    (entry.props.level ? " · Lv " + entry.props.level : "")
+  );
+}
+function renderGroup(
+  group: Entry[],
+  card: (entry: Entry, label?: string) => React.ReactNode,
+) {
+  const first = group[0];
+  if (group.length === 1) return card(first);
+  return (
+    <li key={first.id} className={s.variants}>
+      <details>
+        <summary>
+          <EntityArtwork id={first.id} />
+          <strong>{first.name}</strong>
+          <span>{group.length} variants ▾</span>
+        </summary>
+        <ul>{group.map((entry, i) => card(entry, variantTitle(entry, i)))}</ul>
+      </details>
+    </li>
+  );
+}
+function CatalogRow({
+  entry,
+  index,
+  label,
+}: {
+  entry: Entry;
+  index?: number;
+  label?: string;
+}) {
   const details = uniqueDetails()[cleanName(entry.name)];
   const note = itemNotes[cleanName(entry.name)];
   const money = entry.kind === "currency";
@@ -1614,6 +2065,13 @@ function CatalogRow({ entry, index }: { entry: Entry; index?: number }) {
                 entry.props.Slot}
             {details?.league && <small>League · {details.league}</small>}
             {details?.obtained && <small>{details.obtained}</small>}
+            {money && entry.props.Availability && (
+              <small>
+                {entry.props.Availability === "Available"
+                  ? "Available in game"
+                  : "Availability not independently verified"}
+              </small>
+            )}
             {money && entry.props.Instructions && (
               <span>{entry.props.Instructions}</span>
             )}
@@ -1629,6 +2087,10 @@ function CatalogRow({ entry, index }: { entry: Entry; index?: number }) {
           <EntityArtwork id={entry.id} />
         </span>
         <strong>{entry.name}</strong>
+        {label && <small>{label}</small>}
+        {index == null && note && (
+          <span className={s.itemHint}>{note.effect}</span>
+        )}
         <small>
           {money
             ? "Stack " +
@@ -1699,15 +2161,20 @@ function GemCatalog({
           ? "Excluded"
           : "Unknown";
   };
-  const rows = all
-    .filter(
-      (entry) =>
-        (!paired || status(entry) === (p.check || "Type match")) &&
-        (!p.category || entry.type === p.category) &&
-        (!p.tag || types(entry).has(p.tag.toLowerCase())) &&
-        match(p.q, entry.name, ...entry.aliases, entry.body),
-    )
-    .sort((a, b) => a.name.localeCompare(b.name));
+  const rows = catalogGroups(
+    all
+      .filter(
+        (entry) => entry.name !== "Coming Soon" && !/^DNT\b/i.test(entry.body),
+      )
+      .filter(
+        (entry) =>
+          (!paired || status(entry) === (p.check || "Type match")) &&
+          (!p.category || entry.type === p.category) &&
+          (!p.tag || types(entry).has(p.tag.toLowerCase())) &&
+          match(p.q, entry.name, ...entry.aliases, entry.body),
+      )
+      .sort((a, b) => a.name.localeCompare(b.name)),
+  );
   const size = catalogPageSize;
   const pageCount = Math.max(1, Math.ceil(rows.length / size));
   const page = Math.min(pageCount, Math.max(1, Number.parseInt(p.page) || 1));
@@ -1807,120 +2274,131 @@ function GemCatalog({
           {skill ? "Skills" : "Supports"} <small>{rows.length} results</small>
         </h2>
         <ul className={tiles.grid}>
-          {rows.slice((page - 1) * size, page * size).map((entry, i) => {
-            const tags = concepts.filter((tag) =>
-              types(entry).has(tag.toLowerCase()),
-            );
-            const levels = entry.levels?.map((row) =>
-              Object.fromEntries(
-                Object.entries(row).filter(([key]) => !key.includes("(raw)")),
-              ),
-            );
-            const builds = skill
-              ? library().guides.filter((g) =>
-                  g.stages.some((stage) =>
-                    stage.skills.some(
-                      (name) => cleanName(name) === cleanName(entry.name),
+          {rows.slice((page - 1) * size, page * size).map((group, i) =>
+            renderGroup(group, (entry, label) => {
+              const tags = concepts.filter((tag) =>
+                types(entry).has(tag.toLowerCase()),
+              );
+              const levels = entry.levels?.map((row) =>
+                Object.fromEntries(
+                  Object.entries(row).filter(([key]) => !key.includes("(raw)")),
+                ),
+              );
+              const builds = skill
+                ? library().guides.filter((g) =>
+                    g.stages.some((stage) =>
+                      stage.skills.some(
+                        (name) => cleanName(name) === cleanName(entry.name),
+                      ),
                     ),
-                  ),
-                )
-              : [];
-            const supports = skill
-              ? db()
-                  .linked(entry.links)
-                  .filter((target) => target.kind === "support-gems")
-              : [];
-            return (
-              <li
-                key={entry.id}
-                className={tiles.cell}
-                data-kind={skill ? "skill" : "support"}
-              >
-                <Preview
-                  name={entry.name}
-                  intro={prose(entry)}
-                  item={{
-                    id: entry.id,
-                    name: entry.name,
-                    type: entry.type,
-                    kind: entry.kind,
-                  }}
-                  more={
-                    <>
-                      {["Allowed", "Excluded"]
-                        .filter((k) => entry.props[k])
-                        .map((k) => (
-                          <div key={k}>
-                            {k} · {readable(String(entry.props[k]))}
-                          </div>
-                        ))}
-                      <a
-                        href={
-                          skill
-                            ? "/database/support-gems?skill=" +
-                              encodeURIComponent(entry.id)
-                            : "/database/skill-gems?support=" +
-                              encodeURIComponent(entry.id)
-                        }
-                      >
-                        Check {skill ? "supports" : "skills"} by skill type
-                      </a>
-                    </>
-                  }
-                  info={
-                    <>
-                      <small>
-                        {tags.length
-                          ? tags.map((tag) => (
-                              <a
-                                className={tiles.tag}
-                                key={tag}
-                                href={route + "?tag=" + tag.toLowerCase()}
-                              >
-                                {tag}
-                              </a>
-                            ))
-                          : entry.type}
-                      </small>
-                      {entry.body
-                        .trim()
-                        .replace(/%\r?\n(?=(less|more)\b)/g, "% ")
-                        .replace(
-                          /^DS([A-Z]\w*) · /gm,
-                          (_, label: string) =>
-                            label.replace(/([a-z])([A-Z])/g, "$1 $2") + " · ",
-                        )}
-                      {levels?.some((row) => Object.keys(row).length > 1) && (
-                        <Levels rows={levels} />
-                      )}
-                      {builds.map((g) => (
-                        <a
-                          key={g.source}
-                          href={"/builds/guides/" + guideSlug(g.source)}
-                        >
-                          Build · {g.title} ↗
-                        </a>
-                      ))}
-                      {supports.length > 0 && (
-                        <span>
-                          Suggested supports{"\n"}
-                          {supports.map((gem) => gem.name).join(" · ")}
-                        </span>
-                      )}
-                    </>
-                  }
+                  )
+                : [];
+              const supports = skill
+                ? db()
+                    .linked(entry.links)
+                    .filter((target) => target.kind === "support-gems")
+                : [];
+              return (
+                <li
+                  key={entry.id}
+                  className={tiles.cell}
+                  data-kind={skill ? "skill" : "support"}
                 >
-                  <span className={tiles.number} aria-hidden>
-                    {String((page - 1) * size + i + 1).padStart(3, "0")}
-                  </span>
-                  <span className={tiles.icon}>
-                    <EntityArtwork id={entry.id} />
-                  </span>
-                  <strong>{entry.name}</strong>
-                </Preview>
-              </li>
-            );
-          })}
+                  <Preview
+                    name={entry.name}
+                    intro={prose(entry)}
+                    item={{
+                      id: entry.id,
+                      name: entry.name,
+                      type: entry.type,
+                      kind: entry.kind,
+                    }}
+                    more={
+                      <>
+                        {["Allowed", "Excluded"]
+                          .filter((k) => entry.props[k])
+                          .map((k) => (
+                            <div key={k}>
+                              {k} · {readable(String(entry.props[k]))}
+                            </div>
+                          ))}
+                        <a
+                          href={
+                            skill
+                              ? "/database/support-gems?skill=" +
+                                encodeURIComponent(entry.id)
+                              : "/database/skill-gems?support=" +
+                                encodeURIComponent(entry.id)
+                          }
+                        >
+                          Check {skill ? "supports" : "skills"} by skill type
+                        </a>
+                      </>
+                    }
+                    info={
+                      <>
+                        <small>
+                          {tags.length
+                            ? tags.map((tag) => (
+                                <a
+                                  className={tiles.tag}
+                                  key={tag}
+                                  href={route + "?tag=" + tag.toLowerCase()}
+                                >
+                                  {tag}
+                                </a>
+                              ))
+                            : entry.type}
+                        </small>
+                        {entry.body
+                          .trim()
+                          .replace(
+                            /^([A-Z][a-z]+)([A-Z]\w*) · /gm,
+                            (_, start: string, end: string) =>
+                              start +
+                              " " +
+                              end.replace(/([a-z])([A-Z])/g, "$1 $2") +
+                              " · ",
+                          )
+                          .replace(/%\r?\n(?=(less|more)\b)/g, "% ")
+                          .replace(
+                            /^DS([A-Z]\w*) · /gm,
+                            (_, label: string) =>
+                              label.replace(/([a-z])([A-Z])/g, "$1 $2") + " · ",
+                          )}
+                        {levels?.some((row) => Object.keys(row).length > 1) && (
+                          <Levels rows={levels} />
+                        )}
+                        {builds.map((g) => (
+                          <a
+                            key={g.source}
+                            href={"/builds/guides/" + guideSlug(g.source)}
+                          >
+                            Build · {g.title} ↗
+                          </a>
+                        ))}
+                        {supports.length > 0 && (
+                          <span>
+                            Suggested supports{"\n"}
+                            {supports.map((gem) => gem.name).join(" · ")}
+                          </span>
+                        )}
+                      </>
+                    }
+                  >
+                    <span className={tiles.number} aria-hidden>
+                      {String((page - 1) * size + i + 1).padStart(3, "0")}
+                    </span>
+                    <span className={tiles.icon}>
+                      <EntityArtwork id={entry.id} />
+                    </span>
+                    <strong>{entry.name}</strong>
+                    {label && <small>{label}</small>}
+                  </Preview>
+                </li>
+              );
+            }),
+          )}
         </ul>
         {!rows.length && (
           <p className={s.empty}>No gems match the current filters.</p>
@@ -2097,6 +2575,29 @@ function forgeIcons() {
   }
   return icons;
 }
+function CurrencyStatus({ query }: { query: string }) {
+  const q = query.trim().toLowerCase();
+  const hidden = unavailableCurrency.filter((row) =>
+    row.name.toLowerCase().includes(q),
+  );
+  if (!hidden.length) return null;
+  return (
+    <details className={s.panel} open={q ? true : undefined}>
+      <summary>Unavailable in PoE 2 · {hidden.length}</summary>
+      <p>
+        These entries appear in the game files. They are excluded from crafting
+        and market listings. Select a name to check its acquisition status.
+      </p>
+      <ul>
+        {hidden.map((row) => (
+          <li key={row.id}>
+            <a href={row.source}>{row.name}</a> · Unavailable
+          </li>
+        ))}
+      </ul>
+    </details>
+  );
+}
 function ItemCatalog({
   kind,
   p,
@@ -2162,9 +2663,9 @@ function ItemCatalog({
           .map((x) => x.type),
   );
   const unique = uniqueDetails();
-  const data = a.query(
+  const results = a.query(
     kind,
-    p,
+    { ...p, page: "1" },
     (entry, query) => {
       const detail = unique[cleanName(entry.name)];
       return Boolean(
@@ -2178,7 +2679,7 @@ function ItemCatalog({
         ),
       );
     },
-    catalogPageSize,
+    Number.MAX_SAFE_INTEGER,
     (entry) =>
       (money || !rarity || entry.props.Rarity === rarity) &&
       (!p.group ||
@@ -2188,7 +2689,15 @@ function ItemCatalog({
           : Object.hasOwn(groups, p.group) &&
             groups[p.group].includes(entry.type))),
   );
-  const pageCount = Math.ceil(data.total / catalogPageSize);
+  const grouped = catalogGroups(results.items);
+  const pageCount = Math.ceil(grouped.length / catalogPageSize);
+  const page = Math.min(pageCount || 1, Math.max(1, parseInt(p.page) || 1));
+  const data = {
+    facets: results.facets,
+    total: grouped.length,
+    page,
+    items: grouped.slice((page - 1) * catalogPageSize, page * catalogPageSize),
+  };
   const link = (page: number) => {
     const query = new URLSearchParams(
       Object.entries(p).filter(([key, value]) => key !== "page" && value),
@@ -2341,6 +2850,7 @@ function ItemCatalog({
         </select>
       </SearchBar>
 
+      {money && <CurrencyStatus query={p.q ?? ""} />}
       {featured.length > 0 && (
         <section>
           <h2>{money ? "Common crafting currency" : "Featured uniques"}</h2>
@@ -2360,18 +2870,25 @@ function ItemCatalog({
             : "equipment entries"}
       </h2>
       <ul className={tiles.grid}>
-        {data.items.map((entry, i) => (
-          <CatalogRow
-            index={(data.page - 1) * catalogPageSize + i}
-            key={entry.id}
-            entry={entry}
-          />
-        ))}
+        {data.items.map((group, i) =>
+          renderGroup(group, (entry, label) => (
+            <CatalogRow
+              label={label}
+              index={(data.page - 1) * catalogPageSize + i}
+              key={entry.id}
+              entry={entry}
+            />
+          )),
+        )}
       </ul>
       {!data.items.length && (
         <p className={s.empty}>
-          No entries on this page. Adjust the filters or go back to the first
-          page.
+          {money &&
+          unavailableCurrency.some(
+            (c) => c.name.toLowerCase() === p.q?.trim().toLowerCase(),
+          )
+            ? "This currency is unavailable in PoE 2. See the acquisition notes above."
+            : "No entries on this page. Adjust the filters or go back to the first page."}
         </p>
       )}
       {pageCount > 1 && (

@@ -6,7 +6,6 @@
   color: #e9cb92;
 }
 .back,
-.pages,
 .filters {
   display: flex;
   align-items: center;
@@ -72,11 +71,15 @@
   max-width: 220px;
   white-space: normal;
 }
-.grid td:nth-child(8) {
+.grid td:nth-child(9) {
   font-weight: bold;
 }
-.grid td:nth-child(4) {
+.grid td:nth-child(5) {
   color: #efd098;
+}
+.grid td:nth-child(3) svg {
+  vertical-align: -2px;
+  margin-right: 3px;
 }
 .success,
 .failed,
@@ -98,12 +101,6 @@
   color: #f4cf86;
   background: #40341c;
 }
-.pages {
-  justify-content: center;
-  margin-top: 20px;
-  gap: 22px;
-  font-size: 14px;
-}
 .note {
   line-height: 1.9;
   margin: 18px 0;
@@ -119,10 +116,6 @@
   }
   .filters a {
     text-align: center;
-  }
-  .pages {
-    gap: 8px;
-    flex-wrap: wrap;
   }
   .wrap.wrap {
     width: calc(100% - 20px);

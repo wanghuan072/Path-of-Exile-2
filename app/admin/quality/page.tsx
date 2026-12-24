@@ -85,9 +85,14 @@ function QualityPanel({
       ratio("failed", "attempts") + " 次问答",
     ],
     [
-      "玩家标记有帮助",
+      "玩家标记有用",
       rate("helpful", "completed"),
       ratio("helpful", "completed") + " 条成功回答",
+    ],
+    [
+      "玩家标记无用",
+      rate("unhelpful", "completed"),
+      ratio("unhelpful", "completed") + " 条成功回答",
     ],
     [
       "复用公开资料",

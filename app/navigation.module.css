@@ -228,7 +228,7 @@
 @media(max-width: 405px) {
   .header .menuBoundary > a i { display:none; }
   .header .actions {gap:3px}
-  .header .actions .quickTools {font-size:13px}
+  .header .actions .quickTools {display:none}
 }
 
 .group {

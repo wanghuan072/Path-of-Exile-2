@@ -458,6 +458,7 @@ function ensureQuality(){
     .catch(error=>{qualityReady=undefined;throw error;});
 }
 export type Quality = {
+  requestId?: string;
   stage?: "input" | "context" | "research" | "model" | "draft" | "references" | "output" | "delivery";
   validation?:"not_run"|"failed"|"partial"|"repaired"|"passed";
   calls?:number; attemptedCombine?:boolean; fallback?:string; rejected?:Record<string,number>;
@@ -490,6 +491,11 @@ export async function saveQuality(q:Quality){
     (id,day,completed,elapsed,search_ms,scan_ms,scan_failed,outcome,returned,included,wiki,cited,search_tokens,answer_tokens,domains)
     VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)`,
     [q.id,day,+q.completed,q.elapsed,q.searchMs,q.scanMs,+q.scanFailed,q.outcome,q.returned,q.included,q.wiki,q.cited,q.searchTokens,q.answerTokens,q.domains.join(",")]);
+  if (q.completed && q.requestId) {
+    await ensureLedger();
+    await query(`INSERT INTO ai_feedback_links(receipt,request_id)
+      SELECT ?,id FROM ai_request_usage WHERE id=? AND kind='chat' AND result='success'`,[q.id,q.requestId]);
+  }
   await ensureMetrics();
   await query("INSERT INTO ai_turn_metrics(id,validation,model_calls) VALUES(?,?,?)",[q.id,q.validation??"not_run",q.calls??0]);
   if(q.coverage || q.attemptedCombine!==undefined){
@@ -506,15 +512,21 @@ export async function saveQuality(q:Quality){
     cleanupDay=day;
   }
 }
-export async function voteHelpful(id:string,helpful:boolean){
-  await ensureQuality();
-  await query("UPDATE ai_quality SET helpful=? WHERE id=? AND completed=1 AND day>=?",[+helpful,id,Math.floor(Date.now()/dayMs)-29]);
+export async function voteHelpful(id:string,rating:-1|0|1,userId:string){
+  await ensureLedger();
+  const rows=await query<{id:string}>(`UPDATE ai_quality SET helpful=?
+    WHERE id=? AND completed=1 AND day>=? AND EXISTS (
+      SELECT 1 FROM ai_feedback_links f JOIN ai_request_usage r ON r.id=f.request_id
+      WHERE f.receipt=ai_quality.id AND r.user_id=? AND r.created_ms>=?
+    ) RETURNING id`,[rating,id,Math.floor(Date.now()/dayMs)-29,userId,Date.now()-usageWindow]);
+  return rows.length===1;
 }
 export async function qualityStats(){
   await ensureQuality();
   const since=Math.floor(Date.now()/dayMs)-29;
   const [summary]=await query<Record<string,string>>(`SELECT COUNT(*) AS attempts,
-    SUM(completed) AS completed, SUM(helpful) AS helpful, SUM(scan_failed) AS failed,
+    SUM(completed) AS completed, SUM(CASE WHEN helpful=1 THEN 1 ELSE 0 END) AS helpful,
+    SUM(CASE WHEN helpful=-1 THEN 1 ELSE 0 END) AS unhelpful, SUM(scan_failed) AS failed,
     SUM(CASE WHEN outcome NOT IN ('off','cached','supplemental','no_public_sources') THEN 1 ELSE 0 END) AS searches,
     SUM(CASE WHEN outcome='cached' THEN 1 ELSE 0 END) AS cached,
     SUM(CASE WHEN outcome='supplemental' THEN 1 ELSE 0 END) AS public_hits,
@@ -566,38 +578,98 @@ export async function qualityStats(){
   return {summary,trend,rejected:[...rejected],fallback:[...fallback],sites:[...sites].sort((a,b)=>b[1]-a[1]).slice(0,10)};
 }
 
+// Manual access has no payment, order or renewal. Retain closed grants for audit.
+let grantsReady: Promise<void> | undefined;
+async function ensureGrants() {
+  return grantsReady ??= (async()=>{
+    await query(`CREATE TABLE IF NOT EXISTS manual_memberships (
+      id TEXT PRIMARY KEY, scope TEXT NOT NULL, user_id TEXT NOT NULL,
+      granted_by TEXT NOT NULL, created_ms BIGINT NOT NULL, expires_at BIGINT NOT NULL,
+      closed_ms BIGINT, revoked_by TEXT
+    )`);
+    await query(`CREATE UNIQUE INDEX IF NOT EXISTS manual_one_open
+      ON manual_memberships(scope,user_id) WHERE closed_ms IS NULL`);
+  })().catch(error=>{ grantsReady=undefined; throw error; });
+}
+function grantScope(scope?: string) {
+  return [process.env.VERCEL_ENV || process.env.NODE_ENV || "local",scope || "unconfigured"].join(":");
+}
+export async function manualAccess(scope:string|undefined,userId:string,now=Date.now()) {
+  await ensureGrants();
+  const [row]=await query<{expires_at:number|string}>(`SELECT expires_at FROM manual_memberships
+    WHERE scope=? AND user_id=? AND closed_ms IS NULL AND expires_at>?`,[grantScope(scope),userId,now]);
+  return row && {state:"manual" as const, expiresAt:Number(row.expires_at)};
+}
+export async function grantMembership(scope:string|undefined,userId:string,adminId:string,days:number) {
+  if(!Number.isInteger(days)||days<1||days>365||!userId||!adminId||userId===adminId) return false;
+  await ensureGrants();
+  const now=Date.now(), key=grantScope(scope);
+  await query(`UPDATE manual_memberships SET closed_ms=expires_at
+    WHERE scope=? AND user_id=? AND closed_ms IS NULL AND expires_at<=?`,[key,userId,now]);
+  const rows=await query(`INSERT INTO manual_memberships
+    (id,scope,user_id,granted_by,created_ms,expires_at)
+    SELECT ?,?,?,?,?,? WHERE NOT EXISTS (
+      SELECT 1 FROM subscriptions WHERE scope=? AND user_id=? AND expires_at>?
+      AND state IN ('active','canceling','past_due')
+    ) ON CONFLICT DO NOTHING RETURNING id`,
+    [randomUUID(),key,userId,adminId,now,now+days*dayMs,scope||"",userId,now]);
+  return rows.length===1;
+}
+export async function revokeMembership(scope:string|undefined,userId:string,adminId:string,id:string) {
+  await ensureGrants();
+  const now=Date.now();
+  const rows=await query(`UPDATE manual_memberships SET closed_ms=?,revoked_by=?
+    WHERE id=? AND scope=? AND user_id=? AND closed_ms IS NULL AND expires_at>? RETURNING id`,
+    [now,adminId,id,grantScope(scope),userId,now]);
+  return rows.length===1;
+}
+const liveMembers=`SELECT user_id,order_id,state,expires_at,NULL AS grant_id FROM subscriptions
+    WHERE scope=? AND expires_at>? AND state IN ('active','canceling','past_due')
+    UNION ALL SELECT user_id,NULL,'manual',expires_at,id FROM manual_memberships
+    WHERE scope=? AND expires_at>? AND closed_ms IS NULL`;
+function memberArgs(scope:string|undefined,now:number) {
+  return [scope||"",now,grantScope(scope),now];
+}
+export async function playerMemberships(scope:string|undefined,ids:string[]) {
+  if(!ids.length) return new Map<string,string>();
+  await ensureGrants();
+  const rows=await query<{user_id:string;state:string}>(`SELECT user_id,state FROM (${liveMembers}) m
+    WHERE user_id IN (${ids.map(()=>"?").join(",")}) ORDER BY expires_at`,[...memberArgs(scope,Date.now()),...ids]);
+  return new Map(rows.map(r=>[r.user_id,r.state]));
+}
 export async function adminMemberCount(scope?: string, now = Date.now()) {
-  const counts = scope
-    ? await query<{ total: string }>(
-        `SELECT COUNT(DISTINCT user_id) AS total FROM subscriptions
-      WHERE scope = ? AND expires_at > ? AND state IN ('active','canceling','past_due')`,
-        [scope, now],
-      )
-    : [];
+  await ensureGrants();
+  const counts=await query<{total:string}>(`SELECT COUNT(DISTINCT user_id) AS total FROM (${liveMembers}) m`,memberArgs(scope,now));
   return Number(counts[0]?.total ?? 0);
 }
-export async function adminMembers(scope?: string, requestedPage = 1) {
+export const adminSizes = [5, 10, 20, 30, 50] as const;
+export type AdminSize = (typeof adminSizes)[number];
+export function adminSize(raw:unknown):AdminSize {
+ return adminSizes.find(value=>String(value)===raw)??5;
+}
+
+export async function adminMembers(scope?: string, requestedPage = 1, size:AdminSize=50) {
   const now = Date.now();
   const count = await adminMemberCount(scope, now);
-  const pages = Math.max(1, Math.ceil(count / 50));
+  const pages = Math.max(1, Math.ceil(count / size));
   const page = Math.max(1, Math.min(Math.floor(requestedPage || 1), pages));
-  const members = scope
-    ? await query<{
+  const members = await query<{
         user_id: string;
-        order_id: string;
+        order_id: string|null;
+        manual_id: string|null;
+        manual_end: string|null;
         state: string;
         expires_at: string;
       }>(
         `
-      SELECT s.user_id, s.order_id, s.state, s.expires_at FROM subscriptions s
-      WHERE s.scope = ? AND s.expires_at > ? AND s.state IN ('active','canceling','past_due')
-      AND s.order_id = (SELECT t.order_id FROM subscriptions t
-        WHERE t.scope=s.scope AND t.user_id=s.user_id AND t.state IN ('active','canceling','past_due')
-        ORDER BY t.expires_at DESC, t.order_id DESC LIMIT 1)
-      ORDER BY s.expires_at DESC, s.order_id DESC LIMIT 50 OFFSET ?`,
-        [scope, now, (page - 1) * 50],
-      )
-    : [];
+      SELECT * FROM (SELECT m.*, ROW_NUMBER() OVER (PARTITION BY user_id
+        ORDER BY CASE WHEN grant_id IS NULL THEN 0 ELSE 1 END,expires_at DESC,order_id DESC) AS rn,
+        MAX(grant_id) OVER (PARTITION BY user_id) AS manual_id,
+        MAX(CASE WHEN grant_id IS NOT NULL THEN expires_at END) OVER (PARTITION BY user_id) AS manual_end
+        FROM (${liveMembers}) m) ranked WHERE rn=1
+      ORDER BY expires_at DESC,user_id LIMIT ? OFFSET ?`,
+        [...memberArgs(scope,now), size, (page - 1) * size],
+      );
   return { members, count, page, pages };
 }
 export async function adminUsage() {
@@ -716,6 +788,11 @@ function ensureLedger() {
     await query(
       "CREATE INDEX IF NOT EXISTS ai_request_time ON ai_request_usage(created_ms DESC,id DESC)",
     );
+    await ensureQuality();
+    await query(`CREATE TABLE IF NOT EXISTS ai_feedback_links (
+      receipt TEXT PRIMARY KEY REFERENCES ai_quality(id) ON DELETE CASCADE,
+      request_id TEXT NOT NULL UNIQUE REFERENCES ai_request_usage(id) ON DELETE CASCADE
+    )`);
     await query(
       "CREATE INDEX IF NOT EXISTS ai_request_account ON ai_request_usage(user_id,created_ms DESC)",
     );
@@ -776,7 +853,7 @@ export async function saveRequestUsage(r: RequestUsage) {
   ]);
 }
 
-type UsageRow = Omit<
+type UsageRow = { rating: number|null } & Omit<
   RequestUsage,
   "input_tokens" | "output_tokens" | "total_tokens" | "cached_tokens"
 > &
@@ -795,6 +872,7 @@ export async function requestLedger(
     result?: string;
     day?: string;
     page?: number;
+    size?: AdminSize;
   } = {},
 ) {
   await ensureLedger();
@@ -823,11 +901,13 @@ export async function requestLedger(
     "SELECT COUNT(*) AS requests" + from,
     values,
   );
-  const pages = Math.max(1, Math.ceil(Number(stats.requests) / 30));
+  const size=filters.size??30;
+  const pages = Math.max(1, Math.ceil(Number(stats.requests) / size));
   const page = Math.min(pages, Math.max(1, Math.floor(filters.page || 1)));
   const rows = await query<UsageRow>(
-    "SELECT *" + from + " ORDER BY created_ms DESC,id DESC LIMIT ? OFFSET ?",
-    [...values, 30, (page - 1) * 30],
+    `SELECT *, (SELECT q.helpful FROM ai_feedback_links f JOIN ai_quality q ON q.id=f.receipt
+      WHERE f.request_id=ai_request_usage.id) AS rating` + from + " ORDER BY created_ms DESC,id DESC LIMIT ? OFFSET ?",
+    [...values, size, (page - 1) * size],
   );
   const models = await query<{ model: string }>(
     "SELECT DISTINCT model FROM ai_request_usage WHERE created_ms >= ? ORDER BY model",
@@ -837,18 +917,18 @@ export async function requestLedger(
 }
 
 // Independent view of the anonymous quality archive. Never join to account data.
-export async function anonymousTurns(requestedPage=1){
+export async function anonymousTurns(requestedPage=1,size:AdminSize=50){
   await Promise.all([ensureQuality(),ensureMetrics(),ensureDetail()]);
   const since=Math.floor(Date.now()/dayMs)-29;
   const [summary]=await query<{n:number|string}>("SELECT COUNT(*) AS n FROM ai_quality WHERE day>=?",[since]);
   const count=Number(summary.n);
-  const pages=Math.max(1,Math.ceil(count/50));
+  const pages=Math.max(1,Math.ceil(count/size));
   const page=Math.min(pages,Math.max(1,Math.floor(requestedPage||1)));
-  const rows=await query<{day:number;completed:number;elapsed:number;tokens:number|string;model_calls:number|null;fallback:string|null;cited:number;returned:number}>(
-    `SELECT q.day,q.completed,q.elapsed,q.search_tokens+q.answer_tokens AS tokens,
+  const rows=await query<{day:number;completed:number;helpful:number;elapsed:number;tokens:number|string;model_calls:number|null;fallback:string|null;cited:number;returned:number}>(
+    `SELECT q.day,q.completed,q.helpful,q.elapsed,q.search_tokens+q.answer_tokens AS tokens,
     m.model_calls,w.fallback,q.cited,q.returned FROM ai_quality q
     LEFT JOIN ai_turn_metrics m ON m.id=q.id LEFT JOIN ai_web_quality w ON w.id=q.id
     WHERE q.day>=? ORDER BY q.day DESC,q.id DESC LIMIT ? OFFSET ?`,
-    [since,50,(page-1)*50]);
+    [since,size,(page-1)*size]);
   return {rows,count,page,pages};
 }
