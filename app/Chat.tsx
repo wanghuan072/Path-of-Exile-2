@@ -1,5 +1,6 @@
 "use client";
 import {
+  useMemo,
   useLayoutEffect,
   useEffect,
   useEffectEvent,
@@ -7,6 +8,7 @@ import {
   useRef,
   useState,
 } from "react";
+import { cardHref, cardIndex, cardKinds, matchCards, type AnswerCard } from "./answer-cards";
 import { revealEnd, revealStops } from "./chat-reveal";
 import { createPortal } from "react-dom";
 import { usePathname } from "next/navigation";
@@ -168,51 +170,75 @@ function ReplyFeedback({receipt, value, onSaved}: {
   );
 }
 
-type Skill = {name:string; src:string; tags:string};
-let skillIndex: Promise<Skill[]> | undefined;
-function SkillCards({text}:{text:string}) {
-  const [items, setItems] = useState<Skill[]>([]);
+let indexRequest: Promise<ReturnType<typeof cardIndex>> | undefined;
+function useAnswerCards(body:string,writing:boolean) {
+  const [index,setIndex]=useState<ReturnType<typeof cardIndex>>();
   useEffect(()=>{
+    if(writing || index)return;
     let active=true;
-    skillIndex ??= fetch("/api/assistant-skills").then(async response=>{
-      if(!response.ok) throw Error();
-      const skills: Skill[]=await response.json();
-      return skills.sort((a,b)=>b.name.length-a.name.length);
-    }).catch(()=>{skillIndex=undefined;return [];});
-    void skillIndex.then(skills=>{
-      if(!active) return;
-      const body=text.toLowerCase();
-      const matches:{index:number;skill:Skill}[]=[];
-      for(const skill of skills){
-        const name=skill.name.toLowerCase();
-        if(!name || !body.includes(name) || (name.length<5 && !text.includes(skill.name))) continue;
-        const index=body.search(new RegExp("\\b"+name.replace(/[.*+?^${}()|[\]\\]/g,"\\$&")+"\\b"));
-        if(index<0 || matches.some(m=>index>=m.index && index<m.index+m.skill.name.length)) continue;
-        matches.push({index,skill});
-      }
-      setItems(matches.sort((a,b)=>a.index-b.index).slice(0,2).map(m=>m.skill));
+    indexRequest ??= fetch("/api/assistant-skills?catalog=2").then(async response=>{
+      if(!response.ok)throw Error();
+      return cardIndex(await response.json());
+    });
+    const request=indexRequest;
+    void request.then(value=>{if(active)setIndex(value);}).catch(()=>{
+      if(indexRequest===request)indexRequest=undefined;
     });
     return ()=>{active=false;};
-  },[text]);
-  if(!items.length)return null;
-  return <div className={s.skillCards}>{items.map(skill=>
-    <a key={skill.name} href={"/database/skill-gems?q="+encodeURIComponent(skill.name)}>
-      <span aria-hidden style={{backgroundImage:"url("+skill.src+")"}} />
-      <b>{skill.name}<small>{skill.tags}</small></b>
+  },[writing,index]);
+  return useMemo(()=>!writing && index ? matchCards(index,body.trim().split(/\r?\n/)) : undefined,[body,index,writing]);
+}
+
+function AnswerCards({cards}:{cards:AnswerCard[]}) {
+  return <div className={s.skillCards}>{cards.map(card=>
+    <a key={cardHref(card)} href={cardHref(card)} data-kind={card.kind}>
+      <span aria-hidden style={{backgroundImage:"url("+card.src+")"}} />
+      <b><small>{cardKinds[card.kind]}</small>{card.name}
+        {card.detail && <small>{card.detail}</small>}
+      </b>
+      <ArrowUpRight aria-hidden size={16}/>
     </a>)}</div>;
 }
 
 function ReplyText({ text, sources=[], writing=false,expected }: {expected?:number; text: string; sources?:WebSource[]; writing?:boolean }) {
   const view=citationView(text,sources);
   const lines = view.body.trim().split(/\r?\n/);
+  const cards=useAnswerCards(view.body,writing);
   const blocks = [];
+  let pending:AnswerCard[]=[];
   const links = view.entries.map(e=>e.ref);
 
   const domains = new Set(links.flatMap(link => link ? [link.host] : [])).size;
+  const linked = new Set<string>();
+  const mentions = [...(cards?.values()??[])].flat()
+    .flatMap(card=>[card.name,...(card.aliases??[])].map(label=>({label,card})))
+    .sort((a,b)=>b.label.length-a.label.length);
+  const matcher = mentions.length ? new RegExp(mentions.map(({label})=>{
+    const literal=label.replace(/[.*+?^$()|[\]\\]/g,"\\$&").replaceAll("'","['’]");
+    return /^[a-z0-9]/i.test(label) ? "\\b"+literal+"\\b" : literal;
+  }).join("|"),"gi") : undefined;
+  function linkText(value:string){
+    if(!matcher)return value;
+    const parts=[];
+    let start=0;
+    for(const hit of value.matchAll(matcher)){
+      const label=hit[0].replaceAll("’","'");
+      const found=mentions.find(m=>m.label===label ||
+        (m.label.includes(" ") && m.label.toLowerCase()===label.toLowerCase()));
+      if(!found)continue;
+      const href=cardHref(found.card);
+      if(linked.has(href))continue;
+      linked.add(href);
+      parts.push(value.slice(start,hit.index),<a key={href} href={href}
+        className={s.answerTerm} title={cardKinds[found.card.kind]+" · "+found.card.name}>{hit[0]}</a>);
+      start=hit.index+hit[0].length;
+    }
+    return start ? [...parts,value.slice(start)] : value;
+  }
   function references(value:string){
-    if(!sources.length)return value;
+    if(!sources.length)return linkText(value);
     return value.split(/(\[\d{1,3}\])/g).map((part,i)=>{
-      if(i%2===0)return part;
+      if(i%2===0)return linkText(part);
       const n=Number(part.slice(1,-1));
       const ref=links[n-1];
       if(!ref)return null;
@@ -228,6 +254,7 @@ function ReplyText({ text, sources=[], writing=false,expected }: {expected?:numb
         i % 2 ? <strong key={i}>{references(part.slice(2, -2))}</strong> : references(part),
       );
   for (let i = 0; i < lines.length; i++) {
+    const startLine=i;
     const line = lines[i].trim();
     if (!line) continue;
     if (/^\d+[.)]\s/.test(line)) {
@@ -257,12 +284,16 @@ function ReplyText({ text, sources=[], writing=false,expected }: {expected?:numb
     } else {
       blocks.push(<p key={i}>{inline(line)}</p>);
     }
+    if(cards){
+      for(let n=startLine;n<=i;n++) pending.push(...(cards.get(n)??[]));
+      if(pending.length && (!line.startsWith("#") || i===lines.length-1)){
+        blocks.push(<AnswerCards key={"links-"+i} cards={pending}/>);
+        pending=[];
+      }
+    }
   }
-  const split = lines[0]?.startsWith("#") ? 2 : 1;
   return <div className={s.reply} data-writing={writing||undefined} aria-busy={writing}>
-    {blocks.slice(0,split)}
-    {!writing && <SkillCards text={view.body} />}
-    {blocks.slice(split)}
+    {blocks}
     {!writing && view.cited>0 && <div className={s.sourceStrip}>
       <b>Sources</b>
       {links.slice(0,Math.min(3,view.cited)).map((ref,i)=>ref &&

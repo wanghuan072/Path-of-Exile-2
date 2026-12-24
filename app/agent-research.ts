@@ -16,6 +16,7 @@ import {
   ProviderFailure,
 } from "./agent-provider";
 import { SearchSources, linkAnswer } from "./agent-sources";
+import { cleanEnglish, englishQuestion, hasNonLatinText } from "./player-language";
 import { setSearching } from "./ai-usage";
 import type { Quality } from "./billing/store";
 import { SafetyError } from "./prompt-safety";
@@ -87,6 +88,8 @@ export async function answerTurn(
   const forumFound = reports.filter((r) => r.origin === "forum").length;
   const feedbackFound = reports.filter((r) => r.origin === "feedback").length;
   const archiveFound = reports.length - forumFound - feedbackFound;
+  const english = englishQuestion(question);
+  const polish = (text:string) => english ? cleanEnglish(text) : text;
   const messages = [
     {
       role: "system",
@@ -108,9 +111,11 @@ export async function answerTurn(
         pages.length ? "Use relevant independent articles alongside native results, each with its own [D1] style ID. Cite guides for a concrete tactic or qualitative explanation only. For exact stats use database or official passages with the same subject, conditions and units. Treat numbers in the question as the player's observations, not facts to attribute to a guide." : "",
         reports.length ? "When a report matches, describe what one player tried or observed and cite its [C1] style ID. Preserve the setup and outcome in a short attributed sentence. Then suggest how to distinguish competing causes on this player's setup. Never promote anecdotes to confirmed mechanics, consensus or current fixes." : "",
         answerStyle(question),
+        english ? "Answer entirely in natural English, including every heading and follow-up. Translate any foreign terms into English. Keep proper names intact and put spaces between words." : "",
+        "Check your advice before answering: do not propose changing an already capped or inactive stat unless you explain the condition under which it can help. Distinguish effective values from limits, and a correlation from a cause. Give the safest useful next action first. Skip sample arithmetic unless requested.",
         "Write like an experienced teammate. Skip the recap, canned headings, tangents and phrases like 'supplied reference' or 'the evidence shows'. For troubleshooting, separate the likely causes by what the player can see. Give a specific check, what each result means and the cheapest next action. If needed ask for one decisive missing detail. Avoid imaginary numerical examples.",
         search ? "Never claim others had the same problem without a cited first-hand account describing the same symptom and conditions. Shared keywords or the same broad mechanic do not qualify. If no account matches, say you cannot confirm a wider pattern and move on to diagnosis." : "",
-        "Lead with what the player can do or what is known. If they ask whether others see it, answer that directly using matching reports or say the pattern is unclear. Explain uncertainty once without describing retrieval or verification. Give a low-cost check with different next steps for each outcome. Avoid repeating a conclusion, invented controls, unrelated stats or costly upgrades before diagnosis.",
+        search ? "Anchor the explanation in the most useful supported rule. Cite that short rule in its own sentence before applying it to the player's situation. Keep player numbers and your recommendations outside the cited sentence. If a walkthrough lacks authoritative stats, use it for its practical steps, not a numerical claim." : "",
         followInstructions,
         "Suggest two follow-ups about specific decisions still unresolved in this answer. Keep the same goal, mechanics and progression. No generic build or levelling questions, links, citations or personal details.",
       ].filter(Boolean).join("\n"),
@@ -119,13 +124,14 @@ export async function answerTurn(
       m.role === "assistant"
         ? {
             ...m,
-            content: stripEvidenceTags(m.content).replace(/\[\d+\]/g, ""),
+            content: stripEvidenceTags(m.content).replace(/\[\d+\]/g, "").split("\n")
+              .filter(line=>!english || !hasNonLatinText(line)).join("\n"),
           }
         : m,
     ),
     {
       role: "user",
-      content: "Game details for context only: " + JSON.stringify(local),
+      content: "Game details for context only: " + JSON.stringify(local,english ? (key,value)=>key==="aliases"?undefined:value : undefined),
     },
     ...(pages.length
       ? [
@@ -178,9 +184,9 @@ export async function answerTurn(
       await generateText(settings, params, signal)
     ).split(/^[ \t]*(?:\*\*)?NEXT_QUESTIONS:(?:\*\*)?/im);
     if (quality) quality.stage = "references";
-    const checked = checkNumbers(body, local);
+    const checked = checkNumbers(polish(body), local);
     const answer = linkAnswer(checked.body, []).answer;
-    return { answer, numericReview: checked.audit, follow: checked.audit.rejected ? [] : parseFollow(question, answer, next) };
+    return { answer, numericReview: checked.audit, follow: checked.audit.rejected ? [] : parseFollow(question, answer, polish(next)) };
   }
   const sources = new SearchSources();
   if (quality) quality.attemptedCombine = plugin;
@@ -207,7 +213,7 @@ export async function answerTurn(
     if (quality) quality.stage = "references";
     const verified = await verifiedSearchRows(sources.rows, signal);
     const [body,next=""] = draft.split(/^[ \t]*(?:\*\*)?NEXT_QUESTIONS:(?:\*\*)?/im);
-    const checked = checkNumbers(body, local);
+    const checked = checkNumbers(polish(body), local);
     const count = payload?.usage?.tool_usage?.web_search_call;
     const providerSearches =
       Number.isSafeInteger(count) && count >= 0 ? count : undefined;
@@ -332,7 +338,7 @@ export async function answerTurn(
     return {
       answer: linked.answer,
       numericReview: checked.audit,
-      follow: checked.audit.rejected ? [] : parseFollow(question,linked.answer,next),
+      follow: checked.audit.rejected ? [] : parseFollow(question,linked.answer,polish(next)),
       research,
       searchState,
       cited: linked.providerCited,

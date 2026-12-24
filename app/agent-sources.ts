@@ -201,6 +201,11 @@ function sentenceKey(s: string) {
     .replace(/\b(?:per second|each second)\b/g,"per second")
     .replace(/\b(?:when|while) (?:you are|you're) /g,(part)=>part.replace("you're","you are"))
     .replace(/\b(?:sec|secs|seconds)\b/g,"seconds")
+    .replace(/\b(?:applies|inflicts) (ignite|shock|freeze|poison|bleeding) on hit\b/g,"inflicts $1 on hit")
+    .replace(/^(fire|cold|lightning|chaos|physical) damage taken is reduced by (\d+(?:\.\d+)?)%$/,"$2% reduced $1 damage taken")
+    .replace(/^you (?:take|receive) (\d+(?:\.\d+)?)% reduced (fire|cold|lightning|chaos|physical) damage$/,"$1% reduced $2 damage taken")
+    .replace(/^you (?:gain|have) (\+?\d+(?:\.\d+)?%) (increased|reduced) (attack speed|cast speed|movement speed|maximum life|maximum mana)$/,"$1 $2 $3")
+    .replace(/^(attack speed|cast speed|movement speed|maximum life|maximum mana) is (increased|reduced) by (\d+(?:\.\d+)?%)$/,"$3 $2 $1")
     // Only canonicalize a closed subject and predicate, retaining all
     // conditions, signs and qualifiers outside the matched phrase.
     .replace(/\b(fire|cold|lightning|chaos|elemental) resistance (?:is capped at|has a cap of) ([+-]?\d+(?:\.\d+)?%)/g,"$1 resistance cap is $2")
@@ -458,6 +463,7 @@ export function linkAnswer(
         continue;
       }
       const key=sentenceKey(line);
+      if(tier==="guide" && (percentages(line).length || /\b(?:fixed in patch|confirmed bug|guaranteed fix)\b/i.test(line))) continue;
       if (key.length>=18 && !exact.has(key) && !/^(?:it|this|they|that|these|those)\b/i.test(key))
         exact.set(key,id);
     }
@@ -477,7 +483,7 @@ export function linkAnswer(
       if (/https?:|[\[\]【】]/i.test(sentence.replace(/\[(\d+)\]/g,(raw,n)=>
         !blocked.has(+n) && !conflicts.has(+n) &&
         (ids.get(+n)===null || (searchWithoutRows && !rows.length)) ? "" : raw))) return sentence;
-      const clean = sentence.replace(/\[\d+\]/g,"").trim().replace(/^[-•]\s+/,"").replace(/\s+([.。])$/,"$1");
+      const clean = sentence.replace(/\[\d+\]/g,"").trim().replace(/^(?:[-•]|\d+[.)])\s+/,"").replace(/\s+([.。])$/,"$1");
       if (!clean || clean.length>420 || /[?!！？]$/.test(clean)) return sentence;
       const key=sentenceKey(clean);
       const id=exact.get(key) ?? (/^(?:(?:a|one) |有玩家|一名玩家|プレイヤー|한 플레이어|un |ein )/i.test(clean)
@@ -631,6 +637,9 @@ export function linkAnswer(
         }
         if (translatedMatch(claim,snippet,tier)) return true;
         if (primary && sameMeaning && sentenceKey(claim).length>=12 && /\p{L}/u.test(claim)) return true;
+        if (tier==="guide" && sameMeaning && !exactStat && !hardFact &&
+            !/\d|\b(?:patch|nerf|buff|bug|hotfix|guaranteed|always|never)\b/i.test(claim) &&
+            sentenceKey(claim).split(/\s+/).length>=5) return true;
         if (tier === "community" && (exactStat || /\d/.test(claim))) return false;
         if (tier === "community" && !/^(?:(?:some|other|a|one) )?(?:players?|redditors?|community members?) (?:have )?(?:report(?:s|ed)?|observed|noticed|suggest(?:s|ed)?|suspect(?:s|ed)?)\b/i.test(claim)) return false;
         if (required.some(pattern => !pattern.test(snippet))) return false;

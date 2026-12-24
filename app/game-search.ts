@@ -303,14 +303,16 @@ export function inspectReference(value: unknown) {
     const vault = domain === "poe2vault.com";
     const vaultArticle = /^\/(?:(?:poe-?2|path-of-exile-2)\/)?(?:skills?|items?|builds?|classes|guides?|gems?|mechanics|bosses|currency|uniques|passives|crafting|quests|articles?|news|wiki|atlas|maps|support-gems|skill-gems)\/[a-z0-9_-]+(?:\/[a-z0-9_-]+){0,2}\/?$/i.test(articlePath);
     const scoped = /(?:^|[-_/])(?:poe-?2|path-of-exile-2)(?:[-_/]|$)/i.test(path);
-    const dedicated = ["poe2way.com","poe2.com.cn"].includes(domain) &&
-      /^\/(?:guides?|builds?|news|wiki|mechanics|articles?)\//i.test(articlePath);
+    const wayRecord = domain === "poe2way.com" &&
+      /^\/db\/(?:keyword|item|mods)\/[a-z0-9][a-z0-9-]{1,100}\/en\/?$/i.test(path);
+    const dedicated = wayRecord || (["poe2way.com","poe2.com.cn"].includes(domain) &&
+      /^\/(?:guides?|builds?|news|wiki|mechanics|articles?)\//i.test(articlePath));
     if (host !== domain || (vault ? !vaultArticle : !(scoped || dedicated)) ||
         (domain==="poebuilds.cc" && !/^\/(?:poe-?2|path-of-exile-2)\/(?:builds?|guides?|classes)\//i.test(articlePath)) ||
         (domain==="poe2.com.cn" && !dedicated) ||
         (domain === "conquestcapped.com" && !/^\/(?:blog|guides?|articles?|news)\//i.test(articlePath) && !/^\/(?:poe-?2|path-of-exile-2)\/(?:blog|guides?|articles?|news)\//i.test(articlePath)) ||
         /(?:^|[\/_-])(?:cart|boost|boosts|order|orders|purchase|payment|sale|coupon|discount|gold|redirects?|affiliate|login|register)(?:[\/_.-]|$)/i.test(path) ||
-        (!vault && !/^\/(?:[a-z0-9_-]{1,60}\/){0,5}[a-z0-9][a-z0-9_-]{4,159}(?:\.html)?\/?$/i.test(path)) ||
+        (!vault && !wayRecord && !/^\/(?:[a-z0-9_-]{1,60}\/){0,5}[a-z0-9][a-z0-9_-]{4,159}(?:\.html)?\/?$/i.test(path)) ||
         /(?:^|[\/_-])(?:login|redirect|store|profile|api|search|admin|download|buy|sell|checkout|boosting|shop|ads|user|services|trade|rmt|out|go|signup|register)(?:[\/_.-]|$)/i.test(path) ||
         [...url.searchParams.keys()].some(k => !/^(utm_(source|medium|campaign|content|term)|gclid|fbclid)$/i.test(k)))
       return vault ? "vault_path" : "editorial_path";

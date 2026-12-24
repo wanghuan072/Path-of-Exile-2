@@ -2344,12 +2344,28 @@
 .chat .reply p[role=heading] {font:600 21px/1.3 var(--game-font);margin:20px 0 6px}
 .chat .reply p[role=heading]:first-child {margin-top:2px}
 .chat .reply strong {color:#ffda98}
-.skillCards {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin:15px 0}
-.skillCards a {display:flex;align-items:center;gap:12px;padding:11px;background:linear-gradient(115deg,#2b2925a8,#14191ed6);border:1px solid var(--trim);outline:1px solid #84623866;outline-offset:-5px}
-.skillCards a:hover {background-color:#59442b}
-.skillCards span {width:58px;aspect-ratio:1;flex:none;background:center/cover;border:1px solid #c79a55}
-.skillCards b {font:600 16px/1.2 var(--game-font);color:#f8d89e}
-.skillCards small {display:block;color:#d5cabc;font:14px/1.45 var(--reading);margin-top:4px}
+.reply a.answerTerm {color:#f5ce8a;text-decoration:underline dotted #bb915a;text-underline-offset:.21em}
+.reply a.answerTerm:is(:hover,:focus-visible) {color:#ffeac1;text-decoration-style:solid}
+.skillCards {display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,255px),1fr));gap:10px;margin:14px 0 18px}
+.skillCards a {
+  --tone:#85cabe;
+  display:flex;align-items:center;gap:12px;padding:12px;min-width:0;text-decoration:none;
+  background:linear-gradient(110deg,color-mix(in srgb,var(--tone) 9%,#11171c),#101419);
+  border:1px solid #65543c;border-inline-start:2px solid var(--tone);
+  box-shadow:inset 0 0 0 3px #0c101458;
+}
+.skillCards a[data-kind="support-gems"] {--tone:#b8adef}
+.skillCards a[data-kind="items"],.skillCards a[data-kind="currency"] {--tone:#ebae74}
+.skillCards a[data-kind^="bosses"] {--tone:#e39079}
+.skillCards a[data-kind="classes"] {--tone:#eccc8c}
+.skillCards a:is(:hover,:focus-visible) {border-color:var(--tone);box-shadow:inset 0 0 20px #eaba6320}
+.skillCards svg {flex:none;margin-inline-start:auto;color:var(--tone)}
+.skillCards span {width:54px;aspect-ratio:1;flex:none;background:#0b0f14 center/contain no-repeat;border:1px solid #766042}
+.skillCards a:is([data-kind^="bosses"],[data-kind="classes"]) span {background-size:cover;background-position:center 25%}
+.skillCards b {min-width:0;overflow-wrap:anywhere;font:600 16px/1.3 var(--game-font);color:#f8d89e}
+.skillCards small {display:block;color:#d5cabc;font:13px/1.4 var(--reading);margin-top:3px}
+.skillCards small:first-child {color:var(--tone);font-size:12px;letter-spacing:.055em;margin:0 0 2px}
+
 .sourceStrip {display:flex;align-items:center;gap:8px;flex-wrap:wrap;font:14px var(--reading);margin:12px 0}
 .sourceStrip b {font:600 14px var(--game-font);color:var(--gold)}
 .sourceStrip a {display:inline-flex;align-items:center;gap:6px;padding:5px 9px;border:1px solid #816139;border-radius:4px;max-width:100%}

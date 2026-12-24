@@ -148,8 +148,12 @@ export function fieldPassage(html: string, question: string) {
 }
 
 export async function fieldGuides(names: string[], question: string, signal: AbortSignal) {
-  const row = names.map(name => catalogue.find(item => item.name.toLowerCase() === name.toLowerCase())).find(Boolean);
-  if (!row) return [];
+  const rows = new Set(names.map(name => catalogue.find(item => item.name.toLowerCase() === name.toLowerCase())).filter(row=>!!row));
+  const results = await Promise.allSettled([...rows].slice(0, 3).map(row=>fieldGuide(row,question,signal)));
+  return results.flatMap(result=>result.status==="fulfilled"?result.value:[]);
+}
+
+async function fieldGuide(row: (typeof catalogue)[number], question:string, signal:AbortSignal) {
   const url = fieldOrigin + row.path;
   const saved = cache.get(url);
   const fresh = saved && saved.expires > Date.now();

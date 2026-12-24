@@ -1116,7 +1116,29 @@ check("mixed groups preserve independently supported facts without padding",()=>
   assert.equal(result.claimChecks.removed,1);
 });
 const { mergeChats } = await import("../app/chat-sync.ts");
-const { statLines,itemClipboard } = await import("../app/player-language.ts");
+const { statLines,itemClipboard,cleanEnglish,englishQuestion } = await import("../app/player-language.ts");
+check("English prose repairs preserve instructions, IDs, protected spans and stats",()=>{
+  assert.ok(englishQuestion("How can I improve my gear?"));
+  for(const q of ["请用中文解释","Answer in Japanese","What does 抗性 mean?","Translate the following into Chinese"])
+    assert.equal(englishQuestion(q),false);
+  assert.equal(cleanEnglish("Raise your护甲 and that普通 stat. Get moreCold Resistance [3]."),
+    "Raise your Armour and that normal stat. Get more Cold Resistance [3].");
+  assert.equal(cleanEnglish("75%抗性 \x60抗性\x60 https://example.org/普通"),"75% resistance \x60抗性\x60 https://example.org/普通");
+});
+check("PoE2Way article paths are scoped and keep guide limits",()=>{
+  for(const p of ["keyword/burning","item/searing-flame-iii","mods/body-armours-str-dex-int"])
+    assert.equal(referenceLink("https://www.poe2way.com/db/"+p+"/en")?.tier,"guide");
+  for(const p of ["shop/offer/en","item/buy-currency/en","item/arc/en?next=redirect","item/foo%2Flogin/en","keyword/arc/en/redirect"])
+    assert.equal(referenceLink("https://www.poe2way.com/db/"+p),undefined);
+});
+check("equivalent stat wording preserves target, modifiers and conditions",()=>{
+  const row={index:8,url:"https://poe2db.tw/us/Example",snippet:"Cold damage taken is reduced by 20%."};
+  for(const s of ["You take 20% reduced cold damage","20% reduced cold damage taken"])
+    assert.equal(linkAnswer(s+" [8].",[row]).cited,1);
+  for(const s of ["You deal 20% reduced cold damage","You take 20% less cold damage","You take 20% reduced cold damage while moving","You take 20% reduced fire damage"])
+    assert.equal(linkAnswer(s+" [8].",[row]).cited,0);
+  assert.equal(linkAnswer("You gain 10% increased cast speed [8].",[{...row,snippet:"Cast speed is increased by 10%."}]).cited,1);
+});
 const { pageQuestions } = await import("../app/chat-starters.ts");
 check("private fields never enter public search or follow-up history",()=>{
   for(const text of ["我的验证码是示例","パスワードはサンプル","비밀번호는 예시입니다","mi contraseña es ...","mot de passe","稀有度：普通","account-bound items, my account: foo","账号绑定装备，验证码123"]) {

@@ -2,6 +2,32 @@ export function hasNonLatinText(text: string) {
   return /[^\p{Script=Latin}\P{L}]/u.test(text);
 }
 
+export function englishQuestion(question:string) {
+  if (/\b(?:chinese|japanese|korean|spanish|german|french|russian|portuguese|italian|translation|translate|bilingual|thai|polish|vietnamese|arabic|turkish|dutch|swedish)\b/i.test(question)) return false;
+  return !hasNonLatinText(question) &&
+    /\b(?:what|which|how|why|where|when|can|should|does|the|your|you|this|that|with|my|please|explain|compare|show|have|help)\b/i.test(question);
+}
+
+// Only translate known, whole game terms. Never delete unknown conditions,
+// modify a link or infer the meaning of a number from surrounding prose.
+const glossary = new Map(Object.entries({
+  抗性:"resistance",普通:"normal",伤害:"damage",傷害:"damage",生命:"life",魔力:"mana",
+  持续伤害:"damage over time",防御:"defence",装备:"gear",裝備:"gear",技能:"skill",
+  等级:"level",最大抗性:"maximum resistance",上限:"cap",攻击:"attack",暴击:"critical hit",
+  物理:"physical",火焰:"fire",冰霜:"cold",闪电:"lightning",混沌:"chaos",护盾:"shield",
+}));
+export function cleanEnglish(text:string) {
+  return text.split(/(https?:\/\/\S+|\x60[^\x60\n]*\x60)/g).map((part,i)=>i%2?part:part
+    .replace(/\p{Script=Han}+/gu,(term,offset)=>{
+      const replacement=glossary.get(term) ?? statAliases.get(term);
+      if(!replacement)return term;
+      return (/[a-z0-9%]/i.test(part[offset-1]??"")?" ":"")+replacement+
+        (/[a-z0-9]/i.test(part[offset+term.length]??"")?" ":"");
+    })
+    .replace(/\b(more|less|your|with|the|an|that|this|from|extra|maximum|increased|reduced)(?=[A-Z][a-z]{2,}\b)/g,"$1 ")
+  ).join("");
+}
+
 export function playerError(message: unknown, fallback: string) {
   return typeof message === "string" &&
     message.trim() &&
