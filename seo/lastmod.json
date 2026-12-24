@@ -1,19 +1,19 @@
 {
   "/tools": {
-    "hash": "cdff97029deb4802a9bb67246242c210b902d6d0e4c1d4b62eeff312dbefe9b7",
-    "date": "2026-12-23"
+    "hash": "9b5a733d87367adafdd8535e9872b0c31033880b596e051249fdfec108cedde2",
+    "date": "2026-12-24"
   },
   "/tools/item-analyzer": {
-    "hash": "ed8fc614b7173cd8919c02cd6369aa81657af9fbc61f6ad1be424335741736a4",
-    "date": "2026-12-23"
+    "hash": "ee41e8b11af456888745f3e71a8378cf36be5f4cbc2395cc119b2a5e2324c090",
+    "date": "2026-12-24"
   },
   "/market": {
-    "hash": "d754dc1301f331ddb1fe34755821e991059b9cbbe74e9d565637d560390ede24",
-    "date": "2026-12-23"
+    "hash": "08d94e56968161da5e81eb7b9dd8fd119fa481b4ee84a58780f43f25ec8a6ec1",
+    "date": "2026-12-24"
   },
   "/tools/anoint-calculator": {
-    "hash": "4af52df62f7d43bd9e0b8f7b0692a8b112f943f1db426c7a316e254dba4622b1",
-    "date": "2026-12-23"
+    "hash": "ddf31615960ecc722008f795261d2c496470c4edf988b6cbcc81c8c50d26a694",
+    "date": "2026-12-24"
   },
   "/": {
     "hash": "d9c50f16b90f1319de56f6b4aef9fddd0b4c7bbb70e9c9c72190e244841e3649",
@@ -24,8 +24,8 @@
     "date": "2026-12-22"
   },
   "/builds": {
-    "hash": "c1dc684fce81a8c8b6c036f9c60213a4695e9ac0b22baac31f2bd011cc95cc0d",
-    "date": "2026-12-21"
+    "hash": "ad11faac1df1b87a54852dc79f911d655f0ca799645f5c637d14c100a5a5ac24",
+    "date": "2026-12-24"
   },
   "/guides": {
     "hash": "818e5c7be1f6dbb289bb089f96873ec23e3e6043e6aed5932ab8b8489882f5a9",
@@ -44,48 +44,48 @@
     "date": "2026-12-22"
   },
   "/updates": {
-    "hash": "3d5de4c4fbdff341002026e4bf049568b6489e4c0305249e28ccf888fe50ca70",
-    "date": "2026-12-23"
+    "hash": "707d05c8cf591e4cf4e9c41aa60e1f7b07794aed11ada3fb47d5ec25ea86d52a",
+    "date": "2026-12-24"
   },
   "/database": {
     "hash": "c3bc835ecd16a66eccf3a7d68b6a769cc89934c37a1b95d9ac6e9b1465561712",
     "date": "2026-12-23"
   },
   "/database/essences": {
-    "hash": "82778523f9f225b4adba335c87b4c52926460a758bff03c62c09a599f8be80d1",
-    "date": "2026-12-23"
+    "hash": "3d7ed75f7ce363bdfa7c4cd4029a149fc7b2b2634aff14ac4c92afafa44c5dc3",
+    "date": "2026-12-24"
   },
   "/database/omens": {
     "hash": "851529ba00bade4844daf9bfde97141bd5ed986945ff40c385ff0ebce31296ee",
     "date": "2026-12-23"
   },
   "/database/augments": {
-    "hash": "4288fe572bf6c559da87ec4dc43d7b013d221b6725574bff5a64c616de0c9197",
-    "date": "2026-12-23"
+    "hash": "d4cd1ebdea8e12c362ae15b12527f1e635948ac8f72131b03be3fb4fed628cc3",
+    "date": "2026-12-24"
   },
   "/database/items": {
-    "hash": "096d937e8b0ed2b4c04f6b6507d6b3df9063c058fa37501dbe3e18b6702a3b82",
-    "date": "2026-12-23"
+    "hash": "e4b92bb825beff02d981160152fa339386192d62c62c2bf5bf7246b8cd96d2fd",
+    "date": "2026-12-24"
   },
   "/database/unique-items": {
-    "hash": "73e9f466dadfc5e58d9f5b9488f4a56c8b3b917445039601ac7eddc2db66194c",
-    "date": "2026-12-23"
+    "hash": "4dffc6c80093f83ae1fce6b99fa27e13c252cd47a9b7c95d62c3e70c776240d4",
+    "date": "2026-12-24"
   },
   "/database/skill-gems": {
-    "hash": "68524b68515312c5a725d3be3887794cc70fdbe19bfd88f564ea540e188e0c0a",
-    "date": "2026-12-23"
+    "hash": "991015d43d5c8b8421046078b98d7322df447f73738b2d3781162f09dc77c4a2",
+    "date": "2026-12-24"
   },
   "/database/support-gems": {
-    "hash": "33cb85a4e60accecf1b849fb504be70d83463e4a711942340ca4d5a2463b8d68",
-    "date": "2026-12-23"
+    "hash": "a6eac45ae52c1f333194f15e177e50afdf156b40141ee2f8e42569031ca65e67",
+    "date": "2026-12-24"
   },
   "/database/modifiers": {
-    "hash": "e6cf90fd34e14636a25c8a2d65c34b4e5f0bbbc64b995357ad3dac221c1a9624",
-    "date": "2026-12-22"
+    "hash": "6a2ff0f384a4a6baf6b55c95255f854736f6a335561dfc3348ce2ba88adfe066",
+    "date": "2026-12-24"
   },
   "/database/currency": {
-    "hash": "2bbac863c1a9545d07d2cf16486f7fa09aecb75227338a854fbd25e17d4f8014",
-    "date": "2026-12-23"
+    "hash": "edb2ee479733a417390b87d543001f52e08fec5c75b8ddfd320e1184e71ee01c",
+    "date": "2026-12-24"
   },
   "/database/bosses": {
     "hash": "f83dcf3947418e18e5694dcce45b4e4491a34da5cd6817fa0b2b152c9d016632",
@@ -176,16 +176,16 @@
     "date": "2026-12-21"
   },
   "/builds/ice-shot-deadeye": {
-    "hash": "16ba9967feeedb90a77e2a244644c86ee67d2da78d9841486d41fc00b6b107f2",
-    "date": "2026-12-23"
+    "hash": "019f1aaad2c39753a5468765631776ac0659723b84b6251490a6022ea5b330e6",
+    "date": "2026-12-24"
   },
   "/builds/rolling-slam-titan": {
-    "hash": "369d4b52993d0d19e4213fafc52dcc7d78fad561a289e000fdfca5e1dd439282",
-    "date": "2026-12-23"
+    "hash": "87657983498706652ec01a7011afc5187cc4a2c02cf6674a2f266f75044a77f8",
+    "date": "2026-12-24"
   },
   "/builds/arc-stormweaver": {
-    "hash": "e986ca2c51a36b53d5f10b1f3b0e84d6a81183192fc2fd081a8810ef4adc2433",
-    "date": "2026-12-23"
+    "hash": "5c656ad60fc371e8aea32f4b5167ebf5bd9fd17b39b84fa68a675ff8d283222e",
+    "date": "2026-12-24"
   },
   "/builds/guides/poison-shadow-infiltrator": {
     "hash": "362c6c7fb37829b70bbecd8f3ee2c804a5f4ad8b9fff006976c7bee4b6a43d2d",
