@@ -693,9 +693,12 @@ export async function adminUsage() {
 // reported usage and outstanding holds. Missing usage remains reserved until reset.
 let budgetReady: Promise<unknown> | undefined;
 async function budgetWindow() {
-  await (budgetReady ??= query(`CREATE TABLE IF NOT EXISTS ai_holds (
+  await (budgetReady ??= Promise.all([query(`CREATE TABLE IF NOT EXISTS ai_holds (
     id TEXT PRIMARY KEY, day INTEGER NOT NULL, tokens BIGINT NOT NULL
-  )`).catch(error=>{budgetReady=undefined;throw error;}));
+  )`),query(`CREATE TABLE IF NOT EXISTS ai_budget_limits (
+    id INTEGER PRIMARY KEY CHECK(id=1), daily BIGINT NOT NULL, monthly BIGINT NOT NULL,
+    revision INTEGER NOT NULL, updated_ms BIGINT NOT NULL
+  )`)]).catch(error=>{budgetReady=undefined;throw error;}));
   const now=new Date();
   const day=Math.floor(now.getTime()/dayMs);
   const month=Date.UTC(now.getUTCFullYear(),now.getUTCMonth(),1)/dayMs;
@@ -703,21 +706,44 @@ async function budgetWindow() {
     const n=Number(value);
     return Number.isSafeInteger(n) && n>0 ? n : fallback;
   }
-  return {day,month,daily:limit(process.env.AI_DAILY_TOKEN_LIMIT,500000),
-    monthly:limit(process.env.AI_MONTHLY_TOKEN_LIMIT,1000000)};
+  return {day,month,daily:limit(process.env.AI_DAILY_TOKEN_LIMIT,2000000),
+    monthly:limit(process.env.AI_MONTHLY_TOKEN_LIMIT,30000000)};
 }
 const totals=`SELECT COALESCE(SUM(CASE WHEN day=? THEN tokens ELSE 0 END),0) AS today,
   COALESCE(SUM(tokens),0) AS monthly_used FROM (
     SELECT day,total_tokens AS tokens FROM ai_token_usage WHERE day>=?
     UNION ALL SELECT day,tokens FROM ai_holds WHERE day>=?
   ) usage_rows`;
+const limitsSql = `SELECT COALESCE(b.daily,CAST(? AS BIGINT)) AS daily,
+  COALESCE(b.monthly,CAST(? AS BIGINT)) AS monthly, COALESCE(b.revision,0) AS revision,
+  b.updated_ms FROM (SELECT 1 AS id) seed LEFT JOIN ai_budget_limits b ON b.id=seed.id`;
+
+export function warningLevel(used:number,limit:number){
+  return [100,95,90,80].find(level=>used*100>=limit*level)??0;
+}
+
+export async function updateBudget(daily:number,monthly:number,revision:number){
+  if (![daily,monthly,revision].every(Number.isSafeInteger) || daily<1 || monthly<daily ||
+      monthly>1000000000 || revision<0) return false;
+  await budgetWindow();
+  const now=Date.now();
+  const changed=revision===0
+    ? await query("INSERT INTO ai_budget_limits(id,daily,monthly,revision,updated_ms) VALUES(1,?,?,1,?) ON CONFLICT(id) DO NOTHING RETURNING id",[daily,monthly,now])
+    : await query("UPDATE ai_budget_limits SET daily=?, monthly=?, revision=revision+1, updated_ms=? WHERE id=1 AND revision=? RETURNING id",[daily,monthly,now,revision]);
+  return changed.length===1;
+}
+
 export async function tokenBudget(){
   const w=await budgetWindow();
-  const [row]=await query<{today:string;monthly_used:string}>(totals,[w.day,w.month,w.month]);
+  const [row]=await query<{today:string;monthly_used:string;daily:string;monthly:string;revision:number;updated_ms:string|null}>(
+    "SELECT * FROM ("+totals+") u CROSS JOIN ("+limitsSql+") b",[w.day,w.month,w.month,w.daily,w.monthly]);
+  w.daily=Number(row.daily);
+  w.monthly=Number(row.monthly);
   const today=Number(row.today), used=Number(row.monthly_used);
   // Keep enough headroom for a typical researched turn before selling access.
   const pauseSales=Math.min(w.daily-today,w.monthly-used)<12000;
-  return {...w,today,used,pauseSales,warning:today>=w.daily*.8 || used>=w.monthly*.8,
+  const level=Math.max(warningLevel(today,w.daily),warningLevel(used,w.monthly));
+  return {...w,today,used,pauseSales,level,revision:row.revision,updated:Number(row.updated_ms),warning:level>0,
     blocked:today>=w.daily || used>=w.monthly};
 }
 export async function reserveTokens(tokens:number){
@@ -725,8 +751,8 @@ export async function reserveTokens(tokens:number){
   const w=await budgetWindow();
   const id=randomUUID();
   const sql=`INSERT INTO ai_holds(id,day,tokens)
-    SELECT ?,?,? FROM (${totals}) cost WHERE today<=? AND monthly_used<=? RETURNING id`;
-  const params=[id,w.day,tokens,w.day,w.month,w.month,w.daily-tokens,w.monthly-tokens];
+    SELECT ?,?,? FROM (${totals}) cost CROSS JOIN (${limitsSql}) limits WHERE today<=daily-? AND monthly_used<=monthly-? RETURNING id`;
+  const params=[id,w.day,tokens,w.day,w.month,w.month,w.daily,w.monthly,tokens,tokens];
   const pool=billingPool();
   if(!pool) return (await query(sql,params)).length?id:undefined;
   const client=await pool.connect();
@@ -931,4 +957,28 @@ export async function anonymousTurns(requestedPage=1,size:AdminSize=50){
     WHERE q.day>=? ORDER BY q.day DESC,q.id DESC LIMIT ? OFFSET ?`,
     [since,size,(page-1)*size]);
   return {rows,count,page,pages};
+}
+
+// Match the per-request price frozen at dispatch, including cached input discounts.
+export async function budgetReport(){
+  const b=await tokenBudget();
+  await ensureLedger();
+  const rows=await query<{period:string;cost:string;priced:string}>(
+    `SELECT CASE WHEN created_ms>=? THEN 'today' ELSE 'prior' END AS period,
+      SUM(cost_units) AS cost, SUM(total_tokens) AS priced
+     FROM ai_request_usage WHERE created_ms>=? AND created_ms<? AND calls>0 AND cost_units IS NOT NULL
+     GROUP BY 1`,[b.day*dayMs,b.month*dayMs,(b.day+1)*dayMs]);
+  const holds=await query<{today:string;monthly:string}>(
+    "SELECT SUM(CASE WHEN day=? THEN tokens ELSE 0 END) AS today, SUM(tokens) AS monthly FROM ai_holds WHERE day>=?",[b.day,b.month]);
+  function period(month:boolean){
+    const used=month?b.used:b.today;
+    const limit=month?b.monthly:b.daily;
+    const sample=rows.filter(r=>month||r.period==="today");
+    const priced=sample.reduce((n,r)=>n+Number(r.priced),0);
+    const cost=sample.reduce((n,r)=>n+Number(r.cost),0)/1e8;
+    return {used,limit,remaining:Math.max(0,limit-used),level:warningLevel(used,limit),
+      held:Number(month?holds[0].monthly:holds[0].today),priced,cost,
+      forecast:priced?cost*limit/priced:null};
+  }
+  return {...b,periods:[period(false),period(true)]};
 }

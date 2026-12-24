@@ -423,3 +423,34 @@ console.log("PASS: concurrent budget admission, monthly limit, warning, one-call
     "PASS: request accounts, cached pricing, status, retention, UTC+8 filters and pagination",
   );
 }
+
+{
+  const {updateBudget,budgetReport,warningLevel}=await import("../app/billing/store.ts");
+  delete process.env.AI_DAILY_TOKEN_LIMIT;
+  delete process.env.AI_MONTHLY_TOKEN_LIMIT;
+  const b=await budgetReport();
+  assert.deepEqual([b.daily,b.monthly,b.revision],[2000000,30000000,0]);
+  assert.deepEqual([79,80,89,90,94,95,100,101].map(n=>warningLevel(n,100)),[0,80,80,90,90,95,100,100]);
+  for(const pair of [[0,1],[2,1],[1.1,5],[1,1000000001]])assert.equal(await updateBudget(...pair,0),false);
+  const cap=b.used+100;
+  assert.equal(await updateBudget(b.today+100,cap,0),true);
+  assert.equal(await updateBudget(1,1,0),false);
+  assert.equal(await reserveTokens(101),undefined);
+  const hold=await reserveTokens(100);
+  assert.ok(hold);
+  const full=await budgetReport();
+  assert.ok(full.blocked);
+  assert.equal(full.periods[0].remaining,0);
+  assert.equal(full.periods[0].held,b.periods[0].held+100);
+  assert.equal(full.periods[0].cost,b.periods[0].cost);
+  assert.equal(await updateBudget(2000000,30000000,1),true);
+  assert.equal(await updateBudget(1,1,1),false);
+  await releaseTokens(hold);
+  const after=await budgetReport();
+  assert.equal(after.today,b.today);
+  assert.equal(after.used,b.used);
+  assert.equal(after.revision,2);
+  assert.ok(after.periods[1].cost>0);
+  assert.ok(after.periods[1].forecast>0);
+  console.log("PASS: editable daily and monthly budgets, stale writes, thresholds, holds and cost estimates");
+}

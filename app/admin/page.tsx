@@ -1,12 +1,13 @@
 import {
   Activity,
+  Gauge,
   CreditCard,
   ShieldCheck,
   Users,
   MessagesSquare,
   HeartPulse,
 } from "lucide-react";
-import { adminMemberCount, adminUsage } from "../billing/store";
+import { adminMemberCount, adminUsage, tokenBudget } from "../billing/store";
 import { billingConfig } from "../billing/waffo";
 import { AdminLogin, LegacySection } from "./AdminLogin";
 import { AdminPage, adminSession, number } from "./AdminPage";
@@ -33,10 +34,11 @@ export default async function Overview() {
 
   const { internalAdapter } = await auth.$context;
   const billing = billingConfig();
-  const [registrations, memberCount, usage] = await Promise.all([
+  const [registrations, memberCount, usage, budget] = await Promise.all([
     internalAdapter.countTotalUsers([{ field: "role", value: "player" }]),
     adminMemberCount(billing?.scope),
     adminUsage(),
+    tokenBudget().catch(() => null),
   ]);
   const total = usage.reduce((sum, row) => sum + Number(row.total_tokens), 0);
   return (
@@ -74,6 +76,33 @@ export default async function Overview() {
         </a>
       </div>
 
+      <a
+        href="/admin/budget"
+        className={s.health}
+        style={{ display: "block" }}
+        data-warning={!budget || budget.warning || budget.pauseSales}
+      >
+        <strong>
+          <Gauge size={17} aria-hidden /> 预算管理 ·{" "}
+          {budget
+            ? budget.blocked
+              ? "预算已耗尽"
+              : budget.pauseSales
+                ? "余额偏低，暂停新订阅"
+                : budget.warning
+                  ? budget.level + "% 用量预警"
+                  : "用量正常"
+            : "读取失败"}{" "}
+          →
+        </strong>
+        {budget && (
+          <p>
+            今日剩余 {number.format(Math.max(0, budget.daily - budget.today))} ·
+            本月剩余 {number.format(Math.max(0, budget.monthly - budget.used))}{" "}
+            Token
+          </p>
+        )}
+      </a>
       <div className={s.shortcuts}>
         <a href="/admin/quality">
           <MessagesSquare size={20} />

@@ -1,5 +1,6 @@
 import {
   Activity,
+  Gauge,
   CreditCard,
   LayoutDashboard,
   ListChecks,
@@ -11,6 +12,7 @@ import s from "./admin.module.css";
 const sections = [
   ["overview", "/admin", "管理首页", LayoutDashboard],
   ["calls", "/admin/ai-usage", "AI 调用记录", ListChecks],
+  ["budget", "/admin/budget", "预算管理", Gauge],
   ["users", "/admin/users", "注册用户", Users],
   ["members", "/admin/members", "订阅会员", CreditCard],
   ["quality", "/admin/quality", "回答质量与检索效率", MessagesSquare],

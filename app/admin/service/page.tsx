@@ -106,9 +106,12 @@ async function ServiceHealth() {
             ? "预算耗尽，已暂停调用及新订阅"
             : budget.pauseSales
               ? "可用预算不足 12,000 Token，暂停新订阅"
-              : "已达到预算的 80%"}
+              : "已触发 " + budget.level + "% 预算预警"}
         </strong>
       )}
+      <p>
+        <a href="/admin/budget">查看费用与调整预算 →</a>
+      </p>
       {showWarning && (
         <strong role="alert">已达到预警线，请尽快核对免费额度和有效期。</strong>
       )}
