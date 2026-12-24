@@ -383,7 +383,7 @@ function Home() {
     [
       "Can I ask about a game screenshot?",
       settings.vision
-        ? "Use + to attach one PNG, JPEG or WebP up to 4 MB. Ask about it alongside your recent conversation. The assistant can check game data and search the web. Choose Extract stats only to read gear values without analysis. Crop out personal details first."
+        ? "Use + to attach one PNG, JPEG or WebP up to 4 MB. Ask about it alongside your recent conversation. The assistant can check game data and search the web. Open the preview and choose Extract stats only to read gear values without analysis. Crop out personal details first."
         : "Image uploads are disabled. Paste your item stats into the chat instead.",
     ],
     [

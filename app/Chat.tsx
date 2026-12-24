@@ -11,6 +11,7 @@ import {
 import { cardHref, cardIndex, cardKinds, matchCards, type AnswerCard } from "./answer-cards";
 import { revealEnd, revealStops } from "./chat-reveal";
 import { createPortal } from "react-dom";
+import Image from "next/image";
 import { usePathname } from "next/navigation";
 import {
   ArrowUp,
@@ -781,6 +782,7 @@ function ChatWorkspace({
     document.addEventListener("visibilitychange",finish);
     return ()=>{clearInterval(timer);document.removeEventListener("visibilitychange",finish);};
   },[activeReveal]);
+  const photoPreview = useRef<HTMLDialogElement>(null);
   const limitDialog = useRef<HTMLDialogElement>(null);
   const limitTitle = useId();
   const input = useRef<HTMLTextAreaElement>(null),
@@ -1278,6 +1280,7 @@ function ChatWorkspace({
       onKeyDown={(e) => {
         if (
           e.key === "Escape" &&
+          !photoPreview.current?.open &&
           !limitDialog.current?.open &&
           (full || sidebar)
         ) {
@@ -1510,8 +1513,11 @@ function ChatWorkspace({
             const writing=activeReveal===m;
             return m.role === "user" ? (
               <div key={i} className={s.playerLine}>
-                <p className={s.bubble}>{m.screenshot && <span className={s.imageTag}><ImageIcon size={15}/> Screenshot</span>}{m.content}</p>
-                <span aria-hidden="true" />
+                <p className={s.bubble}>
+                  {m.screenshot && <ImageIcon className={s.imageTag} size={17} role="img" aria-label="Screenshot attached" />}
+                  {m.content}
+                </p>
+                <span className={s.playerAvatar} aria-hidden="true" />
               </div>
             ) : (
               <div key={i} className={s.answer}>
@@ -1675,14 +1681,21 @@ function ChatWorkspace({
           {file && (
             <div className={s.attachment}>
               <button type="button" aria-label="Open preview" disabled={!url}
-                onClick={() => window.open(url, "_blank", "noopener,noreferrer")}>
+                onClick={() => photoPreview.current?.showModal()}>
                 <span className={s.thumb} style={{ backgroundImage: "url(" + url + ")" }} />
               </button>
-              <div>
-                <strong>Screenshot</strong>
-                <small>Remove personal details first. Tencent Cloud analyzes the image and can search for game information.</small>
-                <button type="button" disabled={!!busy} onClick={readImage}>Extract stats only</button>
-              </div>
+              <dialog ref={photoPreview} className={s.photoPreview} aria-label="Screenshot preview">
+                {url && <Image unoptimized src={url} alt="Selected screenshot" width={1200} height={900} />}
+                <div>
+                  <button type="button" disabled={!!busy} onClick={() => {
+                    photoPreview.current?.close();
+                    void readImage();
+                  }}>Extract stats only</button>
+                  <button type="button" aria-label="Close preview" onClick={() => photoPreview.current?.close()}>
+                    <X size={20} />
+                  </button>
+                </div>
+              </dialog>
               <button type="button" aria-label="Remove screenshot" disabled={!!busy}
                 onClick={() => { attach(undefined); warn(""); input.current?.focus(); }}><X size={18}/></button>
             </div>
