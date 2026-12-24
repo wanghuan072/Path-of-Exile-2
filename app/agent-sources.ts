@@ -734,7 +734,10 @@ export function linkAnswer(
     return " I couldn't confirm a matching player report.";
   });
   const view = citationView(guarded, ordered);
-  const answer = readableParagraphs(view.body.trim());
+  // A removed citation must not leave prose pointing to a nonexistent link.
+  const prose = view.cited ? view.body : view.body.replace(
+    /[ \t]+(?:in|from|according to) (?:the )?(?:linked|supplied|provided) (?:community |game )?(?:reference|guide|source|excerpt)(?=[.,;: ]|$)/gi,"");
+  const answer = readableParagraphs(prose.trim());
   if (!answer) throw Error("Empty answer after removing unsupported links.");
   const sources = view.entries.map((e) => e.source);
   for (const [i, source] of sources.slice(0, view.cited).entries())

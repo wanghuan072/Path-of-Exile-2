@@ -146,6 +146,13 @@ export function articleCandidate(value: unknown) {
   )
     return;
   const path = u.pathname;
+  // Search can return localized records. Only probe the same public slug,
+  // using the fixed English origin and the existing no-redirect HTML check.
+  if (/^(?:www\.)?poe2way\.com$/.test(u.host)) {
+    const record = path.match(/^\/db\/(keyword|item|mods)\/([a-z0-9][a-z0-9-]{1,100})\/(zh-(?:Hant|Hans)|zh|en)\/?$/i);
+    if (!record || (record[3]==="en" && u.protocol==="https:")) return;
+    return referenceLink("https://www.poe2way.com/db/"+record[1]+"/"+record[2]+"/en")?.url;
+  }
   if (u.protocol === "https:") {
     if (u.host !== "poe2database.com" || !referenceLink(value)) return;
     const english = path.replace(
@@ -241,6 +248,7 @@ export async function verifiedSearchRows(rows: unknown[], signal: AbortSignal) {
             title: new URL(url).pathname
               .split("/")
               .filter(Boolean)
+              .filter(segment=>segment!=="en")
               .pop()
               ?.replace(/[-_]/g, " "),
             name: undefined,

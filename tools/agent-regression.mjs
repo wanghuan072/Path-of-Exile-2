@@ -574,6 +574,13 @@ check("quality states cannot hide rejection, omissions or repair", () => {
     assert.equal(reviewStatus(attempted, accepted, flags), status);
 });
 const { articleCandidate } = await import("../app/agent-enrichment.ts");
+check("localized public records only resolve to the same English article",()=>{
+  assert.equal(articleCandidate("https://www.poe2way.com/db/item/searing-flame-iii/zh-Hant"),"https://www.poe2way.com/db/item/searing-flame-iii/en");
+  assert.equal(articleCandidate("http://poe2way.com/db/keyword/burning/en"),"https://www.poe2way.com/db/keyword/burning/en");
+  for(const bad of ["https://poe2way.com/db/item/redirect/zh-Hans","https://shop.poe2way.com/db/item/arc/zh","https://poe2way.com/db/item/arc/zh?redirect=bad"])
+    assert.equal(articleCandidate(bad),undefined);
+  assert.equal(linkAnswer("Check the level in the supplied reference [4].",[]).answer,"Check the level.");
+});
 const { validatedIndex, validatedFeedback, forumTitles, symptomOf } =
   await import("../app/forum-index.ts");
 const { archivedReports } = await import("../app/community-search.ts");
