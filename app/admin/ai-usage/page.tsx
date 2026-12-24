@@ -1,8 +1,6 @@
-import { headers } from "next/headers";
-import { redirect } from "next/navigation";
-import { getSessionCookie } from "better-auth/cookies";
+import { requireAdmin } from "../AdminPage";
 import { ArrowLeft, RefreshCw } from "lucide-react";
-import { getAuth } from "../../auth/server";
+
 import { anonymousTurns, requestLedger } from "../../billing/store";
 import { AdminSignOut } from "../AdminLogin";
 import s from "../admin.module.css";
@@ -52,10 +50,7 @@ export default async function Usage({
 }: {
   searchParams: Promise<Record<string, string | string[] | undefined>>;
 }) {
-  const h = await headers();
-  const auth = getSessionCookie(h) ? getAuth() : undefined;
-  const session = await auth?.api.getSession({ headers: h });
-  if (!auth || session?.user.role !== "superadmin") redirect("/admin");
+  const auth = await requireAdmin();
   const params = await searchParams;
   const read = (k: string) =>
     typeof params[k] === "string" ? params[k].trim().slice(0, 128) : "";

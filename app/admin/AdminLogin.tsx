@@ -3,7 +3,7 @@
 import { createAuthClient } from "better-auth/react";
 import { usernameClient } from "better-auth/client/plugins";
 import { useRouter } from "next/navigation";
-import { useState, type FormEvent } from "react";
+import { useEffect, useState, type FormEvent } from "react";
 import s from "./admin.module.css";
 
 const auth = createAuthClient({ plugins: [usernameClient()] });
@@ -42,9 +42,7 @@ export function AdminLogin({ hasSession }: { hasSession: boolean }) {
 
   return (
     <form className={s.loginForm} onSubmit={submit}>
-      {hasSession && (
-        <p role="status">当前账号没有管理员权限。</p>
-      )}
+      {hasSession && <p role="status">当前账号没有管理员权限。</p>}
       <label>
         用户名
         <input name="username" autoComplete="username" required />
@@ -95,4 +93,23 @@ export function AdminSignOut() {
       )}
     </div>
   );
+}
+
+export function LegacySection() {
+  useEffect(() => {
+    const routes = new Map([
+      ["#users", "/admin/users"],
+      ["#members", "/admin/members"],
+      ["#quality", "/admin/quality"],
+      ["#usage", "/admin/service"],
+    ]);
+    const go = () => {
+      const url = routes.get(window.location.hash);
+      if (url) window.location.replace(url);
+    };
+    go();
+    window.addEventListener("hashchange", go);
+    return () => window.removeEventListener("hashchange", go);
+  }, []);
+  return null;
 }

@@ -566,53 +566,57 @@ export async function qualityStats(){
   return {summary,trend,rejected:[...rejected],fallback:[...fallback],sites:[...sites].sort((a,b)=>b[1]-a[1]).slice(0,10)};
 }
 
-export async function adminBillingStats(scope?: string) {
-  const today = Math.floor(Date.now() / dayMs);
-  const since = today - 29;
-  const [members, counts, usage] = await Promise.all([
-    scope
-      ? query<{
-          user_id: string;
-          order_id: string;
-          state: string;
-          expires_at: string;
-        }>(
-          `
+export async function adminMemberCount(scope?: string, now = Date.now()) {
+  const counts = scope
+    ? await query<{ total: string }>(
+        `SELECT COUNT(DISTINCT user_id) AS total FROM subscriptions
+      WHERE scope = ? AND expires_at > ? AND state IN ('active','canceling','past_due')`,
+        [scope, now],
+      )
+    : [];
+  return Number(counts[0]?.total ?? 0);
+}
+export async function adminMembers(scope?: string, requestedPage = 1) {
+  const now = Date.now();
+  const count = await adminMemberCount(scope, now);
+  const pages = Math.max(1, Math.ceil(count / 50));
+  const page = Math.max(1, Math.min(Math.floor(requestedPage || 1), pages));
+  const members = scope
+    ? await query<{
+        user_id: string;
+        order_id: string;
+        state: string;
+        expires_at: string;
+      }>(
+        `
       SELECT s.user_id, s.order_id, s.state, s.expires_at FROM subscriptions s
       WHERE s.scope = ? AND s.expires_at > ? AND s.state IN ('active','canceling','past_due')
       AND s.order_id = (SELECT t.order_id FROM subscriptions t
         WHERE t.scope=s.scope AND t.user_id=s.user_id AND t.state IN ('active','canceling','past_due')
         ORDER BY t.expires_at DESC, t.order_id DESC LIMIT 1)
-      ORDER BY s.expires_at DESC LIMIT 50`,
-          [scope, Date.now()],
-        )
-      : [],
-    scope
-      ? query<{ total: string }>(
-          `SELECT COUNT(DISTINCT user_id) AS total FROM subscriptions
-      WHERE scope = ? AND expires_at > ? AND state IN ('active','canceling','past_due')`,
-          [scope, Date.now()],
-        )
-      : [],
-    query<{
-      day: number;
-      model: string;
-      calls: string;
-      input_tokens: string;
-      output_tokens: string;
-      total_tokens: string;
-    }>(
-      `
+      ORDER BY s.expires_at DESC, s.order_id DESC LIMIT 50 OFFSET ?`,
+        [scope, now, (page - 1) * 50],
+      )
+    : [];
+  return { members, count, page, pages };
+}
+export async function adminUsage() {
+  const since = Math.floor(Date.now() / dayMs) - 29;
+  return query<{
+    day: number;
+    model: string;
+    calls: string;
+    input_tokens: string;
+    output_tokens: string;
+    total_tokens: string;
+  }>(
+    `
       SELECT day, model, SUM(calls) AS calls, SUM(input_tokens) AS input_tokens,
         SUM(output_tokens) AS output_tokens, SUM(total_tokens) AS total_tokens
       FROM ai_token_usage WHERE day >= ? GROUP BY day, model ORDER BY day DESC, model ASC`,
-      [since],
-    ),
-  ]);
-  return { members, memberCount: Number(counts[0]?.total ?? 0), usage };
+    [since],
+  );
 }
-
-
 // UTC budget shared across all models and instances. Admission includes historical
 // reported usage and outstanding holds. Missing usage remains reserved until reset.
 let budgetReady: Promise<unknown> | undefined;
