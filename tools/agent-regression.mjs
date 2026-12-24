@@ -1463,6 +1463,19 @@ check("a guide can supply a matching qualitative claim but not an invented stat"
   const msg="Frost Wall lasts 6 seconds by default.";
   assert.equal(bindRules(msg,[{...primaryPatch,name:"Patch 0.3.0"}],live,audit),msg);
 });
+check("patch suffixes, incomplete transitions and duplicate repairs preserve version, subject and units",()=>{
+  const docs=[primaryPatch],audit={checked:0,rejected:0};
+  const suffix="Frost Wall's base duration changed from 3 seconds to 6 seconds in patch 1.0.0.";
+  for(const text of [suffix,"In patch 1.0.0, the base duration of Frost Wall changed from 6 seconds [D1]. "+suffix]){
+    const fixed=bindRules(text,docs,live,audit);
+    assert.equal((fixed.match(/changed from/g)??[]).length,1);
+    const verified=linkAnswer(fixed,[],[],new Map(),docs,[],live);
+    assert.equal(verified.citedByChannel.patch,1);
+    assert.match(verified.answer,/3 seconds to 6 seconds/);
+  }
+  for(const text of ["In patch 1.0.1, the base duration of Frost Wall changed from 6 seconds.","In patch 1.0.0, the base duration of Ice Wall changed from 6 seconds."])
+    assert.equal(bindRules(text,docs,live,audit),text);
+});
 check("official patch index is version bound",()=>{
   assert.deepEqual(patchPassages(["Armour"],{targets:["99.8"]}),[]);
 });

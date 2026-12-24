@@ -208,6 +208,8 @@ function sentenceKey(s: string) {
     .replace(/^(.+?)(?:'s|’s) base duration is (\d+(?:\.\d+)?) seconds?$/,"$1 lasts $2 seconds by default")
     .replace(/^the base duration of (.+?) is (\d+(?:\.\d+)?) seconds?$/,"$1 lasts $2 seconds by default")
     .replace(/^(.+?) has a base duration of (\d+(?:\.\d+)?) seconds?$/,"$1 lasts $2 seconds by default")
+    .replace(/^(.+ changed from [\d.]+(?:%| seconds?) to [\d.]+(?:%| seconds?)) in patch (\d+\.\d+\.\d+[a-z]?)$/,"in patch $2, $1")
+    .replace(/^(in patch [\d.]+[a-z]?, )the base duration of ([a-z '’-]+) changed from /,"$1$2's base duration changed from ")
     .replace(/, and /g," and ")
     .replace(/\b(?:lasts for|has a duration of) (\d+(?:\.\d+)?) seconds?\b/g,"lasts $1 seconds")
     .replace(/\b(?:increased|raised) from (\d+(?:\.\d+)?)(%| seconds?) to (\d+(?:\.\d+)?)\2$/g,
@@ -326,13 +328,35 @@ export function bindRules(body:string, pages:GamePage[], plan:VersionPlan, audit
     const options=rules.get(shape(s));
     return options?.size===1?[...options.values()][0]:undefined;
   };
+  // For an incomplete "from X" followed by the full update, keep exactly
+  // one verified transition. Require the same subject, patch and unit.
+  const seenChanges=new Set<string>();
   let expanded=false;
   return body.replace(/(^|(?<=\.\s)|(?<=\n))([ \t]*(?:(?:[-•]|\d+[.)])\s+)?)([^\n]+?)\.(?=\s|$)/gm,(raw,start,prefix,content)=>{
     if(/https?:|[\[\]]/i.test(content.replace(/\[D\d+\]/gi,"")))return raw;
     const clean=content.replace(/\s*\[D\d+\]$/i,"").replace(/\*\*/g,"").trim();
     if(!clean || clean.length>450)return raw;
     if(/^(?:your|my|our|you|i|we)\b/i.test(clean))return raw;
+    const partial=sentenceKey(clean).match(/^(in patch [\d.]+[a-z]?, .+ changed from )[\d.]+(%| seconds)$/);
+    if(partial){
+      const expected=partial[1]+"#"+partial[2]+" to #"+partial[2];
+      const group=rules.get(expected);
+      if(group?.size===1){
+        const entry=[...group.values()][0];
+        const key=sentenceKey(entry.text);
+        stats.incomplete=(stats.incomplete??0)+1;
+        audit.rejected++;
+        if(seenChanges.has(key))return "";
+        seenChanges.add(key);
+        return start+prefix+entry.text.slice(0,-1)+" ["+entry.id+"].";
+      }
+    }
     const simple=lookup(clean);
+    if(simple && /^in patch .* changed from /.test(sentenceKey(simple.text))){
+      const key=sentenceKey(simple.text);
+      if(seenChanges.has(key))return "";
+      seenChanges.add(key);
+    }
     const parts=simple?[clean]:clean.split(/,? and (?=[A-Z])/);
     if(parts.length>2 || (!simple && parts.length!==2))return raw;
     const matches=parts.map((s:string)=>lookup(s));
