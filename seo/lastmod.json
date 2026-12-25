@@ -16,16 +16,16 @@
     "date": "2026-12-24"
   },
   "/": {
-    "hash": "84e777df48b2af70ecccec3329ace7adbcf5006ba9955c0e9b9aa7cae2dd7279",
-    "date": "2026-12-24"
+    "hash": "1d5a18d6838d6363454dfe45a667c9a5d2d18bbb7b0e20e8b482023ad5b876a8",
+    "date": "2026-12-25"
   },
   "/classes": {
-    "hash": "57c6ecdf519ba92b4d1f5ee5dffb9e51441d49a2443402da49f15f3f268745c7",
-    "date": "2026-12-24"
+    "hash": "867925fa46a9d3e7781c6b3fc071d1e9411970ba4225b31f32cd22046ccca14d",
+    "date": "2026-12-25"
   },
   "/builds": {
-    "hash": "89a7461941822f53e8ecd40538a2b2f4c55cbb4b4372fe7c96f45f8cd4222e08",
-    "date": "2026-12-24"
+    "hash": "b73c95e91982b82d1d999e43df7ebc4d1c54bc5d0e6f2704bd0c33972ea638a7",
+    "date": "2026-12-25"
   },
   "/guides": {
     "hash": "818e5c7be1f6dbb289bb089f96873ec23e3e6043e6aed5932ab8b8489882f5a9",
@@ -44,12 +44,12 @@
     "date": "2026-12-23"
   },
   "/updates": {
-    "hash": "57d91bbee7d86aca2cb096fe3f95c3bf7d52bf3615d239c674a30e1f07f50c20",
+    "hash": "19e98c96d2292f9062b1199460682daa6daee9c5bb8bc114eaeec3f036954371",
     "date": "2026-12-25"
   },
   "/database": {
-    "hash": "cb3466c663e26530fb59147403ff051f7d889b356a33b864d02e856ad53e302e",
-    "date": "2026-12-24"
+    "hash": "4586075635472e600f8f219973b706143e451d45b06167420895234e6e1496be",
+    "date": "2026-12-25"
   },
   "/database/essences": {
     "hash": "fb5fbda173db8ad82f21794333b6d743fb0b951807947b70aa26ad26a2b23baf",
@@ -64,28 +64,28 @@
     "date": "2026-12-24"
   },
   "/database/items": {
-    "hash": "ec6c96deda838e89ca2a8d4a36883c8a2dc7e14b5c849d5052455af12756b412",
-    "date": "2026-12-24"
+    "hash": "b0488d790e9b7972315eec4c3eb3c760e4dab2257f5770314191fbb7ec4debb5",
+    "date": "2026-12-25"
   },
   "/database/unique-items": {
-    "hash": "14239faa4ba5ab662326c959ef8f0fcf64ae3c15d1d509cc584511137b282ab4",
-    "date": "2026-12-24"
+    "hash": "c335d6c7980924aea0c4eed9d5399b1036324c8afac7fc7a87026fe4c0eafc3a",
+    "date": "2026-12-25"
   },
   "/database/skill-gems": {
-    "hash": "e150b47ce9a1f547282cf433bb0d55f70e2a85d37fe850df893ea6b761a1ed69",
-    "date": "2026-12-24"
+    "hash": "a92b8db41e111ddfeb5c455c56ad455fcacf29ad4d336562521c35beac02aba5",
+    "date": "2026-12-25"
   },
   "/database/support-gems": {
-    "hash": "56c8569d6a96ae9fcfebc85ae8c773e3e07bfdba1318ebffcaf3fa708fd077b2",
-    "date": "2026-12-24"
+    "hash": "240de3e56cd67fbc2fafd4ccaf7f1b714dfec7f9b12215e1cdc1a03102c14786",
+    "date": "2026-12-25"
   },
   "/database/modifiers": {
-    "hash": "e4e37198273c2955515df2bb07439bce61d451689b783a29122a97638e7c8be8",
-    "date": "2026-12-24"
+    "hash": "dedecf509a75052351970003ff1c98d4ad68d9e3071f30d21f33bbee63b0f715",
+    "date": "2026-12-25"
   },
   "/database/currency": {
-    "hash": "8ca77917fbb081feb97c7bfcec96f65d514651b75153a8a596dd3d0fecac0e82",
-    "date": "2026-12-24"
+    "hash": "1c27a29522f33f32a8f48d890c4d7ee744758896b13c40442e23fdeb8150359a",
+    "date": "2026-12-25"
   },
   "/database/bosses": {
     "hash": "f83dcf3947418e18e5694dcce45b4e4491a34da5cd6817fa0b2b152c9d016632",

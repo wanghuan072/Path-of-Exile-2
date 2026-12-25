@@ -67,7 +67,7 @@
   border-top-color: #7b707f;
 }
 .cards > a:hover,
-.iconRow a:is(:hover, [aria-current]) {
+.iconRow button:is(:hover, [aria-current]) {
   background: linear-gradient(145deg, #443421, #101618);
   border-color: #e1b672;
 }
@@ -132,7 +132,7 @@
   grid-template-columns: repeat(auto-fit, minmax(96px, 1fr));
   gap: 7px;
 }
-.iconRow a {
+.iconRow button {
   display: grid;
   justify-items: center;
   align-content: end;
@@ -171,7 +171,7 @@
 .table tr:hover {
   background: #252728;
 }
-.table td a {
+.table td :is(a,.action) {
   display: inline-block;
   margin-right: 9px;
   font-size: 14px;
@@ -229,3 +229,13 @@
     border-color: #e1b672;
   }
 }
+
+.work .action {
+  border: none;
+  background: transparent;
+  color: #ebc583;
+  padding: 0;
+  cursor: pointer;
+}
+.work .action:hover { color: #fff1bd; }
+.iconRow button { cursor:pointer; color:#ebc583; }

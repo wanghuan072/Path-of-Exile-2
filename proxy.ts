@@ -1,3 +1,5 @@
+import { getSessionCookie } from "better-auth/cookies";
+import { publicView } from "./app/catalog-routing";
 import { redirects } from "./seo/tdk";
 import { additions } from "./app/directory";
 let passives: Map<string, number> | undefined;
@@ -36,7 +38,6 @@ export function proxy(req: NextRequest) {
       308,
     );
   }
-  if (Object.hasOwn(additions, path)) return;
   if (
     path === "/database/bosses" &&
     req.nextUrl.searchParams.get("view") === "campaign"
@@ -53,6 +54,27 @@ export function proxy(req: NextRequest) {
       new URL("/database/bosses/endgame", req.url),
       307,
     );
+  if (path.startsWith("/catalog-render/"))
+    return new Response(null, {
+      status: 404,
+      headers: { "X-Robots-Tag": "noindex" },
+    });
+  const input = new URLSearchParams(req.nextUrl.searchParams);
+  input.delete("_rsc");
+  const view = publicView(path, input);
+  if (view) {
+    const target = req.nextUrl.clone();
+    if (view.redirect !== undefined) {
+      target.search = view.redirect;
+      return NextResponse.redirect(target, 307);
+    }
+    // Never serve a shared account header to a signed-in player.
+    if (getSessionCookie(req.headers)) return;
+    target.pathname = "/catalog-render/" + view.kind + "/" + view.part;
+    target.search = "";
+    return NextResponse.rewrite(target);
+  }
+  if (Object.hasOwn(additions, path)) return;
   if (catalogList(path))
     return NextResponse.redirect(new URL(publicHref(path), req.url), 307);
   if (

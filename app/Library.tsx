@@ -299,7 +299,7 @@ function BuildFinder({ p }: { p: Filters }) {
       </Banner>
       <nav className={s.classRail} aria-label="Build classes">
         <a
-          href={listLink({ class: "", ascendancy: "", page: "" })}
+          rel="nofollow" href={listLink({ class: "", ascendancy: "", page: "" })}
           aria-current={!p.class ? "page" : undefined}
         >
           All Classes
@@ -307,7 +307,7 @@ function BuildFinder({ p }: { p: Filters }) {
         {classes.map((entry) => (
           <a
             key={entry.id}
-            href={listLink({
+            rel="nofollow" href={listLink({
               class: slug(entry.name),
               ascendancy: "",
               page: "",
@@ -427,7 +427,7 @@ function BuildFinder({ p }: { p: Filters }) {
         {pageCount > 1 && (
           <nav className={s.pagination} aria-label="Build pages">
             {page > 1 && (
-              <a href={listLink({ page: page === 2 ? "" : String(page - 1) })}>
+              <a rel={Object.keys(p).some(k=>k!=="page" && p[k])?"nofollow":undefined} href={listLink({ page: page === 2 ? "" : String(page - 1) })}>
                 Previous
               </a>
             )}
@@ -435,7 +435,7 @@ function BuildFinder({ p }: { p: Filters }) {
               Page {page} of {pageCount}
             </span>
             {page < pageCount && (
-              <a href={listLink({ page: String(page + 1) })}>Next</a>
+              <a rel={Object.keys(p).some(k=>k!=="page" && p[k])?"nofollow":undefined} href={listLink({ page: String(page + 1) })}>Next</a>
             )}
           </nav>
         )}
@@ -2343,7 +2343,7 @@ function GemCatalog({
                                 <a
                                   className={tiles.tag}
                                   key={tag}
-                                  href={route + "?tag=" + tag.toLowerCase()}
+                                  rel="nofollow" href={route + "?tag=" + tag.toLowerCase()}
                                 >
                                   {tag}
                                 </a>
@@ -2406,11 +2406,11 @@ function GemCatalog({
       </section>
       {pageCount > 1 && (
         <nav className={s.pagination} aria-label="Gem pages">
-          {page > 1 && <a href={link(page - 1)}>← Previous</a>}
+          {page > 1 && <a rel={Object.keys(p).some(k=>k!=="page" && p[k])?"nofollow":undefined} href={link(page - 1)}>← Previous</a>}
           <span>
             Page {page} of {pageCount}
           </span>
-          {page < pageCount && <a href={link(page + 1)}>Next →</a>}
+          {page < pageCount && <a rel={Object.keys(p).some(k=>k!=="page" && p[k])?"nofollow":undefined} href={link(page + 1)}>Next →</a>}
         </nav>
       )}
     </>
@@ -2894,7 +2894,7 @@ function ItemCatalog({
       {pageCount > 1 && (
         <nav className={s.pagination} aria-label="Catalog pages">
           {data.page > 1 && (
-            <a href={link(data.page - 1)}>
+            <a rel={Object.keys(p).some(k=>k!=="page" && p[k])?"nofollow":undefined} href={link(data.page - 1)}>
               <ChevronLeft aria-hidden="true" size={16} /> Previous
             </a>
           )}
@@ -2902,7 +2902,7 @@ function ItemCatalog({
             Page {data.page} of {pageCount}
           </span>
           {data.page < pageCount && (
-            <a href={link(data.page + 1)}>
+            <a rel={Object.keys(p).some(k=>k!=="page" && p[k])?"nofollow":undefined} href={link(data.page + 1)}>
               Next <ChevronRight aria-hidden="true" size={16} />
             </a>
           )}

@@ -1,3 +1,4 @@
+import {cacheLife} from "next/cache";
 import {GlobalSearch} from "./GlobalSearch"
 import { ClassHelp, TreeHelp, DatabaseHelp } from "./PlayerNotes";
 import { BuildAdvice } from "./BuildAdvice";
@@ -102,7 +103,7 @@ const mainLinks = [
   ["Skill Tree", "/skill-tree"],
   ["Market", "/market"],
 ];
-export function AppHeader({ path }: { path: string }) {
+export function AppHeader({ path,publicOnly=false }: { path: string;publicOnly?:boolean }) {
   function menuLink([label, href]: string[]) {
     return (
       <a
@@ -184,7 +185,7 @@ export function AppHeader({ path }: { path: string }) {
               </a>
             }
           >
-            <AccountLink className={s.accountLink} />
+            {publicOnly?<a className={s.accountLink} href="/account">Sign in</a>:<AccountLink className={s.accountLink} />}
           </Suspense>
           <details className={navStyles.mobile}>
             <summary aria-label="Main menu">
@@ -227,7 +228,8 @@ export function AppHeader({ path }: { path: string }) {
   );
 }
 async function CopyrightYear() {
-  await connection();
+  "use cache";
+  cacheLife("hours");
   return new Date().getUTCFullYear();
 }
 
@@ -869,7 +871,7 @@ function Index({ kind, p }: { kind: string; p: Record<string, string> }) {
           {pageCount > 1 && (
             <nav className={s.flex} aria-label="Result pages">
               {page > 1 && (
-                <a href={url({ page: String(page - 1) })}>← Previous</a>
+                <a rel={Object.keys(p).some(k=>k!=="page" && p[k])?"nofollow":undefined} href={url({ page: String(page - 1) })}>← Previous</a>
               )}
               {nearby.map((n, i) => (
                 <span key={n}>
@@ -877,14 +879,14 @@ function Index({ kind, p }: { kind: string; p: Record<string, string> }) {
                   {n === page ? (
                     <strong aria-current="page">{n}</strong>
                   ) : (
-                    <a href={url({ page: String(n) })} aria-label={"Page " + n}>
+                    <a rel={Object.keys(p).some(k=>k!=="page" && p[k])?"nofollow":undefined} href={url({ page: String(n) })} aria-label={"Page " + n}>
                       {n}
                     </a>
                   )}
                 </span>
               ))}
               {page < pageCount && (
-                <a href={url({ page: String(page + 1) })}>Next →</a>
+                <a rel={Object.keys(p).some(k=>k!=="page" && p[k])?"nofollow":undefined} href={url({ page: String(page + 1) })}>Next →</a>
               )}
             </nav>
           )}
@@ -1404,9 +1406,11 @@ function Details({ e, p }: { e: Entry; p: Record<string, string> }) {
   );
 }
 export function Site({
+  publicOnly=false,
   path = [],
   p = {},
 }: {
+  publicOnly?:boolean;
   path?: string[];
   p?: Record<string, string>;
 }) {
@@ -1444,7 +1448,7 @@ export function Site({
   return (
     <>
       <Scene path={url} kind={entry?.kind} />
-      <AppHeader path={url} />
+      <AppHeader path={url} publicOnly={publicOnly} />
       <script
         type="application/ld+json"
         dangerouslySetInnerHTML={{
