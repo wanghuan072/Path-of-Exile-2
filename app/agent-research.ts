@@ -1,3 +1,4 @@
+import { decisionFacts } from "./stat-facts";
 import { screenshotContext } from "./screenshot-context";
 import { coolingDown, searchHealthKey, recordChatOutcome } from "./billing/store";
 import { checkNumbers, type Facts } from "./numeric-review";
@@ -106,6 +107,10 @@ export async function answerTurn(
   const imageOnly = Boolean(imageUrl) && question === "Analyze this screenshot";
   const english = !imageOnly && englishQuestion(question);
   const polish = (text:string) => english ? cleanEnglish(text) : text;
+  const boundaries=plan.currentRules && !plan.comparison && !plan.notesOnly
+    ? decisionFacts(local.entries??[],local.catalogueNames??[]) : [];
+  if(boundaries.length)independentStats.decisionFacts=boundaries.length;
+  const context=boundaries.length?{...local,conditionalEffects:boundaries}:local;
   const messages = [
     {
       role: "system",
@@ -158,7 +163,7 @@ export async function answerTurn(
     ),
     {
       role: "user",
-      content: "Game details for context only: " + JSON.stringify(local,english ? (key,value)=>key==="aliases"?undefined:value : undefined),
+      content: "Game details for context only: " + JSON.stringify(context,english ? (key,value)=>key==="aliases"?undefined:value : undefined),
     },
     ...(pages.length
       ? [

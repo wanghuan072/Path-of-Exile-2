@@ -1,3 +1,4 @@
+import { createHash } from "node:crypto";
 import changes from "../data/game-patches.json" with { type: "json" };
 import { researchLabels, specificTopics } from "./play-guides";
 import { fitsVersion, type VersionPlan } from "./agent-version";
@@ -53,15 +54,17 @@ const cache=new Map<string,{until:number;text:string}>();
 const pause=new Map<string,number>();
 // Every outbound request uses a fixed origin and public catalogue labels.
 // Never dereference returned links. Cache only public material.
-async function load(url:string,signal:AbortSignal,xml=false){
+async function load(url:string,signal:AbortSignal,xml=false,stats?:Stats){
   const hit=cache.get(url);
   if(hit && hit.until>Date.now())return hit.text;
   const host=new URL(url).hostname;
   if(signal.aborted || (pause.get(host)??0)>Date.now())return "";
+  const json=url.startsWith("https://www.poe2wiki.net/w/api.php?");
   const res=await fetch(url,{signal,redirect:"error",credentials:"omit",cache:"no-store",
     headers:{"User-Agent":"PathOfExile2Tools-GuideReader/1.0"}});
   if([403,429,503].includes(res.status))pause.set(host,Date.now()+600000);
-  if(!res.ok || !(xml?/xml/i:/text\/html/i).test(res.headers.get("content-type")??"")){
+  if(stats)stats["wikiHttp"+res.status]=(stats["wikiHttp"+res.status]??0)+1;
+  if(!res.ok || !(json?/application\/json/i:xml?/xml/i:/text\/html/i).test(res.headers.get("content-type")??"")){
     await res.body?.cancel();return "";
   }
   const reader=res.body?.getReader();
@@ -69,7 +72,7 @@ async function load(url:string,signal:AbortSignal,xml=false){
   const decoder=new TextDecoder();
   let text="",size=0;
   try{
-    while(size<192000){
+    while(size<(json?512000:192000)){
       const chunk=await reader.read();
       if(chunk.done)break;
       size+=chunk.value.length;
@@ -77,20 +80,45 @@ async function load(url:string,signal:AbortSignal,xml=false){
       if(host==="www.poe2way.com" && text.includes("</head>"))break;
     }
   }finally{await reader.cancel();}
+  if(json && (!text.trimEnd().endsWith("}") || !text.includes('"parse"')))return "";
   if(cache.size>=64)cache.delete(cache.keys().next().value!);
   cache.set(url,{text,until:Date.now()+600000});
   return text;
 }
 
+// Keep current effect lines and mechanics separate. An infobox is not a
+// complete article, and changelog rows must never become current rules.
 export function wikiIntro(html:string,name:string){
   const title=clean(html.match(/<title\b[^>]*>([\s\S]{1,250}?)<\/title>/i)?.[1]??"");
-  if(title.split(/\s+[-–—|]\s+/)[0]!==name || !/\s+[-–—|]\s+(?:Path of Exile 2|PoE2) Wiki/i.test(title))return "";
-  const content=html.split('id="mw-content-text"')[1]?.split(/<h2\b/)[0]??"";
-  return [...content.matchAll(/<p\b[^>]*>([\s\S]{15,6000}?)<\/p>/gi)]
-    .map(m=>clean(m[1])).filter(line=>line.length>=35 && line.length<=800 && mentions(line,name))
-    .slice(0,2).join("\n");
+  const canonical=title.replace(/\s+[-–—|]\s+(?:the )?(?:Path of Exile 2|PoE\s?2)(?: Community)? Wiki.*$/i,"");
+  if(canonical===title || canonical!==name)return "";
+  const content=html.split(/\bid\s*=\s*["']mw-content-text["']/i)[1];
+  if(!content)return "";
+  return wikiSections(content);
 }
-
+function wikiSections(content:string){
+  const safe=content
+    .replace(/<div\b[^>]*class=["'][^"']*\b(?:explicitMod|item-stat|itembox-mod|itembox-stat|stat-line)\b[^"']*["'][^>]*>([^]{1,1200}?)<\/div>/gi,"<p>$1</p>")
+    .replace(/<(script|style|nav|noscript|sup|footer)\b[^>]*>[\s\S]*?<\/\1>/gi,"")
+    .split(/<!--\s*NewPP|<div\b[^>]*id=["'](?:catlinks|mw-navigation)["']/i)[0];
+  const lines=new Set<string>();
+  let current=true;
+  for(const m of safe.matchAll(/<(h[2-6]|p|li|td)\b([^>]{0,500})>([\s\S]{1,6000}?)<\/\1>/gi)){
+    const text=clean(m[3]);
+    if(/^h/i.test(m[1])){
+      if(/history|patch|changelog|references|trivia|external links|gallery/i.test(text))break;
+      current=/mechanic|effect|usage|interaction|strategy|detail|function|overview|behavio[u]?r|modifier|example/i.test(text);
+      continue;
+    }
+    if(!current || /navbox|mw-editsection|class=["']reference|<table/i.test(m[0]))continue;
+    for(const raw of m[3].split(/<br\s*\/?>/i)){
+      const line=clean(raw);
+      if(line.length>=8 && line.length<=820 && /[a-z]+ [a-z]+/i.test(line) &&
+         !/^(?:introduced|added in|version|patch|formerly|previously)\b/i.test(line))lines.add(line);
+    }
+  }
+  return [...lines].join("\n").slice(0,1800);
+}
 // RSS links are metadata only. Decode a single known wrapper locally and
 // subject the destination to the same allowlist as a direct result.
 function discoveryLink(raw:string,stats:Stats){
@@ -106,10 +134,19 @@ function discoveryLink(raw:string,stats:Stats){
     }
     const dest=new URL(href);
     if(dest.username || dest.password || dest.port)return "unsafe_authority";
+    if(dest.hostname.replace(/^www\./,"")==="poe2wiki.net" && dest.pathname==="/w/index.php" &&
+       /^[A-Za-z][A-Za-z0-9_'() -]{1,90}$/.test(dest.searchParams.get("title")??"") &&
+       /^\d{1,12}$/.test(dest.searchParams.get("oldid")??"") && dest.searchParams.size===2)
+      return inspectReference(dest.href);
     if([...dest.searchParams.keys()].some(k=>!/^(utm_(source|medium|campaign|content|term)|gclid|fbclid)$/i.test(k)))return "query";
     dest.hash="";
     dest.search="";
     const result=inspectReference(dest.href);
+    if(result==="unknown_domain"){
+      // Group repeat publishers without retaining queries, paths or raw host names.
+      const id="publisher_"+createHash("sha256").update(dest.hostname.replace(/^www\./,"")).digest("hex").slice(0,10);
+      stats[id]=(stats[id]??0)+1;
+    }
     if(result==="unknown_domain" && /(?:poe-?2|path-of-exile-2)/i.test(dest.pathname))return "unapproved_path";
     return result;
   }catch{return "invalid_url";}
@@ -133,7 +170,8 @@ export function discoverRows(xml:string,term:string,stats:Stats){
     const chunks=raw.split(/\.{3}|…/);
     const body=chunks.length===1?raw:chunks[0].match(/^(.+[.!?])\s+[^.!?]+$/)?.[1]??"";
     const canonicalWiki=ref?.host==="poe2wiki.net" &&
-      new URL(ref.url).pathname==="/wiki/"+term.replaceAll(" ","_");
+      (new URL(ref.url).pathname==="/wiki/"+encodeURIComponent(term.replaceAll(" ","_")) ||
+       (new URL(ref.url).pathname==="/w/index.php" && new URL(ref.url).searchParams.get("title")?.replaceAll("_"," ")===term));
     const reason=!canonicalWiki && ref.tier!=="guide"?"webSourceTier":
       !canonicalWiki && !/\b(?:poe\s*2|path of exile\s*2)\b/i.test(name+" "+body)?"webOtherGame":
       !name || name.length>160 || /\b(?:buy|boosting|coupon|rmt|shop)\b/i.test(raw+" "+name)?"webPromotional":
@@ -141,7 +179,7 @@ export function discoverRows(xml:string,term:string,stats:Stats){
       !mentions(body,term)?"webOffTopic":
       rows.some(row=>row.source[0]===ref.url || row.body===body)?"webDuplicate":"";
     if(reason){reject(reason);continue;}
-    rows.push({name,body,source:[ref.url]});
+    rows.push({name:canonicalWiki?term:name,body,source:[ref.url]});
   }
   stats.webEligible=(stats.webEligible??0)+rows.length;
   return rows.slice(0,3);
@@ -156,7 +194,27 @@ export async function publicPages(terms:string[],signal:AbortSignal,stats:Stats,
     const name=label==="Resistances"?"Resistance":label;
     if(process.env.AI_WIKI_ENABLED!=="0"){
       const url="https://www.poe2wiki.net/wiki/"+encodeURIComponent(name.replaceAll(" ","_"));
-      tasks.push(load(url,signal).then(html=>({kind:"wiki",rows:[{name,body:wikiIntro(html,name),source:[url]}]})));
+      tasks.push(load(url,signal,false,stats).then(async html=>{
+        const body=wikiIntro(html,name);
+        if(body.length>=30){
+          stats.wikiHtml=(stats.wikiHtml??0)+1;
+          return {kind:"wiki" as const,rows:[{name,body,source:[url]}]};
+        }
+        // TextExtracts can omit the entire stat block. Ask MediaWiki for
+        // rendered content only on an accessible site, under the same deadline.
+        if(!html || signal.aborted || (pause.get(new URL(url).hostname)??0)>Date.now())
+          return {kind:"wiki" as const,rows:[]};
+        const params=new URLSearchParams({action:"parse",format:"json",formatversion:"2",page:name,prop:"text|revid",disableeditsection:"1",maxlag:"5"});
+        const raw=await load("https://www.poe2wiki.net/w/api.php?"+params,signal,false,stats);
+        const page=raw && JSON.parse(raw)?.parse;
+        if(page?.title!==name || !Number.isSafeInteger(page.revid) || page.revid<=0 || typeof page.text!=="string")
+          return {kind:"wiki" as const,rows:[]};
+        const rendered=wikiSections(page.text);
+        if(rendered.length<30)return {kind:"wiki" as const,rows:[]};
+        stats.wikiParsed=(stats.wikiParsed??0)+1;
+        const revision=new URLSearchParams({title:name.replaceAll(" ","_"),oldid:String(page.revid)});
+        return {kind:"wiki" as const,rows:[{name,body:rendered,source:["https://www.poe2wiki.net/w/index.php?"+revision]}]};
+      }));
     }
     if(process.env.AI_PLAY_GUIDES!=="0"){
       const slug=label.toLowerCase().replace(/['’]/g,"").replaceAll(" ","-");
@@ -171,7 +229,7 @@ export async function publicPages(terms:string[],signal:AbortSignal,stats:Stats,
   if(process.env.AI_PLAY_GUIDES!=="0" && process.env.AI_PUBLIC_DISCOVERY!=="0"){
     for(const term of names){
       const feed="https://www.bing.com/search?format=rss&setlang=en-US&q=";
-      const url=feed+encodeURIComponent("Path of Exile 2 "+term+" mechanics guide");
+      const url=feed+encodeURIComponent('"Path of Exile 2" "'+term+'" mechanics');
       tasks.push(load(url,signal,true).then(async xml=>{
         let rows=discoverRows(xml,term,stats);
         // One scoped fallback for the primary term within the shared deadline.

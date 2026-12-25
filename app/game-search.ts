@@ -292,10 +292,15 @@ export function inspectReference(value: unknown) {
   // are never fetch targets, client links, official records or numeric proof.
   if (rank < 0) {
     const scoped=/^\/(?:[a-z0-9-]{1,50}\/){0,4}(?:poe-?2|path-of-exile-2)(?:-|\/)(?:[a-z0-9-]{1,70}\/){0,3}[a-z0-9-]{5,120}(?:\.html)?\/?$/i;
-    if(!/^[a-z][a-z0-9-]{1,50}\.[a-z]{2,12}$/.test(host) ||
+    // Publishers also use "how-to-...-in-poe2" slugs and editorial subdomains.
+    // Require both a bounded article path and an explicit game token.
+    const articleSlug=/^\/(?:[a-z0-9_-]{1,52}\/){0,6}[a-z0-9][a-z0-9_-]{9,149}(?:\.html?)?\/?$/i.test(url.pathname) &&
+      /[-_](?:poe[-_]?2|path[-_]of[-_]exile[-_]2)(?:[-_.\/]|$)/i.test(url.pathname) &&
+      !/(?:^|[-_\/])(?:redirect|login|tracking|offer|payment|out|sell|shop|buy|profile|account|admin|download|trade|api)(?:[-_.\/]|$)/i.test(url.pathname);
+    if(!/^(?:(?:news|guides|wiki|games|en)\.)?[a-z][a-z0-9-]{1,50}\.[a-z]{2,12}$/.test(host) ||
        /(?:xn--|example|localhost|\.local$|\.test$|\.invalid$|\.internal$|\.onion$|\b(?:rmt|boost|shop|sell|buy|gold))/i.test(host) ||
-       !scoped.test(url.pathname) ||
-       /(?:^|[-/])(?:login|redirect|go|auth|account|user|out|profile|download|order|shop|store|sell|buy|boost|boosting|rmt|checkout|marketplace|trade|coupon|gold|api|admin|services)(?:[-/.]|$)/i.test(url.pathname) ||
+       (!scoped.test(url.pathname) && !articleSlug) ||
+       /(?:^|[-_/])(?:login|redirect|go|auth|account|user|out|profile|download|order|shop|store|sell|buy|boost|boosting|rmt|checkout|marketplace|trade|coupon|gold|api|admin|services)(?:[-_/.]|$)/i.test(url.pathname) ||
        [...url.searchParams.keys()].some(k=>!/^utm_(source|medium|campaign|content|term)$/i.test(k)))
       return "unknown_domain";
     url.search=""; url.hash="";

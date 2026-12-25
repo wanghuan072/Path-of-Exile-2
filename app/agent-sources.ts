@@ -483,6 +483,7 @@ export function linkAnswer(
   const ids = new Map<number, string | null>();
   const returnedUrls = new Map<string, string>();
   const rejected: Record<string, number> = {};
+  const indexedExcerpts=new Map<number,string[]>();
   const staleWiki=new Map<number,string>();
   const audit: {
     index: number | null;
@@ -552,6 +553,11 @@ export function linkAnswer(
       if (!excerpts.includes(excerpt) && excerpts.length < 8)
         excerpts.push(excerpt);
       snippets.set(link.url, excerpts);
+      if(n!==null){
+        const own=indexedExcerpts.get(n)??[];
+        if(own.length<8 && !own.includes(excerpt))own.push(excerpt);
+        indexedExcerpts.set(n,own);
+      }
     }
     returnedUrls.set(articleKey(url), link.url);
     const label = [name, title].find(
@@ -613,7 +619,9 @@ export function linkAnswer(
   const cited = new Map<string, number>();
   // A provider row, an independent article and a player report can share a
   // URL. Keep their evidence separate until each marker has passed review.
+  const verifiedProviderIds=new Set<number>();
   const candidates: {
+    providerId?:number;
     url: string;
     excerpts: string[];
     channel: Set<string>;
@@ -626,6 +634,7 @@ export function linkAnswer(
     url: string | undefined,
     reason: string,
     origin?: { id: string; body: string; channel: Set<string> },
+    providerId?:number,
   ) {
     if (!url) {
       missing++;
@@ -634,18 +643,20 @@ export function linkAnswer(
     }
     // A link-only result can use an independently retrieved copy of that
     // exact canonical page. Never borrow a different page or override text.
-    if (!origin && !snippets.has(url)) {
+    const own=providerId===undefined?snippets.get(url):indexedExcerpts.get(providerId);
+    if (!origin && !own?.length) {
       const i=independent.indexOf(url);
       const j=community.indexOf(url);
       if (i>=0) origin={id:"D"+(i+1),body:articles[i].body,channel:independentCited};
       else if (j>=0) origin={id:"C"+(j+1),body:reports[j].body,channel:reportCited};
       if (origin) samePageChecks++;
     }
-    const key = origin?.id ?? url;
+    const key = origin?.id ?? (providerId===undefined?url:"P"+providerId);
     if (!slots.has(key)) {
       candidates.push({
         url,
-        excerpts: origin ? [origin.body] : (snippets.get(url) ?? []),
+        providerId:origin?undefined:providerId,
+        excerpts: origin ? [origin.body] : (own ?? []),
         channel: origin?.channel ?? providerCited,
       });
       slots.set(key, candidates.length);
@@ -667,7 +678,7 @@ export function linkAnswer(
               : "";
     if (reason && n !== null && (misses.has(n) || misses.size < 64))
       misses.set(n, (misses.get(n) ?? 0) + 1);
-    return mark(reason ? undefined : (url ?? undefined), reason);
+    return mark(reason ? undefined : (url ?? undefined), reason,undefined,n??undefined);
   }
 
   const normalized = normalizeMarkers(
@@ -754,7 +765,7 @@ export function linkAnswer(
   });
   for (const [id,url] of ids) {
     if (!url || conflicts.has(id)) continue;
-    for (const snippet of snippets.get(url) ?? []) indexEvidence(String(id),url,snippet);
+    for (const snippet of indexedExcerpts.get(id) ?? []) indexEvidence(String(id),url,snippet);
   }
   function statSupported(claim:string,url:string,excerpt:string){
     const record=boundRecord(url);
@@ -762,6 +773,11 @@ export function linkAnswer(
     const parsed=namedStat(claim,[record]);
     if(!parsed || parsed.claim.value!==parsed.rule.value)return false;
     const lines=passages(excerpt);
+    if(lines.some(l=>{
+      const whole=namedStat(l,[record]);
+      return whole && whole.claim.prefix===parsed.claim.prefix && statKey(whole.claim)===statKey(parsed.rule) &&
+        whole.claim.value===parsed.rule.value;
+    }))return true;
     if(parsed.claim.prefix && !lines.some(l=>sentenceKey(l)===parsed.claim.prefix))return false;
     return lines.some(l=>{
       const bound=namedStat(record.name+": "+l,[record])??namedStat(l,[record]);
@@ -776,11 +792,14 @@ export function linkAnswer(
       // A stale result cannot prove a claim. Only replace its marker
       // with independently verified text on the same current wiki topic.
       const single=sentence.match(/^([^\[\]【】\n]{12,420}?)\s*\[(\d{1,3})\]([.。]?)$/);
-      if(single && staleWiki.has(+single[2]) && !conflicts.has(+single[2]) &&
+      const original=single && ids.get(+single[2]);
+      const topic=single && (staleWiki.get(+single[2]) || (original && wikiSubject(original)));
+      if(single && topic && !plan?.comparison && plan?.currentRules!==false && !conflicts.has(+single[2]) &&
          audit.filter(a=>a.index===+single[2]).length===1){
         const claim=single[1].trim().replace(/^[-•]\s+/,"");
+        if(original && indexedExcerpts.get(+single[2])?.some(body=>statSupported(claim,original,body) || evidenceLines(original,body).some(line=>sentenceKey(line)===sentenceKey(claim))))return sentence;
         const i=independent.findIndex((url,j)=>url && articles[j].origin==="wiki" &&
-          wikiSubject(url)===staleWiki.get(+single[2]) &&
+          wikiSubject(url)===topic &&
           (evidenceLines(url,articles[j].body).some(line=>sentenceKey(line)===sentenceKey(claim)) ||
            statSupported(claim,url,articles[j].body)));
         if(i>=0){
@@ -1036,6 +1055,7 @@ export function linkAnswer(
     }
     claimChecks.matched++;
     candidate.channel.add(candidate.url);
+    if(candidate.providerId!==undefined)verifiedProviderIds.add(candidate.providerId);
     return marker;
   });
   // Never present a failed community attribution as an established report.
@@ -1074,7 +1094,7 @@ export function linkAnswer(
         ? "invalid_index"
         : conflicts.has(index)
           ? "conflict"
-          : url && providerCited.has(url)
+          : url && verifiedProviderIds.has(index)
             ? "cited_page"
             : "background"),
     display:
@@ -1082,7 +1102,7 @@ export function linkAnswer(
       index !== null &&
       !conflicts.has(index) &&
       url &&
-      providerCited.has(url)
+      verifiedProviderIds.has(index)
         ? cited.get(url)
         : undefined,
   }));

@@ -291,6 +291,7 @@ export async function wikiBatch(
   names: string[],
   signal: AbortSignal,
   focus = "",
+  currentOnly=false,
 ) {
   const titles = [...new Set(names.map(wikiSearchTerms).filter(Boolean))].slice(
     0,
@@ -339,6 +340,10 @@ export async function wikiBatch(
       page.extract.trim().length < 35
     )
       return [];
+    // Remove historical sections before ranking; otherwise a word match
+    // in the changelog can displace the current description.
+    const content=currentOnly?page.extract.split(/^\s*==+\s*(?:(?:version|patch) history|history|changelog|references|external links)\s*==+/im)[0]:page.extract;
+    if(content.trim().length<30)return [];
     const revision = new URLSearchParams({
       title: page.title.replaceAll(" ", "_"),
       oldid: String(page.lastrevid),
@@ -347,8 +352,8 @@ export async function wikiBatch(
       {
         name: requested.get(page.title)!,
         body: (focus
-          ? selectWikiPassages(page.extract.slice(0, 6000), focus)
-          : page.extract.trim()
+          ? selectWikiPassages(content.slice(0, 6000), focus)
+          : content.trim()
         ).slice(0, 1200),
         source: [wiki + "/w/index.php?" + revision],
       },

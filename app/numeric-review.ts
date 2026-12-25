@@ -1,4 +1,4 @@
-import { namedStat } from "./stat-facts";
+import { namedStat, remainingDamage, contextualStat } from "./stat-facts";
 import type { craftAdvice } from "./player-tools/craft-advice";
 import type { compareItems } from "./compare";
 
@@ -59,7 +59,7 @@ export function reviewText(line:string) {
 export function checkNumbers(body: string, facts: Facts) {
   const craft = facts.crafting;
   const gates = facts.modifierLevelRequirements ?? [];
-  const audit:{checked:number;rejected:number;localPassive?:number;structured?:number;unverifiedPercentages?:number} = { checked: 0, rejected: 0 };
+  const audit:{checked:number;rejected:number;localPassive?:number;structured?:number;derived?:number;contextual?:number;unverifiedPercentages?:number} = { checked: 0, rejected: 0 };
   const replacements = new Set<string>();
   // Only correct complete named passive rules. The stat, sign, direction,
   // subject and every qualifier must match. Never treat a character roll as a rule.
@@ -87,6 +87,9 @@ export function checkNumbers(body: string, facts: Facts) {
     }
   }
   const verified=(facts.entries??[]).filter(e=>e.kind==="passives" && (facts.screenshot || facts.verifiedNames?.includes(e.name)));
+  // An exact restatement can confirm a previously checked conditional rule
+  // in a single-entity explanation. Never use it to rewrite an unnamed stat.
+  const established=new Set<string>();
   let active="";
   const strip=(s:string)=>s.replace(/\[(?:D|C)?\d+\]/gi,"").replace(/\*\*|[“”"]/g,"")
     .replace(/^\s*(?:[-•]|#{1,4})\s+/,"").trim().replace(/[.;。]$/,"").trim();
@@ -103,6 +106,7 @@ export function checkNumbers(body: string, facts: Facts) {
         const bound=namedStat(part,verified);
         if(bound){
           active=bound.rule.entity;
+          established.add(active);
           audit.structured=(audit.structured??0)+1;
           audit.checked++;
           audit.localPassive=(audit.localPassive??0)+1;
@@ -110,10 +114,29 @@ export function checkNumbers(body: string, facts: Facts) {
           audit.rejected++;
           return part.replace(/[+-]?\d+(?:\.\d+)?\s*%/,bound.rule.value+"%");
         }
+        const remaining=remainingDamage(part,verified);
+        if(remaining){
+          active="";
+          audit.derived=(audit.derived??0)+1;
+          audit.checked++;
+          if(Number(remaining.value)===Number(remaining.expected))return part;
+          audit.rejected++;
+          return part.replace(/\d+(?:\.\d+)?%/,remaining.expected+"%");
+        }
         const named=clean.match(/^(.{2,70}?)(?: grants |: | makes you | lets you | allows you to )(.+)$/i);
         const name=named?named[1].toLowerCase():active;
         const effect=named?named[2]:clean;
         const rule=passiveRules.get(key(name+": "+effect));
+        const restated=!active && verified.length===1 && established.size===1 &&
+          /^the \d+(?:\.\d+)?% (?:less|more) (?:[a-z]+ )?damage is (?:specifically )?from /i.test(clean);
+        if(!rule && (active || restated) && !named && clean.includes("%")){
+          const selected=verified.filter(e=>active?e.name.toLowerCase()===active:established.has(e.name.toLowerCase()));
+          if(selected.length===1 && contextualStat(part,selected[0])){
+            audit.contextual=(audit.contextual??0)+1;
+            audit.checked++;
+            return part;
+          }
+        }
         active=effects.get(name)?.has(effect.toLowerCase()) || rule?.size===1 ? name : "";
         if(!active || rule?.size!==1)return part;
         const [correct]=rule;

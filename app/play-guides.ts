@@ -262,5 +262,18 @@ export function relatedMechanics(records:{name:string;body?:string;kind:string}[
       if(name!==record.name && !/^(?:Defences|Damage taken|Skill Tree|Support Gems|Crafting|Levelling)$/.test(name))topics.add(name);
     }
   }
-  return [...topics].slice(0,2);
+  // Match boundaries in canonical effects, never a player's message.
+  for(const record of records){
+    if(!["passives","skill-gems","support-gems","items"].includes(record.kind))continue;
+    const effect=(record.body??"").slice(0,600);
+    for(const [pattern,label] of [
+      [/\b(?:from hits|when hit|on hit|hits against you)\b/i,"Hit Damage"],
+      [/\b(?:damage over time|damaging ailments?)\b/i,"Damage over Time"],
+      [/\b(?:start recharging|recharge)\w* energy shield\b/i,"Energy Shield Recharge"],
+      [/\b(?:less|reduced) (?:physical )?damage (?:taken|from)\b/i,"Damage Reduction"],
+    ] as const){
+      if(pattern.test(effect) && label!==record.name && researchLabels.includes(label))topics.add(label);
+    }
+  }
+  return [...topics].slice(0,3);
 }

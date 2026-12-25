@@ -288,8 +288,8 @@ export async function independentPages(
   focusImage=false,
   verifiedLabels:string[]=[],
 ) {
-  const mechanics = fieldTopics(question).filter(t=>names.includes(t) &&
-    /^(?:Ignite|Poison|Bleeding|Block|Armour|Evasion|Energy Shield|Resistances|Maximum Resistances|Life Leech|Stun|Ailment Threshold|Armour Break|Critical Hit Chance|Electrocute)$/i.test(t));
+  const mechanics = names.filter(t=>
+    /^(?:Ignite|Poison|Bleeding|Block|Armour|Evasion|Energy Shield|Resistances|Maximum Resistances|Life Leech|Stun|Ailment Threshold|Armour Break|Critical Hit Chance|Electrocute|Dodge Roll|Hit Damage|Damage Reduction|Life Regeneration|Energy Shield Recharge|Movement Speed|Power Charge|Frenzy Charge|Endurance Charge|Stun Threshold|Accuracy Rating)$/i.test(t));
   if(mechanics.includes("Resistances") && !mechanics.includes("Maximum Resistances"))
     mechanics.push("Maximum Resistances");
   const subjects = [
@@ -353,7 +353,7 @@ export async function independentPages(
       }))),
     process.env.AI_WIKI_ENABLED !== "0" &&
       read("wiki", async () => {
-        const direct = await wikiBatch(subjects, deadline, question).catch(() => {
+        const direct = await wikiBatch(subjects, deadline, question,!!plan?.currentRules && !plan.comparison).catch(() => {
           stats.wikiBatchFailed = 1;
           return [];
         });
@@ -363,7 +363,7 @@ export async function independentPages(
         const covered = new Set(direct.map(page => page.name));
         // Prefer a named multi-word subject but allow a single, unambiguous
         // catalogue label. Do not pass the question or derived words as a query.
-        const priority = specificTopics(fieldTopics(question));
+        const priority = [...new Set([...(focusImage || !direct.length ? verifiedLabels:[]),...specificTopics(fieldTopics(question))])];
         if (direct.length && !priority.some(name=>subjects.includes(name) && !covered.has(name)))
           return direct;
         const subject = subjects
