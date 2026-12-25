@@ -134,3 +134,11 @@ export function preferVersion<T extends { name: string; body: string }>(
     )
     .sort((a, b) => score(b) - score(a));
 }
+
+// Only use the lead of a current database entry. A versioned title or a
+// historical-only snippet is never evidence of current behaviour.
+export function currentDefinition(text:string){
+  const lead=text.split(/(?:^|\s+|[|·—…])(?:version history|patch history|change ?log|版本历史|更新历史)(?=\s|[:：|]|$)/i)[0]
+    .replace(/(?:[|·—…]|\.{3})\s*$/,"").trim();
+  return lead.split(/(?<=[.!?。])\s+(?=(?:(?:introduced|added|first released|originally added) in (?:patch |version )?\d+\.\d+|(?:version|patch)\s+\d+\.\d+(?:\.\d+[a-z]?)?\s*[:|–—-]\s*(?:added|introduced)\b|0\.\d+\.\d+[a-z]?\s+(?:introduced|added)\b))/i)[0].trim();
+}

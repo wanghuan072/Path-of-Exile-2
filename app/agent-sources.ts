@@ -1,5 +1,5 @@
 import type { GamePage, PlayerReport } from "./agent-enrichment";
-import { offensiveOnly, usableSource, type VersionPlan } from "./agent-version";
+import { currentDefinition, offensiveOnly, usableSource, type VersionPlan } from "./agent-version";
 import { versionScopes } from "./chat-context";
 import {
   citationView,
@@ -470,7 +470,7 @@ export function linkAnswer(
   reports: PlayerReport[] = [],
   upgrades: ReadonlyMap<string, string> = new Map(),
   articles: GamePage[] = [],
-  subjects: {name:string;aliases?:string[]}[] = [],
+  subjects: {name:string;aliases?:string[];kind?:string;body?:string}[] = [],
   plan?: VersionPlan,
   { reportMatches, searchWithoutRows }: {
     reportMatches?: (body:string) => boolean;
@@ -500,18 +500,11 @@ export function linkAnswer(
     // Reference pages often append a changelog after a current definition.
     // Discard that suffix before both screening and claim matching; never
     // reinterpret a dated heading or promote text found only in history.
-    const definition=typeof rawSnippet==="string" && typeof inspected!=="string" &&
+    const snippet=typeof rawSnippet==="string" && typeof inspected!=="string" &&
       ["poe2wiki.net","poe2db.tw"].includes(inspected.host) && plan?.currentRules && !plan.comparison
-      ? rawSnippet.split(/(?:^|\n|(?<=[.!?。])\s+|\s+[|·—]\s+|\s+\.{3}\s+)(?:version history|patch history|change ?log|版本历史|更新历史)(?=\s|[:：]|$)/i)[0].trim()
-      : rawSnippet;
-    // Keep a complete current definition before a separate historical note.
-    // Never detach conditions from an old guide, or bypass dated titles.
-    const snippet=typeof definition==="string" && plan?.currentRules && !plan.comparison &&
-      typeof inspected!=="string" && ["poe2wiki.net","poe2db.tw"].includes(inspected.host)
-      ? definition.split(/(?<=[.!?。])\s+(?=(?:introduced|added|first released|originally added) in (?:patch |version )?\d+\.\d+[^.!?]*(?:\.|$))/i)[0].trim()
-      : definition;
-    const wrongPatch = plan && [name, title, snippet==="" ? rawSnippet : snippet]
-      .some(v => typeof v === "string" && !usableSource(v, plan.targets));
+      ? currentDefinition(rawSnippet) : rawSnippet;
+    const wrongPatch = plan && ((snippet==="" && !!rawSnippet) || [name, title, snippet]
+      .some(v => typeof v === "string" && !usableSource(v, plan.targets)));
     const evidence=[name,title,snippet].filter(v=>typeof v==="string").join(" ");
     const offTopic = plan?.incoming && typeof inspected !== "string" &&
       ((inspected.host==="poebuilds.cc" && !/\b(?:damage taken|survival|defences|mitigation)\b/i.test(evidence)) || offensiveOnly(evidence));
@@ -694,10 +687,25 @@ export function linkAnswer(
   // leave conflicting IDs and explicit links untouched for the normal review.
   const exact = new Map<string,string>();
   const observations: {id:string; line:string}[] = [];
+  // Bind isolated tooltip lines only on the matching canonical database
+  // page and only if the game record and the retrieved text agree exactly.
+  function evidenceLines(url:string,body:string){
+    const lines=passages(body);
+    const ref=referenceLink(url);
+    if(!ref || !["poe2wiki.net","poe2db.tw"].includes(ref.host) || plan?.comparison || plan?.currentRules===false)return lines;
+    const path=new URL(url).pathname;
+    const record=subjects.find(s=>s.kind==="passives" && s.body &&
+      path===(ref.host==="poe2wiki.net"?"/wiki/":"/us/")+s.name.replaceAll(" ","_"));
+    if(!record?.body)return lines;
+    const effects=new Set(passages(record.body).map(sentenceKey));
+    // Don't turn a historical statement or a qualified paragraph into a bare rule.
+    if(/\b(?:previously|formerly|prior to|used to|before patch|historical|legacy)\b/i.test(body))return lines;
+    return lines.concat(lines.filter(l=>effects.has(sentenceKey(l))).map(l=>record.name+": "+l));
+  }
   function indexEvidence(id:string, url:string|undefined, body:string, player=false) {
     if (!url) return;
     const tier = referenceLink(url)?.tier;
-    for (const line of passages(body)) {
+    for (const line of evidenceLines(url,body)) {
       if (line.length > 400 || line.length < 10) continue;
       if (player || tier==="community") {
         if (observations.length<120) observations.push({id,line});
@@ -864,7 +872,7 @@ export function linkAnswer(
     if (values.length) claimChecks.percentChecked++;
     let compatibleValues=false;
     const matched = candidate.excerpts.some((excerpt) =>
-      [...passages(excerpt), ...(tier==="official"?patchRules(excerpt,source.title):[]), ...(tier==="database" && referenceLink(source.url)?.host==="poe2db.tw" &&
+      [...evidenceLines(candidate.url,excerpt), ...(tier==="official"?patchRules(excerpt,source.title):[]), ...(tier==="database" && referenceLink(source.url)?.host==="poe2db.tw" &&
         new URL(source.url).pathname==="/us/"+source.title.replaceAll(" ","_") ? [...glossaryFacts(source.title,excerpt),...boundRules(excerpt)] : [])].some((line) => {
         const snippet = line.trim();
         if (scope && (!usableSource(snippet,scope) || !usableSource(source.title,scope))) return false;
@@ -876,6 +884,11 @@ export function linkAnswer(
         }
         const primary = tier==="database" || tier==="official";
         const sameMeaning = sentenceKey(claim)===sentenceKey(snippet);
+        // A marker for a compound assertion must establish both halves.
+        if(!sameMeaning && /[;；]|\b(?:and|but|so)\s+(?:you|it|they|this|those|these|your|their)\b/i.test(claim)){
+          const parts=claim.split(/[;；]|\b(?:and|but|so)\s+(?=you\b|it\b|they\b|this\b|those\b|these\b|your\b|their\b)/i);
+          if(parts.some(p=>!sentenceKey(snippet).includes(sentenceKey(p))))return false;
+        }
         if (values.length) {
           const actual = percentages(snippet);
           if (values.length!==actual.length || values.some((n,i)=>n!==actual[i])) return false;

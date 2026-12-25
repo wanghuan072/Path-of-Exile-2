@@ -1637,6 +1637,7 @@ assert.equal(addConfirmedReferences(vault.snippet,trusted),vault.snippet.slice(0
 assert.equal(addConfirmedReferences("Never place Lightning Rod arrows close to the pack before firing.",trusted),"Never place Lightning Rod arrows close to the pack before firing.");
 process.env.AI_WIKI_ENABLED="1";
 let combinedRequests=0, batchRequests=0;
+const directQueries=[];
 const wikiFact="Lightning Rod arrows remain on the ground after the first burst.";
 globalThis.fetch=async(url,opts)=>{
   if(url instanceof URL && url.hostname==="www.poe2wiki.net"){
@@ -1650,6 +1651,10 @@ globalThis.fetch=async(url,opts)=>{
       {ns:0,lastrevid:124,title:"Unknown",extract:"Never use this unrelated article for the answer."}
     ]}});
   }
+  if(typeof url==="string" && url.startsWith("https://www.poe2wiki.net/wiki/") && !opts.body){
+    directQueries.push(new URL(url).pathname);
+    return new Response("",{status:404});
+  }
   combinedRequests++;
   const payload=JSON.parse(opts.body);
   assert.ok(payload.web_search_options);
@@ -1661,6 +1666,7 @@ globalThis.fetch=async(url,opts)=>{
 };
 const augmented=await simulateMixed();
 assert.equal(batchRequests,1);
+assert.deepEqual(directQueries.sort(),["/wiki/Lightning_Rod","/wiki/Magnetic_Salvo"]);
 assert.equal(combinedRequests,1);
 assert.match(augmented,/"outcome":"combined"/);
 assert.match(augmented,/first burst \[3\]/);
@@ -1712,6 +1718,7 @@ globalThis.fetch=async(url,opts)=>{
     if(slug!=="Lightning_Rod")return new Response("",{status:404});
     return new Response('<title>Lightning_Rod - PoE2DB, Path of Exile Wiki us</title><div class="secDescrText">'+wikiFact+'</div><div class="explicitMod">Burst radius is <span>2</span> metres</div>',{headers:{"Content-Type":"text/html"}});
   }
+  if(typeof url==="string" && url.startsWith("https://www.poe2wiki.net/wiki/") && !opts.body)return new Response("",{status:404});
   webCalls++;
   assert.ok(JSON.parse(opts.body).web_search_options);
   return Response.json({choices:[{finish_reason:"stop",message:{search_results:[

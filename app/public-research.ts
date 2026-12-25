@@ -92,16 +92,27 @@ export function wikiIntro(html:string,name:string){
 
 export function discoverRows(xml:string,term:string,stats:Stats){
   const rows:RecordPage[]=[];
-  for(const item of xml.split("<item>").slice(1,13)){
+  const reject=(key:string)=>{stats[key]=(stats[key]??0)+1;};
+  for(const item of xml.split(/<item(?:\s[^>]*)?>/i).slice(1,13)){
     stats.webReturned=(stats.webReturned??0)+1;
-    const get=(tag:string)=>clean(item.split("<"+tag+">")[1]?.split("</"+tag+">")[0]??"");
-    const name=get("title"),body=get("description"),ref=referenceLink(get("link"));
-    if(!ref || ref.tier!=="guide" || !/poe\s*2|path of exile 2/i.test(name+" "+body) ||
-      !mentions(body,term) || body.length<50 || body.length>820 || name.length>160 || !name ||
-      /\.{3}|…|\b(?:buy|boosting|coupon|rmt|shop)\b/i.test(body+" "+name))continue;
+    const get=(tag:string)=>clean((item.split("<"+tag+">")[1]?.split("</"+tag+">")[0]??"")
+      .replace(/<!\[CDATA\[([\s\S]*?)\]\]>/g,"$1"));
+    const name=get("title"),raw=get("description"),ref=referenceLink(get("link"));
+    // Use whole, self-contained sentences before a truncated tail only.
+    const body=raw.split(/\.{3}|…/).length>1
+      ? raw.split(/\.{3}|…/)[0].match(/^(.+[.!?])\s+[^.!?]+$/)?.[1]??"" : raw;
+    const canonicalWiki=ref?.host==="poe2wiki.net" &&
+      new URL(ref.url).pathname==="/wiki/"+term.replaceAll(" ","_");
+    const reason=!ref?"webInvalidUrl":!canonicalWiki && ref.tier!=="guide"?"webSourceTier":
+      !canonicalWiki && !/\b(?:poe\s*2|path of exile\s*2)\b/i.test(name+" "+body)?"webOtherGame":
+      !name || name.length>160 || /\b(?:buy|boosting|coupon|rmt|shop)\b/i.test(raw+" "+name)?"webPromotional":
+      !body || body.length<35 || body.length>820?"webIncomplete":
+      !mentions(body,term)?"webOffTopic":
+      rows.some(row=>row.source[0]===ref.url || row.body===body)?"webDuplicate":"";
+    if(reason || !ref){reject(reason||"webInvalidUrl");continue;}
     rows.push({name,body,source:[ref.url]});
   }
-  stats.webEligible=rows.length;
+  stats.webEligible=(stats.webEligible??0)+rows.length;
   return rows.slice(0,3);
 }
 
@@ -127,11 +138,18 @@ export async function publicPages(terms:string[],signal:AbortSignal,stats:Stats,
     }
   }
   if(process.env.AI_PLAY_GUIDES!=="0" && process.env.AI_PUBLIC_DISCOVERY!=="0"){
-    const url="https://www.bing.com/search?format=rss&setlang=en-US&q="+encodeURIComponent("PoE2 "+names[0]);
-    tasks.push(load(url,signal,true).then(xml=>({kind:"web",rows:discoverRows(xml,names[0],stats)})));
+    for(const term of names){
+    const url="https://www.bing.com/search?format=rss&setlang=en-US&q="+encodeURIComponent("Path of Exile 2 "+term+" mechanics guide");
+    tasks.push(load(url,signal,true).then(xml=>({kind:"web",rows:discoverRows(xml,term,stats)})));
+    }
   }
   return (await Promise.allSettled(tasks)).flatMap(result=>{
-    if(result.status==="fulfilled")return [result.value];
+    if(result.status==="fulfilled"){
+      const group=result.value;
+      if(group.kind!=="web")return [group];
+      const wiki=group.rows.filter(row=>referenceLink(row.source[0])?.host==="poe2wiki.net");
+      return [{kind:"wiki" as const,rows:wiki},{kind:"web" as const,rows:group.rows.filter(r=>!wiki.includes(r))}];
+    }
     stats.publicFailed=(stats.publicFailed??0)+1;
     return [];
   });

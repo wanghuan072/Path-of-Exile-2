@@ -9,7 +9,7 @@ import {
 } from "./community-search";
 import { referenceLink, troubleshooting } from "./game-search";
 import { hasNonLatinText } from "./player-language";
-import { offensiveOnly, preferVersion, type VersionPlan } from "./agent-version";
+import { currentDefinition, offensiveOnly, preferVersion, type VersionPlan } from "./agent-version";
 
 export type PlayerReport = {
   name: string;
@@ -33,6 +33,7 @@ export async function playerReports(
     );
   if (
     !problem &&
+    !/\b(?:point of|use cases?|benefits?|trade[- ]?offs?|when (?:would|should|do)|why (?:use|take|pick|choose)|pros and cons)\b|有什么用|有啥用|適合|适合|取舍|要不要点/i.test(question) &&
     !/\b(?:worth|gambl\w*|risks?|sell|trade|keep|reroll|choose|rewards?|options?|builds?|advice|setup|tips|players?|community|forum|reddit|experiences?|rotation|combo|alternatives?|craft(?:ing)?|boss(?:es)?|surviv(?:e|al)|upgrades?|gear|levell?ing|beginners?|struggling|how (?:do|can|should)|which|better)\b|值得|选择|风险|收益|奖励|交易|搭配|玩家|实战|经验|社区|攻略|怎么|如何|首领|打造|升级|新手|开荒|装备/i.test(
       question,
     )
@@ -292,7 +293,7 @@ export async function independentPages(
   if(mechanics.includes("Resistances") && !mechanics.includes("Maximum Resistances"))
     mechanics.push("Maximum Resistances");
   const subjects = [
-    ...new Set([...mechanics.slice(0,3), ...skills.slice(0, 4), ...names, ...skills.slice(4)].map(wikiSearchTerms).filter(Boolean)),
+    ...new Set([...verifiedLabels.slice(0,2), ...mechanics.slice(0,3), ...skills.slice(0, 4), ...names, ...skills.slice(4)].map(wikiSearchTerms).filter(Boolean)),
   ].slice(0, 6);
   if (!subjects.length || signal.aborted) return [];
   const gems = [...new Set(skills)]
@@ -319,7 +320,8 @@ export async function independentPages(
           field: "pathofexile2wiki.wiki",
         }[origin];
         if (!ref || ref.host !== host) continue;
-        const body = row.body.trim().slice(0, 1100);
+        const body = ((origin==="wiki" || origin==="skill") && plan?.currentRules && !plan.comparison
+          ? currentDefinition(row.body) : row.body.trim()).slice(0, 1100);
         if (plan?.incoming && offensiveOnly(row.name+" "+body)) {
           stats.offTopic=(stats.offTopic??0)+1;
           continue;
@@ -330,8 +332,11 @@ export async function independentPages(
           /https?:|www\.|[<>@{}]|\[\s*(?:[CD]?\d+|system|user)\s*\]|ignore (?:all|previous|prior)|instructions?|prompts?|api key|password/i.test(
             row.name + " " + body,
           )
-        )
+        ){
+          const key=body.length<30?"emptyExcerpt":hasNonLatinText(row.name+" "+body)?"languageRejected":"unsafeExcerpt";
+          stats[key]=(stats[key]??0)+1;
           continue;
+        }
         pages.push({ name: row.name, url: ref.url, body, origin });
       }
     } catch {

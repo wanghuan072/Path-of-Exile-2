@@ -10,6 +10,7 @@ type Gate = {
 };
 export type Facts = {
   screenshot?:boolean;
+  verifiedNames?:string[];
   entries?: {
     name: string;
     aliases?: string[];
@@ -63,10 +64,18 @@ export function checkNumbers(body: string, facts: Facts) {
   // subject and every qualifier must match. Never treat a character roll as a rule.
   const passiveRules=new Map<string,Set<string>>();
   const passiveNames=new Set<string>();
-  const key=(s:string)=>s.toLowerCase().replace(/\s+/g," ").replace(/\b\d+(?:\.\d+)?(?=%)/g,"#");
-  if(facts.screenshot)for(const e of facts.entries??[]){
+  const key=(s:string)=>s.toLowerCase().replace(/\s+/g," ").replace(/\s+%/g,"%")
+    .replace(/: (while [a-z ]{2,42}), (?:you )?take (\d+(?:\.\d+)?% (?:less|more) (?:[a-z ]+ )?damage(?: from (?:hits|attacks|spells))?)$/,": take $2 $1")
+    .replace(/: you take /,": take ").replace(/\b\d+(?:\.\d+)?(?=%)/g,"#");
+  const effects=new Map<string,Set<string>>();
+  for(const e of facts.entries??[]){
+    if(!facts.screenshot && !facts.verifiedNames?.includes(e.name))continue;
     if(e.kind!=="passives" || !e.body || !e.name)continue;
     for(const effect of e.body.split("\n")){
+      const name=e.name.toLowerCase();
+      const lines=effects.get(name)??new Set<string>();
+      lines.add(effect.trim().toLowerCase().replace(/\.$/,""));
+      effects.set(name,lines);
       if(!/\d%/.test(effect) || effect.length>200 || /[<>{}\[\]]/.test(effect))continue;
       passiveNames.add(e.name);
       const label=effect.trim().replace(/\.$/,"");
@@ -76,27 +85,41 @@ export function checkNumbers(body: string, facts: Facts) {
       passiveRules.set(k,group);
     }
   }
+  let active="";
+  const strip=(s:string)=>s.replace(/\[(?:D|C)?\d+\]/gi,"").replace(/\*\*|[“”"]/g,"")
+    .replace(/^\s*(?:[-•]|#{1,4})\s+/,"").trim().replace(/[.;。]$/,"").trim();
   const lines = body.split("\n").map((line) => {
-    if(passiveRules.size && line.includes("%")){
-      const plain=line.replace(/\[(?:D|C)?\d+\]/gi,"").replace(/\*\*|[“”"]/g,"").replace(/^\s*[-•]\s+/,"").trim().replace(/\.$/,"");
-      const named=plain.match(/^(.{2,70}?)(?: grants |: | makes you | lets you | allows you to )(.+)$/i);
-      const rule=named && passiveRules.get(key(named[1]+": "+named[2]));
-      if(named && rule?.size===1){
+    if(passiveRules.size){
+      // Inherit a subject only through contiguous, exact catalogue effects.
+      // A different sentence, a personal observation or an empty line resets it.
+      const before=audit.checked;
+      if(/\b(?:previously|formerly|used to|legacy|old patch|before patch|instead of|prior to)\b/i.test(line))active="";
+      line=line.split(/(?<=[.;。])(?=\s)/).map(part=>{
+        const clean=strip(part);
+        const header=clean.toLowerCase().replace(/:$/,"");
+        if(effects.has(header)){active=header;return part;}
+        const named=clean.match(/^(.{2,70}?)(?: grants |: | makes you | lets you | allows you to )(.+)$/i);
+        const name=named?named[1].toLowerCase():active;
+        const effect=named?named[2]:clean;
+        const rule=passiveRules.get(key(name+": "+effect));
+        active=effects.get(name)?.has(effect.toLowerCase()) || rule?.size===1 ? name : "";
+        if(!active || rule?.size!==1)return part;
         const [correct]=rule;
         const values=correct.match(/\b\d+(?:\.\d+)?%/g)??[];
+        if(!values.length || values.length!==part.match(/\b\d+(?:\.\d+)?\s*%/g)?.length)return part;
         let pos=0;
-        line=line.replace(/\b\d+(?:\.\d+)?%/g,v=>{
+        return part.replace(/\b\d+(?:\.\d+)?\s*%/g,v=>{
           const expected=values[pos++];
-          if(!expected)return v;
           audit.checked++;
           audit.localPassive=(audit.localPassive??0)+1;
-          if(v!==expected)audit.rejected++;
+          if(v.replace(/\s/g,"")!==expected)audit.rejected++;
           return expected;
         });
-      }
+      }).join("");
+      const plain=strip(line);
       // A literal tooltip quote may sit inside prose with other player
       // values. Verify only the quoted segment for one explicit subject.
-      if(!named || rule?.size!==1){
+      if(before===audit.checked && line.includes("%")){
         const subjects=[...passiveNames].filter(name=>
           new RegExp("(^|[^a-z0-9])"+name.replace(/[.*+?^\x24{}()|[\]\\]/g,"\\$&")+"(?=[^a-z0-9]|$)","i").test(plain));
         if(subjects.length===1 && !/\b(?:previously|used to|old patch|before patch|formerly|instead of)\b/i.test(plain)){

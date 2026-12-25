@@ -1450,6 +1450,44 @@ check("glossary clauses are tied to subject, unit and default scope",async()=>{
   for(const wrong of ["Poison lasts 9 seconds by default","Poison deals Cold damage over time","Your cold resistance is 75%"])
     assert.equal(linkAnswer(wrong+" [D1][D2].",[],[],new Map(),pages).cited,0);
 });
+const {relatedMechanics}=await import("../app/play-guides.ts");
+check("mechanic expansion only yields public labels from catalogue records",()=>{
+  const extract=(body,kind="passives")=>relatedMechanics([{name:"Example",kind,body}]);
+  assert.ok(extract("Lose Power Charges while moving.").includes("Power Charge"));
+  assert.ok(extract("Armour Break on Critical Hit","skill-gems").includes("Armour Break"));
+  assert.deepEqual(extract("PlayerName123 @my-server MyGuild"),[]);
+  assert.deepEqual(extract("Poison and Stun","chat"),[]);
+});
+check("passive review binds adjacent effects without absorbing player values or conditions",()=>{
+  const entry={name:"Sample Guard",kind:"passives",props:{},body:"Cannot Block\nTake 20% less Damage from Hits while moving\nGain 10% increased Movement Speed"};
+  const facts={screenshot:true,entries:[entry]};
+  for(const sep of [". ","\n- ","; "]){
+    const line="**Sample Guard:** Cannot Block"+sep+"Take 50% less Damage from Hits while moving [1]"+sep+"Gain 7% increased Movement Speed.";
+    const r=checkNumbers(line,facts);
+    assert.equal(r.audit.checked,2);
+    assert.equal(r.audit.rejected,2);
+    assert.equal(r.body,line.replace("50%","20%").replace("7%","10%"));
+  }
+  const plain="Sample Guard: Take 40% less Damage from Hits while moving";
+  assert.equal(checkNumbers(plain,{entries:[entry],verifiedNames:[entry.name]}).audit.rejected,1);
+  assert.equal(checkNumbers(plain,{entries:[entry],verifiedNames:["Other"]}).audit.checked,0);
+  const parsed=checkNumbers("Sample Guard: While moving, you take 20% less damage from hits.",facts);
+  assert.equal(parsed.audit.checked,1);
+  for(const line of ["Sample Guard: Cannot Block. Your shield has 30% Block.", "Sample Guard: Cannot Block. Take 30% less Damage from Hits while stationary","Sample Guard: Cannot Block.\n\nTake 30% less Damage from Hits while moving","Old Sample Guard: Take 30% less Damage from Hits while moving"])
+    assert.equal(checkNumbers(line,facts).audit.checked,0);
+});
+check("a tooltip stat needs the same node, condition, and matching database passage",()=>{
+  const body="Gain 15% increased Movement Speed while on Full Life";
+  const e={name:"Sample Guard",kind:"passives",body};
+  const row={index:1,url:"https://www.poe2wiki.net/wiki/Sample_Guard",name:e.name,snippet:body+" Version history 0.3.2"};
+  const test=(r,line=body)=>linkAnswer("Sample Guard: "+line+" [1].",[r],[],new Map(),[],[e],live);
+  assert.equal(test(row).cited,1);
+  assert.equal(test({...row,url:row.url+"_Two"}).cited,0);
+  assert.equal(test({...row,name:"Version 0.3.2 Guide"}).cited,0);
+  assert.equal(test({...row,snippet:"Version history 0.3.2 "+body}).cited,0);
+  assert.equal(test(row,body.replace("Full","Low")).cited,0);
+  assert.equal(test(row,body.replace("15","25")).cited,0);
+});
 const {wikiIntro,patchPassages,discoverRows}=await import("../app/public-research.ts");
 check("scoped independent discovery rejects redirects, unrelated and truncated results",()=>{
   const item=(url,body)=>"<item><title>PoE2 survival</title><link>"+url+"</link><description>"+body+"</description></item>";
@@ -1459,6 +1497,14 @@ check("scoped independent discovery rejects redirects, unrelated and truncated r
   const hits=discoverRows(item(url,text)+item(url+"?redirect=bad",text)+item(url,text+"...")+item(url,text.replace("Armour","Block")),"Armour",stats);
   assert.equal(hits.length,1);
   assert.equal(stats.webReturned,4);
+  assert.equal(stats.webInvalidUrl,1);
+  assert.equal(stats.webOffTopic,1);
+  assert.equal(stats.webIncomplete,1);
+  const partial=discoverRows(item(url,"<![CDATA["+text+" Learn more about...]]>"),"Armour",stats);
+  assert.equal(partial[0].body,text);
+  assert.equal(stats.webEligible,2);
+  assert.equal(discoverRows(item("https://www.poe2wiki.net/wiki/Armour",text),"Armour",{}).length,1);
+  assert.equal(discoverRows(item("https://www.poe2wiki.net/wiki/Other",text),"Armour",{}).length,0);
   assert.equal(referenceLink(url)?.tier,"guide");
   for(const bad of ["https://127.0.0.1/poe2/build-guide","https://shop.test/poe2/buy-coins",url.replace("armour","login"),url+"?next=secret"])
     assert.equal(referenceLink(bad),undefined);

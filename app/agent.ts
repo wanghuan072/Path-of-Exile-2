@@ -1,3 +1,4 @@
+import { relatedMechanics } from "./play-guides";
 import { craftAdvice } from "./player-tools/craft-advice";
 import {
   approve,
@@ -902,8 +903,16 @@ export function chat(
             }
           }
           const crafting = plan.currentRules && !rows && a.playerTools ? craftAdvice(clipboard, a.playerTools, a.id) : undefined;
+          // Only current public catalogue entities can seed an external lookup.
+          const publicRecords=plan.currentRules && !plan.notesOnly && !plan.comparison
+            ? (pictured.length?pictured:exact).filter(e=>
+                ["passives","items","skill-gems","support-gems","currency"].includes(e.kind) &&
+                !e.id.startsWith("player-tool:") && /^[A-Za-z][A-Za-z0-9 ’'-]{2,55}$/.test(e.name)
+              ).slice(0,3) : [];
           const localData = {
             crafting,
+            catalogueNames:publicRecords.length ? publicRecords.map(e=>e.name) : undefined,
+            relatedTopics:publicRecords.length ? relatedMechanics(publicRecords) : undefined,
             screenshotHints:pictured.length ? pictured.map(e=>e.name) : undefined,
             entries: rankedEvidence()
               .filter(e=>!imageUrl || e.kind!=="patches" || plan.notesOnly || plan.comparison)

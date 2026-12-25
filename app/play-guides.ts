@@ -87,6 +87,8 @@ export const researchLabels = [...new Set([
   "Expedition Logbook", "Delirium Mirror", "Desecration", "Fracturing Orb",
   "Reforging Bench", "Critical Hit Chance", "Ailment Threshold", "Oil Ground",
   "Ignited Ground", "Shock", "Electrocute", "Armour Break", "Stun Threshold",
+  "Dodge Roll", "Hit Damage", "Damage Reduction", "Life Regeneration", "Energy Shield Recharge",
+  "Power Charge", "Frenzy Charge", "Endurance Charge", "Accuracy Rating", "Movement Speed",
   "Weapon Sets", "Strongboxes", "Shrines", "Pinnacle Bosses", "Map Bosses",
 ])];
 // Generic catalogue tags can locate a thread, but cannot establish that
@@ -245,4 +247,20 @@ export async function liveGuides(names: string[], signal: AbortSignal) {
   return pages.flatMap((result) =>
     result.status === "fulfilled" && result.value ? [result.value] : [],
   );
+}
+
+// Expand only catalogue descriptions into a closed set of public topics.
+// Never put image text, character data or arbitrary noun phrases in a query.
+export function relatedMechanics(records:{name:string;body?:string;kind:string}[]){
+  const topics=new Set<string>();
+  for(const record of records){
+    if(!["passives","skill-gems","support-gems","items","currency"].includes(record.kind))continue;
+    const text=(record.body??"").slice(0,600)
+      .replace(/\bdodge roll(?:ing|s)?\b/gi,"Dodge Roll")
+      .replace(/\b(power|frenzy|endurance) charges\b/gi,"$1 Charge");
+    for(const name of fieldTopics(text)){
+      if(name!==record.name && !/^(?:Defences|Damage taken|Skill Tree|Support Gems|Crafting|Levelling)$/.test(name))topics.add(name);
+    }
+  }
+  return [...topics].slice(0,2);
 }
