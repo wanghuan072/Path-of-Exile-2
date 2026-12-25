@@ -1,22 +1,22 @@
 {
   "/tools": {
-    "hash": "27f774664b7a0d8cfb2af678399648d9f706458e2874382a653cf1305e0ead2c",
-    "date": "2026-12-24"
+    "hash": "5b60963a29a65f8ac0e34cde9cd09615667f3247a9f246455b85516254163e48",
+    "date": "2026-12-25"
   },
   "/tools/item-analyzer": {
-    "hash": "4063145cad0336857dd58d532ce6bbb217905c16e70e74d15659b60a269d47a5",
-    "date": "2026-12-24"
+    "hash": "f99d8f67212142edaec2ec1b72bf6491d4ecb2baf9b846d80b763543979d9e89",
+    "date": "2026-12-25"
   },
   "/market": {
-    "hash": "48c8a49fda4959a4c2d0202ebc5b27d1f3c242b9a718f4713dbdbdc1c8dbed67",
-    "date": "2026-12-24"
+    "hash": "e9d360bcb9d991e8e0676ca94ddd7d240e490adb878a3c9edb78f26b8c5b2b08",
+    "date": "2026-12-25"
   },
   "/tools/anoint-calculator": {
-    "hash": "153b693980a5a4b0f11fcf66468561e65937948873a666d632b39f211b0c2ba1",
-    "date": "2026-12-24"
+    "hash": "7a4e7506ec72dba1daa3f6503796e683a6ebfeacdab1941ad1063274b16efb92",
+    "date": "2026-12-25"
   },
   "/": {
-    "hash": "1d5a18d6838d6363454dfe45a667c9a5d2d18bbb7b0e20e8b482023ad5b876a8",
+    "hash": "84e777df48b2af70ecccec3329ace7adbcf5006ba9955c0e9b9aa7cae2dd7279",
     "date": "2026-12-25"
   },
   "/classes": {
@@ -44,7 +44,7 @@
     "date": "2026-12-23"
   },
   "/updates": {
-    "hash": "19e98c96d2292f9062b1199460682daa6daee9c5bb8bc114eaeec3f036954371",
+    "hash": "57d91bbee7d86aca2cb096fe3f95c3bf7d52bf3615d239c674a30e1f07f50c20",
     "date": "2026-12-25"
   },
   "/database": {
@@ -64,15 +64,15 @@
     "date": "2026-12-24"
   },
   "/database/items": {
-    "hash": "b0488d790e9b7972315eec4c3eb3c760e4dab2257f5770314191fbb7ec4debb5",
+    "hash": "3f207dd89461da1e1d2e1bb152b1498d6d6f05729c261be8f9633e727a204a68",
     "date": "2026-12-25"
   },
   "/database/unique-items": {
-    "hash": "c335d6c7980924aea0c4eed9d5399b1036324c8afac7fc7a87026fe4c0eafc3a",
+    "hash": "e032cf5b13ada13cb2b9852b716396842e2dacfc5415545b8a9fff0acd6a6e63",
     "date": "2026-12-25"
   },
   "/database/skill-gems": {
-    "hash": "a92b8db41e111ddfeb5c455c56ad455fcacf29ad4d336562521c35beac02aba5",
+    "hash": "44166a1c81e4dc3c2974237df8cdaeb1d17bf79eb75ee09510f9e4f906e85d1d",
     "date": "2026-12-25"
   },
   "/database/support-gems": {
