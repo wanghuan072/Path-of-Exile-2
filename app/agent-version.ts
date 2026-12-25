@@ -138,7 +138,12 @@ export function preferVersion<T extends { name: string; body: string }>(
 // Only use the lead of a current database entry. A versioned title or a
 // historical-only snippet is never evidence of current behaviour.
 export function currentDefinition(text:string){
-  const lead=text.split(/(?:^|\s+|[|·—…])(?:version history|patch history|change ?log|版本历史|更新历史)(?=\s|[:：|]|$)/i)[0]
+  // Flattened table rows and metadata often precede the lead. Strip
+  // introduction metadata only, never an old rule or an old guide heading.
+  const normalized=text.replace(/\b(?:introduced|first released|originally added) (?:in )?(?:patch |version )?v?\d+\.\d+(?:\.\d+[a-z]?)?\s*(?=[|·\n])/gi,"")
+    .replace(/^\s*(?:[|·]\s*)+/,"")
+    .replace(/\s+\((?:introduced|added|first released) in (?:version |patch )?v?\d+\.\d+(?:\.\d+[a-z]?)?\)/gi,"");
+  const lead=normalized.split(/(?:^|\s+|[|·—…])(?:version history|patch history|change ?log|version changes?|版本历史|更新历史|版本歷史|更新歷史)(?=\s|[:：|]|$)/i)[0]
     .replace(/(?:[|·—…]|\.{3})\s*$/,"").trim();
   return lead.split(/(?<=[.!?。])\s+(?=(?:(?:introduced|added|first released|originally added) in (?:patch |version )?\d+\.\d+|(?:version|patch)\s+\d+\.\d+(?:\.\d+[a-z]?)?\s*[:|–—-]\s*(?:added|introduced)\b|0\.\d+\.\d+[a-z]?\s+(?:introduced|added)\b))/i)[0].trim();
 }

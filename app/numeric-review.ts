@@ -1,3 +1,4 @@
+import { namedStat } from "./stat-facts";
 import type { craftAdvice } from "./player-tools/craft-advice";
 import type { compareItems } from "./compare";
 
@@ -58,7 +59,7 @@ export function reviewText(line:string) {
 export function checkNumbers(body: string, facts: Facts) {
   const craft = facts.crafting;
   const gates = facts.modifierLevelRequirements ?? [];
-  const audit:{checked:number;rejected:number;localPassive?:number} = { checked: 0, rejected: 0 };
+  const audit:{checked:number;rejected:number;localPassive?:number;structured?:number;unverifiedPercentages?:number} = { checked: 0, rejected: 0 };
   const replacements = new Set<string>();
   // Only correct complete named passive rules. The stat, sign, direction,
   // subject and every qualifier must match. Never treat a character roll as a rule.
@@ -85,6 +86,7 @@ export function checkNumbers(body: string, facts: Facts) {
       passiveRules.set(k,group);
     }
   }
+  const verified=(facts.entries??[]).filter(e=>e.kind==="passives" && (facts.screenshot || facts.verifiedNames?.includes(e.name)));
   let active="";
   const strip=(s:string)=>s.replace(/\[(?:D|C)?\d+\]/gi,"").replace(/\*\*|[“”"]/g,"")
     .replace(/^\s*(?:[-•]|#{1,4})\s+/,"").trim().replace(/[.;。]$/,"").trim();
@@ -98,6 +100,16 @@ export function checkNumbers(body: string, facts: Facts) {
         const clean=strip(part);
         const header=clean.toLowerCase().replace(/:$/,"");
         if(effects.has(header)){active=header;return part;}
+        const bound=namedStat(part,verified);
+        if(bound){
+          active=bound.rule.entity;
+          audit.structured=(audit.structured??0)+1;
+          audit.checked++;
+          audit.localPassive=(audit.localPassive??0)+1;
+          if(bound.claim.value===bound.rule.value)return part;
+          audit.rejected++;
+          return part.replace(/[+-]?\d+(?:\.\d+)?\s*%/,bound.rule.value+"%");
+        }
         const named=clean.match(/^(.{2,70}?)(?: grants |: | makes you | lets you | allows you to )(.+)$/i);
         const name=named?named[1].toLowerCase():active;
         const effect=named?named[2]:clean;
@@ -427,5 +439,9 @@ export function checkNumbers(body: string, facts: Facts) {
     replacements.add(correction);
     return correction;
   });
+  if(verified.length){
+    const mentions=lines.join("\n").match(/\d+(?:\.\d+)?\s*%/g)?.length??0;
+    if(mentions>audit.checked)audit.unverifiedPercentages=mentions-audit.checked;
+  }
   return { body: lines.join("\n"), audit };
 }

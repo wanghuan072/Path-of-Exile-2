@@ -11,7 +11,7 @@ registerHooks({
     return next(
       ctx.parentURL?.includes("/app/") &&
         [
-          "./game-search", "./agent-version", "./chat-context",
+          "./game-search", "./agent-version", "./stat-facts", "./chat-context",
           "./answer-plan",
           "./player-language",
           "./wiki-search",
@@ -1513,6 +1513,72 @@ check("wiki intro stays bound to requested article and excludes navigation",()=>
   const html='<title>Energy Shield - Path of Exile 2 Wiki</title><div id="mw-content-text"><p><b>Energy Shield</b> protects Life from incoming attacks.</p><h2>History</h2><p>Energy Shield was different in earlier releases.</p>';
   assert.equal(wikiIntro(html,"Armour"),"");
   assert.equal(wikiIntro(html,"Energy Shield"),"Energy Shield protects Life from incoming attacks.");
+});
+check("RSS unwraps known search envelopes once and never accepts destinations on trust",()=>{
+  const wrap=url=>"https://www.bing.com/ck/a?u=a1"+Buffer.from(url).toString("base64url");
+  const article="https://gamingjournal.net/guides/poe-2/armour-defence";
+  const rss=url=>"<item><title>Armour in PoE2</title><link><![CDATA["+url+"]]></link><description>Armour helps against incoming physical hits from nearby enemies.</description></item>";
+  const stats={};
+  const hits=discoverRows([wrap(article+"?utm_source=test"),wrap("https://localhost/poe2/armour"),wrap(article+"?redirect=private"),wrap(wrap(article)),wrap("https://x:y@www.poe2wiki.net/wiki/Armour"),"http://www.poe2wiki.net/wiki/Armour"].map(rss).join(""),"Armour",stats);
+  assert.deepEqual(hits.map(h=>h.source[0]),[article]);
+  assert.equal(stats.webInvalidUrl,5);
+  assert.equal(stats.url_query,1);
+  assert.equal(stats.url_invalid_wrapper,1);
+  assert.equal(stats.url_insecure_protocol,1);
+  assert.doesNotMatch(JSON.stringify(stats),/private|gamingjournal|Armour/);
+});
+check("database history is isolated from current definitions and old headings remain ineligible",()=>{
+  const fact="Energy Shield protects Life from incoming attacks.";
+  const row={index:3,name:"Energy Shield",url:"https://www.poe2wiki.net/wiki/Energy_Shield"};
+  const verify=(snippet,extra={})=>linkAnswer(fact.slice(0,-1)+" [3].",[{...row,snippet,...extra}],[],new Map(),[],[],live);
+  for(const lead of ["Introduced in version 0.4.1 | "+fact, fact+" Version changes 0.4.1",fact.replace("Shield","Shield (added in patch 0.3.2)")]){
+    const v=verify(lead);
+    assert.equal(v.indexTrace[0].leadTrimmed,true);
+    assert.equal(v.cited,1);
+  }
+  for(const key of ["name","title","snippet"]){
+    const v=verify(fact,{[key]:"Patch 0.3.2 "+fact});
+    assert.equal(v.indexTrace[0].versionField,key);
+    assert.equal(v.cited,0);
+  }
+});
+check("structured percentages bind action, polarity, subject and qualifier across clauses",()=>{
+  const entry={kind:"passives",name:"Granite Guard",body:"Cannot Evade\nTake 17% less Damage from Attacks while stationary",props:{}};
+  const facts={screenshot:true,entries:[entry]};
+  const prose="Granite Guard’s Cannot Evade, while it gives 19% less damage from attacks while stationary.";
+  const checked=checkNumbers(prose,facts);
+  assert.equal(checkNumbers("With Granite Guard, you take 19% less damage from attacks while stationary.",facts).audit.structured,1);
+  assert.equal(checked.body,prose.replace("19%","17%"));
+  assert.equal(checked.audit.structured,1);
+  assert.equal(checked.audit.rejected,1);
+  for(const line of ["Cold Ward: Cannot Block, but you take 12% less Cold Damage from Hits while moving.","Cold Ward grants 12% less cold damage from hits while moving."]){
+    const tests={verifiedNames:["Cold Ward"],entries:[{...entry,name:"Cold Ward",body:"Cannot Block\nTake 12% less Cold Damage from Hits while moving"}]};
+    assert.equal(checkNumbers(line,tests).audit.structured,1);
+  }
+  for(const [a,b] of [["less","more"],["less","reduced"],["stationary","moving"],["Attacks","Spells"],["Evade","Block"],["Granite","Some"],["19%","-19%"],["it gives","you deal"]]){
+    const bad=prose.replace(new RegExp(a,"i"),b);
+    const out=checkNumbers(bad,facts);
+    assert.equal(out.body,bad);
+    assert.equal(out.audit.checked,0);
+    assert.equal(out.audit.unverifiedPercentages,1);
+  }
+});
+check("a stale native marker needs independent same-topic current evidence for every clause",()=>{
+  const entry={kind:"passives",name:"Cold Ward",body:"Cannot Block\nTake 12% less Cold Damage from Hits while moving"};
+  const wiki={index:1,name:entry.name,url:"https://www.poe2wiki.net/wiki/Cold_Ward",snippet:"Patch 0.3.2 "+entry.body};
+  const fresh={url:"https://www.poe2wiki.net/w/index.php?title=Cold_Ward&oldid=425",name:entry.name,body:entry.body,origin:"wiki"};
+  const answer="Cold Ward: Cannot Block, but you take 12% less Cold Damage from Hits while moving [1].";
+  const run=(article,txt=answer)=>linkAnswer(txt,[wiki],[],new Map(),[article],[entry],live);
+  const result=run(fresh);
+  assert.equal(result.cited,1);
+  assert.equal(result.claimChecks.revisionMatches,1);
+  assert.equal(run(fresh,answer.replace(" [1]","")).cited,1);
+  assert.equal(result.independentCited,1);
+  assert.equal(result.providerCited,0);
+  assert.equal(result.rejected.wrong_patch,1);
+  for(const invalid of [{...fresh,body:entry.body.split("\n")[1]},{...fresh,url:fresh.url.replace("Cold_Ward","Other")},{...fresh,body:entry.body.replace("12%","15%")},{...fresh,body:"Patch 0.3.2 "+entry.body}])
+    assert.equal(run(invalid).cited,0);
+  assert.equal(run(fresh,answer.replace("moving","stationary")).cited,0);
 });
 const {bindRules}=await import("../app/agent-sources.ts");
 const primaryPatch={origin:"patch",url:"https://pathofexile2.com/en/community/post/1234",name:"Patch 1.0.0 — Player Changes",body:"The base duration of Frost Wall is now 6 seconds (previously 3 seconds)."};

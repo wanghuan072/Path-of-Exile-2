@@ -1,3 +1,4 @@
+import { namedStat,statKey } from "./stat-facts";
 import type { GamePage, PlayerReport } from "./agent-enrichment";
 import { currentDefinition, offensiveOnly, usableSource, type VersionPlan } from "./agent-version";
 import { versionScopes } from "./chat-context";
@@ -482,10 +483,13 @@ export function linkAnswer(
   const ids = new Map<number, string | null>();
   const returnedUrls = new Map<string, string>();
   const rejected: Record<string, number> = {};
+  const staleWiki=new Map<number,string>();
   const audit: {
     index: number | null;
     domain?: string;
     reason?: string;
+    versionField?:string;
+    leadTrimmed?:boolean;
     url?: string;
   }[] = [];
   const conflicts = new Set<number>();
@@ -503,8 +507,9 @@ export function linkAnswer(
     const snippet=typeof rawSnippet==="string" && typeof inspected!=="string" &&
       ["poe2wiki.net","poe2db.tw"].includes(inspected.host) && plan?.currentRules && !plan.comparison
       ? currentDefinition(rawSnippet) : rawSnippet;
-    const wrongPatch = plan && ((snippet==="" && !!rawSnippet) || [name, title, snippet]
-      .some(v => typeof v === "string" && !usableSource(v, plan.targets)));
+    const versionField=plan && (Object.entries({name,title}).find(([,v])=>typeof v==="string" && !usableSource(v,plan.targets))?.[0]??
+      (snippet==="" && !!rawSnippet?"history_only":typeof snippet==="string" && !usableSource(snippet,plan.targets)?"snippet":undefined));
+    const wrongPatch=!!versionField;
     const evidence=[name,title,snippet].filter(v=>typeof v==="string").join(" ");
     const offTopic = plan?.incoming && typeof inspected !== "string" &&
       ((inspected.host==="poebuilds.cc" && !/\b(?:damage taken|survival|defences|mitigation)\b/i.test(evidence)) || offensiveOnly(evidence));
@@ -518,7 +523,14 @@ export function linkAnswer(
     const link = typeof result === "string" ? undefined : result;
     const n = providerIndex(index);
     const reason = typeof result === "string" ? result : undefined;
+    if(n!==null && (versionField==="snippet" || versionField==="history_only") && plan?.currentRules && !plan.comparison &&
+      typeof inspected!=="string" && inspected.host==="poe2wiki.net"){
+      const key=wikiSubject(inspected.url);
+      if(key)staleWiki.set(n,key);
+    }
     audit.push({
+      versionField,
+      leadTrimmed:snippet!==rawSnippet || undefined,
       index: n,
       domain: sourceDiagnostics([row])[0],
       reason,
@@ -687,15 +699,27 @@ export function linkAnswer(
   // leave conflicting IDs and explicit links untouched for the normal review.
   const exact = new Map<string,string>();
   const observations: {id:string; line:string}[] = [];
+  function wikiSubject(url:string){
+    const u=new URL(url);
+    if(!/^(?:www\.)?poe2wiki\.net$/.test(u.hostname))return;
+    const title=u.pathname==="/w/index.php" ? u.searchParams.get("title"):
+      u.pathname.match(/^\/wiki\/([^/]+)$/)?.[1];
+    if(title && /^[a-z0-9_ '()-]{2,90}$/i.test(title))return title.replaceAll("_"," ").toLowerCase();
+  }
+  function boundRecord(url:string){
+    const u=new URL(url);
+    const key=wikiSubject(url)??(/^(?:www\.)?poe2db\.tw$/.test(u.hostname) &&
+      u.pathname.startsWith("/us/") ? u.pathname.slice(4).replaceAll("_"," ").toLowerCase() : undefined);
+    if(!key || plan?.comparison || plan?.currentRules===false)return;
+    return subjects.find(s=>s.kind==="passives" && s.body && s.name.toLowerCase()===key);
+  }
   // Bind isolated tooltip lines only on the matching canonical database
   // page and only if the game record and the retrieved text agree exactly.
   function evidenceLines(url:string,body:string){
     const lines=passages(body);
     const ref=referenceLink(url);
     if(!ref || !["poe2wiki.net","poe2db.tw"].includes(ref.host) || plan?.comparison || plan?.currentRules===false)return lines;
-    const path=new URL(url).pathname;
-    const record=subjects.find(s=>s.kind==="passives" && s.body &&
-      path===(ref.host==="poe2wiki.net"?"/wiki/":"/us/")+s.name.replaceAll(" ","_"));
+    const record=boundRecord(url);
     if(!record?.body)return lines;
     const effects=new Set(passages(record.body).map(sentenceKey));
     // Don't turn a historical statement or a qualified paragraph into a bare rule.
@@ -732,10 +756,38 @@ export function linkAnswer(
     if (!url || conflicts.has(id)) continue;
     for (const snippet of snippets.get(url) ?? []) indexEvidence(String(id),url,snippet);
   }
-  let supplementalCandidates=0;
+  function statSupported(claim:string,url:string,excerpt:string){
+    const record=boundRecord(url);
+    if(!record || /\b(?:previously|formerly|prior to|used to|before patch|historical|legacy)\b/i.test(excerpt))return false;
+    const parsed=namedStat(claim,[record]);
+    if(!parsed || parsed.claim.value!==parsed.rule.value)return false;
+    const lines=passages(excerpt);
+    if(parsed.claim.prefix && !lines.some(l=>sentenceKey(l)===parsed.claim.prefix))return false;
+    return lines.some(l=>{
+      const bound=namedStat(record.name+": "+l,[record])??namedStat(l,[record]);
+      return bound && statKey(bound.claim)===statKey(parsed.rule) &&
+        bound.claim.value===parsed.rule.value && !bound.claim.prefix;
+    });
+  }
+  let supplementalCandidates=0,revisionMatches=0;
   const blocked = new Set(audit.filter(row=>row.reason && !["unknown_domain","vault_path","editorial_path","guide_path"].includes(row.reason)).map(row=>row.index));
   const enriched = normalized.replace(/[^\n。！？]+?(?:[.!?](?=\s|$)|[。！？]|(?=\n|$))/g,
     (sentence) => {
+      // A stale result cannot prove a claim. Only replace its marker
+      // with independently verified text on the same current wiki topic.
+      const single=sentence.match(/^([^\[\]【】\n]{12,420}?)\s*\[(\d{1,3})\]([.。]?)$/);
+      if(single && staleWiki.has(+single[2]) && !conflicts.has(+single[2]) &&
+         audit.filter(a=>a.index===+single[2]).length===1){
+        const claim=single[1].trim().replace(/^[-•]\s+/,"");
+        const i=independent.findIndex((url,j)=>url && articles[j].origin==="wiki" &&
+          wikiSubject(url)===staleWiki.get(+single[2]) &&
+          (evidenceLines(url,articles[j].body).some(line=>sentenceKey(line)===sentenceKey(claim)) ||
+           statSupported(claim,url,articles[j].body)));
+        if(i>=0){
+          revisionMatches++;
+          return single[1]+" [D"+(i+1)+"]"+single[3];
+        }
+      }
       // A confirmed search with no metadata can still have numeric markers.
       // Keep the orphan in diagnostics. Only credit an exact independent match.
       if (/https?:|[\[\]【】]/i.test(sentence.replace(/\[(\d+)\]/g,(raw,n)=>
@@ -744,7 +796,9 @@ export function linkAnswer(
       const clean = sentence.replace(/\[\d+\]/g,"").trim().replace(/^(?:[-•]|\d+[.)])\s+/,"").replace(/\s+([.。])$/,"$1");
       if (!clean || clean.length>420 || /[?!！？]$/.test(clean)) return sentence;
       const key=sentenceKey(clean);
-      const id=exact.get(key) ?? (/^(?:(?:a|one) |有玩家|一名玩家|プレイヤー|한 플레이어|un |ein )/i.test(clean)
+      const statIndex=clean.includes("%") && !sentence.includes("[") ?
+        independent.findIndex((url,i)=>url && statSupported(clean,url,articles[i].body)) : -1;
+      const id=exact.get(key) ?? (statIndex>=0?"D"+(statIndex+1):undefined) ?? (/^(?:(?:a|one) |有玩家|一名玩家|プレイヤー|한 플레이어|un |ein )/i.test(clean)
         ? observations.find(o=>reportedSetup(clean.replace(/[.。]$/,""),o.line))?.id : undefined);
       if (!id || (sentence.includes("[") && !/^[DC]/.test(id))) return sentence;
       supplementalCandidates++;
@@ -800,7 +854,7 @@ export function linkAnswer(
         .map((a) => a.name.toLowerCase()),
     ),
   ].sort((a, b) => b.length - a.length);
-  const claimChecks = { matched: 0, unknown: 0, removed: 0, supplementalCandidates, samePageChecks, percentChecked: 0, percentMismatch: 0 };
+  const claimChecks = { ...(revisionMatches?{revisionMatches}:{}), matched: 0, unknown: 0, removed: 0, supplementalCandidates, samePageChecks, percentChecked: 0, percentMismatch: 0 };
   const reportUrls = new Set(community);
   // Check the excerpt on the cited page only. Never substitute an adjacent ID.
   const reviewed = mapped.replace(/\[(\d{1,3})\]/g, (marker, num, offset) => {
@@ -871,7 +925,7 @@ export function linkAnswer(
     const values = percentages(claim);
     if (values.length) claimChecks.percentChecked++;
     let compatibleValues=false;
-    const matched = candidate.excerpts.some((excerpt) =>
+    const matched = (tier==="database" && values.length===1 && candidate.excerpts.some(excerpt=>statSupported(claim,candidate.url,excerpt))) || candidate.excerpts.some((excerpt) =>
       [...evidenceLines(candidate.url,excerpt), ...(tier==="official"?patchRules(excerpt,source.title):[]), ...(tier==="database" && referenceLink(source.url)?.host==="poe2db.tw" &&
         new URL(source.url).pathname==="/us/"+source.title.replaceAll(" ","_") ? [...glossaryFacts(source.title,excerpt),...boundRules(excerpt)] : [])].some((line) => {
         const snippet = line.trim();
@@ -1010,7 +1064,8 @@ export function linkAnswer(
   for (const channel of [providerCited, independentCited, reportCited])
     for (const url of channel) if (!cited.has(url)) channel.delete(url);
   // No raw URL, user query, page title or snippet goes into logs.
-  const indexTrace = audit.map(({ index, domain, reason, url }) => ({
+  const indexTrace = audit.map(({ index, domain, reason, url, versionField, leadTrimmed }) => ({
+    versionField,leadTrimmed,
     index,
     domain,
     state:

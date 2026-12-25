@@ -9,7 +9,7 @@ registerHooks({
       c.parentURL?.includes("/app/") &&
         [
           "./compare", "./numeric-review", "./player-tools/craft-advice",
-          "./chat-context", "./agent-version",
+          "./chat-context", "./agent-version", "./stat-facts",
           "./db",
           "./field-guides",
           "./ai-config",

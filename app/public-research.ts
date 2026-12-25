@@ -1,7 +1,7 @@
 import changes from "../data/game-patches.json" with { type: "json" };
 import { researchLabels, specificTopics } from "./play-guides";
 import { fitsVersion, type VersionPlan } from "./agent-version";
-import { referenceLink } from "./game-search";
+import { inspectReference, referenceLink } from "./game-search";
 
 type Stats=Record<string,number>;
 type RecordPage={name:string;body:string;source:string[]};
@@ -83,11 +83,36 @@ async function load(url:string,signal:AbortSignal,xml=false){
 }
 
 export function wikiIntro(html:string,name:string){
-  if(!html.includes("<title>"+name+" - Path of Exile 2 Wiki"))return "";
+  const title=clean(html.match(/<title\b[^>]*>([\s\S]{1,250}?)<\/title>/i)?.[1]??"");
+  if(title.split(/\s+[-–—|]\s+/)[0]!==name || !/\s+[-–—|]\s+(?:Path of Exile 2|PoE2) Wiki/i.test(title))return "";
   const content=html.split('id="mw-content-text"')[1]?.split(/<h2\b/)[0]??"";
   return [...content.matchAll(/<p\b[^>]*>([\s\S]{15,6000}?)<\/p>/gi)]
     .map(m=>clean(m[1])).filter(line=>line.length>=35 && line.length<=800 && mentions(line,name))
     .slice(0,2).join("\n");
+}
+
+// RSS links are metadata only. Decode a single known wrapper locally and
+// subject the destination to the same allowlist as a direct result.
+function discoveryLink(raw:string,stats:Stats){
+  let href=raw;
+  try{
+    const u=new URL(raw);
+    if(u.origin==="https://www.bing.com" && u.pathname==="/ck/a" && !u.username && !u.password){
+      const targets=u.searchParams.getAll("u");
+      if(targets.length!==1 || !/^a1[A-Za-z0-9_-]{8,2000}={0,2}$/.test(targets[0]))return "invalid_wrapper";
+      href=Buffer.from(targets[0].slice(2),"base64url").toString("utf8");
+      if(!/^https:\/\/[^\s\\]+$/i.test(href) || new URL(href).hostname.endsWith("bing.com"))return "invalid_wrapper";
+      stats.webUnwrapped=(stats.webUnwrapped??0)+1;
+    }
+    const dest=new URL(href);
+    if(dest.username || dest.password || dest.port)return "unsafe_authority";
+    if([...dest.searchParams.keys()].some(k=>!/^(utm_(source|medium|campaign|content|term)|gclid|fbclid)$/i.test(k)))return "query";
+    dest.hash="";
+    dest.search="";
+    const result=inspectReference(dest.href);
+    if(result==="unknown_domain" && /(?:poe-?2|path-of-exile-2)/i.test(dest.pathname))return "unapproved_path";
+    return result;
+  }catch{return "invalid_url";}
 }
 
 export function discoverRows(xml:string,term:string,stats:Stats){
@@ -95,21 +120,27 @@ export function discoverRows(xml:string,term:string,stats:Stats){
   const reject=(key:string)=>{stats[key]=(stats[key]??0)+1;};
   for(const item of xml.split(/<item(?:\s[^>]*)?>/i).slice(1,13)){
     stats.webReturned=(stats.webReturned??0)+1;
-    const get=(tag:string)=>clean((item.split("<"+tag+">")[1]?.split("</"+tag+">")[0]??"")
+    const get=(tag:string)=>clean((item.match(new RegExp("<"+tag+"(?:\\s[^>]*)?>([\\s\\S]*?)</"+tag+">","i"))?.[1]??"")
       .replace(/<!\[CDATA\[([\s\S]*?)\]\]>/g,"$1"));
-    const name=get("title"),raw=get("description"),ref=referenceLink(get("link"));
+    const name=get("title"),raw=get("description"),target=discoveryLink(get("link"),stats);
+    if(typeof target==="string"){
+      reject("webInvalidUrl");
+      reject("url_"+target);
+      continue;
+    }
+    const ref=target;
     // Use whole, self-contained sentences before a truncated tail only.
-    const body=raw.split(/\.{3}|…/).length>1
-      ? raw.split(/\.{3}|…/)[0].match(/^(.+[.!?])\s+[^.!?]+$/)?.[1]??"" : raw;
+    const chunks=raw.split(/\.{3}|…/);
+    const body=chunks.length===1?raw:chunks[0].match(/^(.+[.!?])\s+[^.!?]+$/)?.[1]??"";
     const canonicalWiki=ref?.host==="poe2wiki.net" &&
       new URL(ref.url).pathname==="/wiki/"+term.replaceAll(" ","_");
-    const reason=!ref?"webInvalidUrl":!canonicalWiki && ref.tier!=="guide"?"webSourceTier":
+    const reason=!canonicalWiki && ref.tier!=="guide"?"webSourceTier":
       !canonicalWiki && !/\b(?:poe\s*2|path of exile\s*2)\b/i.test(name+" "+body)?"webOtherGame":
       !name || name.length>160 || /\b(?:buy|boosting|coupon|rmt|shop)\b/i.test(raw+" "+name)?"webPromotional":
       !body || body.length<35 || body.length>820?"webIncomplete":
       !mentions(body,term)?"webOffTopic":
       rows.some(row=>row.source[0]===ref.url || row.body===body)?"webDuplicate":"";
-    if(reason || !ref){reject(reason||"webInvalidUrl");continue;}
+    if(reason){reject(reason);continue;}
     rows.push({name,body,source:[ref.url]});
   }
   stats.webEligible=(stats.webEligible??0)+rows.length;
@@ -139,8 +170,22 @@ export async function publicPages(terms:string[],signal:AbortSignal,stats:Stats,
   }
   if(process.env.AI_PLAY_GUIDES!=="0" && process.env.AI_PUBLIC_DISCOVERY!=="0"){
     for(const term of names){
-    const url="https://www.bing.com/search?format=rss&setlang=en-US&q="+encodeURIComponent("Path of Exile 2 "+term+" mechanics guide");
-    tasks.push(load(url,signal,true).then(xml=>({kind:"web",rows:discoverRows(xml,term,stats)})));
+      const feed="https://www.bing.com/search?format=rss&setlang=en-US&q=";
+      const url=feed+encodeURIComponent("Path of Exile 2 "+term+" mechanics guide");
+      tasks.push(load(url,signal,true).then(async xml=>{
+        let rows=discoverRows(xml,term,stats);
+        // One scoped fallback for the primary term within the shared deadline.
+        // Do not retry empty/failed feeds or broaden the URL policy.
+        if(!rows.length && term===names[0] && !signal.aborted && /<item(?:\s|>)/i.test(xml)){
+          stats.scopedQuery=1;
+          const sites="(site:poe2wiki.net OR site:maxroll.gg OR site:mobalytics.gg OR site:poe2way.com)";
+          const narrow=feed+encodeURIComponent('"'+term+'" "Path of Exile 2" '+sites);
+          const extra=await load(narrow,signal,true);
+          rows=discoverRows(extra,term,stats);
+          stats.scopedEligible=rows.length;
+        }
+        return {kind:"web" as const,rows};
+      }));
     }
   }
   return (await Promise.allSettled(tasks)).flatMap(result=>{
