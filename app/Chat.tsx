@@ -209,7 +209,7 @@ function ReadingLink({card,body}:{card:AnswerCard;body:string}) {
   </p>;
 }
 
-function ReplyText({ text, sources=[], writing=false,expected,imageQuestion }: {imageQuestion?:string;expected?:number; text: string; sources?:WebSource[]; writing?:boolean }) {
+function ReplyText({ text, sources=[], writing=false,imageQuestion }: {imageQuestion?:string;text: string; sources?:WebSource[]; writing?:boolean }) {
   const view=citationView(text,sources);
   const lines = view.body.trim().split(/\r?\n/);
   const cards=useAnswerCards(view.body,writing,imageQuestion);
@@ -217,7 +217,6 @@ function ReplyText({ text, sources=[], writing=false,expected,imageQuestion }: {
 
   const links = view.entries.map(e=>e.ref);
 
-  const domains = new Set(links.flatMap(link => link ? [link.host] : [])).size;
   const linked = new Set<string>();
   const options=[...(cards?.values()??[])].flat();
   const primary=options.find(c=>c.kind==="passives")??options.find(c=>c.kind!=="modifiers" && c.kind!=="screen")??options.find(c=>c.kind==="screen");
@@ -302,11 +301,6 @@ function ReplyText({ text, sources=[], writing=false,expected,imageQuestion }: {
     blocks.push(<ReadingLink key="details" card={details} body={view.body}/>);
   return <div className={s.reply} data-writing={writing||undefined} aria-busy={writing}>
     {blocks}
-    {!writing && (view.unavailable>0 || (expected!=null && expected!==view.cited)) && <small>Some references are unavailable. Refresh the page to load the latest source list.</small>}
-    {!writing && view.cited>0 && <details className={s.researchLinks}>
-      <summary>Web sources · {links.filter(Boolean).length} from {domains} {domains === 1 ? "site" : "sites"} · {view.cited} cited</summary>
-      {links.slice(0,view.cited).map((ref,i)=>ref && <p key={i}>[{i+1}] {view.entries[i].source.title} · {ref.tier}</p>)}
-    </details>}
   </div>;
 }
 
@@ -1544,31 +1538,8 @@ function ChatWorkspace({
                   )}
                   {process.env.NODE_ENV==="development" && m.attempt && (m.pending || m.failure || m.degraded) &&
                     <small>Request {m.attempt}</small>}
-                  {m.content && <ReplyText imageQuestion={!preview && messages[i-1]?.screenshot ? messages[i-1].content : undefined} text={stripEvidenceTags(writing?m.content.slice(0,reveal?.end):m.content)} expected={m.research?.totalCited} sources={m.research?.sources} writing={writing} />}
+                  {m.content && <ReplyText imageQuestion={!preview && messages[i-1]?.screenshot ? messages[i-1].content : undefined} text={stripEvidenceTags(writing?m.content.slice(0,reveal?.end):m.content)} sources={m.research?.sources} writing={writing} />}
                   {writing && <button className={s.showReply} onClick={()=>setReveal(undefined)}>Show full answer</button>}
-                  {!writing && m.content && !m.degraded && m.research && (
-                    <details className={s.lookupNotes}><summary>Search details</summary><small>
-                      {m.research.outcome === "plugin_cooldown" ? "Search plugin paused · using available game data" : m.research.outcome === "combined" ? (m.research.included>0 ? `${m.research.included} ${m.research.included === 1 ? "source" : "sources"} available` :
-                         m.research.returned ? "No eligible source links" : m.research.providerSearches ? "Web search returned no links" : "Web search not confirmed") :
-                       m.research.outcome === "cached" ? `Recent web results · ${m.research.included} reused · ${m.research.hosts.join(", ")}` : m.research.outcome === "included"
-                        ? `Web search · ${m.research.included} of ${m.research.returned} results sent to the assistant · ${m.research.hosts.join(", ")}`
-                        : m.research.outcome === "no_public_sources" ? "No matching public sources found" :
-                        m.research.outcome === "supplemental" ? "Checked public game sources" : m.research.outcome === "filtered" ? `Web search · 0 of ${m.research.returned} results passed the checks`
-                        : m.research.outcome === "empty" ? "Web search · No sources returned"
-                        : m.research.outcome === "timeout" ? "Web search timed out"
-                        : "Web search unavailable"}
-                      {m.research.outcome !== "combined" && m.research.outcome !== "included" && m.research.outcome !== "cached" && m.research.included>0 && ` · ${m.research.included} search results retained`}
-                      {!!m.research.recent && ` · ${m.research.recent} recent search result(s) available (last 10 min)`}
-                      {!!m.research.guides && ` · ${m.research.guides} build ${m.research.guides===1?"guide":"guides"}`}
-                      {!!m.research.skills && ` · PoE2DB · ${m.research.skills} skill ${m.research.skills===1?"page":"pages"}`}
-                      {!!m.research.community && ` · ${m.research.community} community ${m.research.community===1?"source":"sources"}`}
-                      {!!m.research.wiki && ` · PoE 2 Wiki · ${m.research.wiki} additional ${m.research.wiki===1?"page":"pages"}`}
-                      {process.env.NODE_ENV==="development" && !preview &&
-                        (!m.attempt || m.attempt !== newReply?.attempt) && <span> · Previous answer</span>}
-                      {m.answeredAt && <time dateTime={m.answeredAt}> · {new Date(m.answeredAt).toLocaleString("en-US")}</time>}
-                      {process.env.NODE_ENV==="development" && m.research.trace && ` · Request ${m.research.trace}`}
-                    </small></details>
-                  )}
                   {process.env.NODE_ENV==="development" && !writing && m.research?.turnStats && (
                     <details className={s.researchLinks}>
                       <summary>Request details · {m.research.turnStats.modelCalls ?? "—"} model call(s) · {(m.research.turnStats.elapsedMs/1000).toFixed(2)} s</summary>

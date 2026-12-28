@@ -1,3 +1,5 @@
+import { pageMetadataParams } from "./catalog-routing";
+import { PlayerRoutes } from "./PlayerRoutes";
 import {cacheLife} from "next/cache";
 import {GlobalSearch} from "./GlobalSearch"
 import { ClassHelp, TreeHelp, DatabaseHelp } from "./PlayerNotes";
@@ -1420,7 +1422,7 @@ export function Site({
     kind = path.at(-1) || "";
   const meta = metadataFor(
     url,
-    Object.keys(p).length === 1 && +p.page > 1 ? +p.page : 1,
+    pageMetadataParams(p).page,
   );
   const detailPrefixes = [
     "/builds/guides",
@@ -1540,6 +1542,7 @@ export function Site({
             ) : (
               <Index kind={kind} p={p} />
             )}
+            {!Object.keys(p).length && <PlayerRoutes path={url} />}
           </div>
         ) : (
           <Home />

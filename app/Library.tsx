@@ -1109,7 +1109,7 @@ function CampaignCheckpoints() {
         equipped and revisit any missed objectives on the{" "}
         <a href="/guides/poe-2-campaign-permanent-rewards">
           permanent rewards checklist
-        </a>
+        </a> or use the <a href="/campaign/rewards">act-by-act reward list</a>
         .
       </p>
       <h3>Coming back after a break</h3>
@@ -1275,6 +1275,7 @@ function Campaign({ path, p }: { path: string; p: Filters }) {
                       : "Additional bonuses and choices"
                     : "Permanent rewards"}
                 </h2>
+                {!allRewards && <p>Checking an earlier chapter? <a href={"/campaign/rewards#act-" + chapter}>Compare permanent rewards across all six acts</a>.</p>}
                 <div className={s.recordList}>
                   {rows.map((reward) => (
                     <article key={reward.id}>

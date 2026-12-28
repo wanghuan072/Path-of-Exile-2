@@ -1,0 +1,38 @@
+.routes {
+  margin-block: clamp(24px, 4vw, 48px) 12px;
+  border-top: 1px solid #79603d;
+  padding-top: 24px;
+}
+.routes > div {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 280px), 1fr));
+  gap: 16px;
+  margin-top: 18px;
+}
+.routes article {
+  display: flex;
+  flex-direction: column;
+  padding: clamp(16px, 2vw, 25px);
+  border: 1px solid #55462f;
+  background: linear-gradient(135deg, #201c17aa, #080f13cc);
+}
+.routes article h3 {
+  color: #f6dfb2;
+  line-height: 1.35;
+  margin: 0;
+}
+.routes article p {
+  color: #d2d2cd;
+  line-height: 1.65;
+  margin: 12px 0 18px;
+}
+.routes article a {
+  margin-top: auto;
+  align-self: flex-start;
+  color: #edc37f;
+  text-decoration: underline;
+  text-underline-offset: 4px;
+}
+.routes article a:hover {
+  color: white;
+}

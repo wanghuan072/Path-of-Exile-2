@@ -47,6 +47,17 @@ export function modifierParams(input: URLSearchParams) {
   }
   return out;
 }
+export function pageMetadataParams(p: Record<string, string>) {
+  const keys = Object.keys(p).filter((k) => !isTrackingKey(k));
+  const page =
+    keys.length === 1 &&
+    keys[0] === "page" &&
+    /^[1-9]\d*$/.test(p.page) &&
+    Number.isSafeInteger(+p.page)
+      ? +p.page
+      : 1;
+  return { page, index: keys.length === 0 || page > 1 };
+}
 export function publicView(path: string, input: URLSearchParams) {
   const kind = path.split("/")[2];
   if (path !== "/database/" + kind || !publicLists.includes(kind)) return;
@@ -60,4 +71,11 @@ export function publicView(path: string, input: URLSearchParams) {
     part:
       params.size === 1 && params.has("page") ? params.get("page")! : "filters",
   };
+}
+
+// Tracking tags stay on the browser URL, never in filter state or canonical URLs.
+export function isTrackingKey(key: string) {
+  return /^(?:utm_[a-z0-9_]+|gclid|dclid|msclkid|fbclid|gbraid|wbraid|mc_cid|mc_eid)$/i.test(
+    key,
+  );
 }

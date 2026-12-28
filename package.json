@@ -7,7 +7,7 @@
     "test:agent:offline": "node tools/agent-regression.mjs",
     "dev": "next dev",
     "predev": "node tools/prepare-ocr.mjs",
-    "prebuild": "node tools/prepare-ocr.mjs && node tools/check-content.mjs && node tools/seo-dates.mjs",
+    "prebuild": "node tools/prepare-ocr.mjs && node tools/check-content.mjs && node tools/seo-dates.mjs && node tools/check-indexing.mjs",
     "test:content": "node tools/check-content.mjs --self-test",
     "seo:dates": "node tools/seo-dates.mjs",
     "build": "node tools/site-artwork.mjs --check && next build",

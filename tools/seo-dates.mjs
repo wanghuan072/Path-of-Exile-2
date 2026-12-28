@@ -1,3 +1,4 @@
+import { routesFor } from "../app/player-routes.ts";
 import { guideSlug, mergedBuild } from "../seo/build-paths.js";
 import { format } from "prettier";
 import fs from "node:fs";
@@ -347,6 +348,8 @@ for (const [p, meta] of Object.entries(routes)) {
   titles.add(title);
   descriptions.add(description);
   const dependencies = [meta, inputs(p)];
+  const extra = routesFor(p);
+  if (extra) dependencies.push(extra);
   if (
     ["/", "/pricing", "/legal/terms-of-service", "/legal/about-us"].includes(p)
   )

@@ -2371,8 +2371,8 @@
 .sourceStrip a {display:inline-flex;align-items:center;gap:6px;padding:5px 9px;border:1px solid #816139;border-radius:4px;max-width:100%}
 .sourceStrip span {border:1px solid #786444;padding:0 4px;border-radius:2px}
 .sourceStrip a:hover {background:#422e19}
-.chat .researchLinks,.lookupNotes {border:0;display:block;color:#b3ae9d;font-size:14px;margin:0}
-.chat .researchLinks summary,.lookupNotes summary {padding:3px 0;color:#baa889}
+.chat .researchLinks {border:0;display:block;color:#b3ae9d;font-size:14px;margin:0}
+.chat .researchLinks summary {padding:3px 0;color:#baa889}
 .chat .compose {padding:6px 3% max(8px,env(safe-area-inset-bottom));background:linear-gradient(transparent,#090e13);border:0;scrollbar-width:thin}
 .chat .compose .input {
   display:flex;flex-wrap:nowrap;gap:12px;align-items:center;

@@ -1,5 +1,5 @@
 import { getSessionCookie } from "better-auth/cookies";
-import { publicView } from "./app/catalog-routing";
+import { isTrackingKey, publicView } from "./app/catalog-routing";
 import { redirects } from "./seo/tdk";
 import { additions } from "./app/directory";
 let passives: Map<string, number> | undefined;
@@ -61,11 +61,19 @@ export function proxy(req: NextRequest) {
     });
   const input = new URLSearchParams(req.nextUrl.searchParams);
   input.delete("_rsc");
+  const tracking = new URLSearchParams();
+  for (const [key, value] of req.nextUrl.searchParams) {
+    if (isTrackingKey(key)) {
+      tracking.append(key, value);
+      input.delete(key);
+    }
+  }
   const view = publicView(path, input);
   if (view) {
     const target = req.nextUrl.clone();
     if (view.redirect !== undefined) {
       target.search = view.redirect;
+      for (const [key, value] of tracking) target.searchParams.append(key, value);
       return NextResponse.redirect(target, 307);
     }
     // Never serve a shared account header to a signed-in player.

@@ -1,4 +1,5 @@
 import { metadataFor, pageLabels } from "../../seo/tdk";
+import { isTrackingKey, pageMetadataParams } from "../catalog-routing";
 import { additions } from "../directory";
 import { library } from "../library-data";
 import { catalogPageSize } from "../catalog-links";
@@ -22,7 +23,7 @@ async function read({ params, searchParams }: Input) {
     notFound();
   if (catalogList(url)) redirect(publicHref(url, e?.name || title));
   const p = Object.fromEntries(
-    Object.entries(await searchParams).map(([k, v]) => [
+    Object.entries(await searchParams).filter(([k]) => !isTrackingKey(k)).map(([k, v]) => [
       k,
       Array.isArray(v) ? v.join(",") : v || "",
     ]),
@@ -83,8 +84,8 @@ async function read({ params, searchParams }: Input) {
 }
 export async function generateMetadata(input: Input) {
   const { url, p } = await read(input);
-  const page = Object.keys(p).length === 1 && +p.page > 1 ? +p.page : 1;
-  return metadataFor(url, page, !Object.keys(p).length || page > 1);
+  const { page, index } = pageMetadataParams(p);
+  return metadataFor(url, page, index);
 }
 export default async function Page(input: Input) {
   const { path, p } = await read(input);
