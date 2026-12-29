@@ -57,7 +57,7 @@ function FrequentEntries({ kind }: { kind: "items" | "skill-gems" }) {
       <h2>{kind === "items" ? "Gear" : "Skills"} in our build guides</h2>
       <div className={s.iconRow}>
         {top.map(([entry, count]) => (
-          <a key={entry.id} href={link("/database/" + kind, { q: entry.name })}>
+          <a key={entry.id} rel="nofollow" href={link("/database/" + kind, { q: entry.name })}>
             <EntityArtwork id={entry.id} />
             <span>{entry.name}</span>
             <small>
@@ -134,7 +134,7 @@ export function Hub() {
                 .some((x) => x.type === t && x.props.Rarity === "Base"),
             )
             .map((t) => (
-              <a key={t} href={link("/database/items", { slot: t })}>
+              <a key={t} rel="nofollow" href={link("/database/items", { slot: t })}>
                 {label(t)}
               </a>
             ))}

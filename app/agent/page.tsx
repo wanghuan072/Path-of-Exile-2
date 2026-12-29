@@ -4,7 +4,6 @@ import { Chat } from "../Chat";
 import { config } from "../db";
 import s from "../site.module.css";
 
-export const instant = false;
 export const metadata = {
   title: "Path of Exile 2 AI Assistant | Chat Workspace",
   robots: {index:false,follow:true},

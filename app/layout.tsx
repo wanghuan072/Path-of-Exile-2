@@ -1,6 +1,5 @@
 import "@fontsource/cinzel/latin-600.css";
 import "./globals.css";
-import s from "./loading.module.css";
 import { Suspense } from "react";
 import { site } from "./db";
 import { FloatingChat } from "./Chat";
@@ -37,24 +36,7 @@ export default function Layout({ children }: { children: React.ReactNode }) {
             }),
           }}
         />
-        <Suspense
-          fallback={
-            <main className={s.screen}>
-              <div role="status" className={s.status}>
-                <div className={s.sigil} aria-hidden="true">
-                  <span />
-                </div>
-                <strong>Path of Exile 2</strong>
-                <div className={s.rule} aria-hidden="true">
-                  ◆
-                </div>
-                <span>Loading Wraeclast…</span>
-              </div>
-            </main>
-          }
-        >
-          {children}
-        </Suspense>
+        {children}
         <Suspense fallback={null}>
           <FloatingChat
             settings={{

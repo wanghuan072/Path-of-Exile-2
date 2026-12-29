@@ -37,8 +37,8 @@ const nextConfig: NextConfig = {
   experimental: {
     agentFeedback: true,
   },
-  cacheComponents: true,
-  partialPrefetching: true,
+  // Deliver complete document metadata before the body for every client.
+  htmlLimitedBots: /.*/,
   turbopack: {
     rules: {
       "*.css": {

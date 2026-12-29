@@ -14,6 +14,7 @@ import { Levels } from "./Controls";
 import tiles from "./catalog.module.css";
 import { catalogPageSize } from "./catalog-links";
 import { GuideIndex, GuideCards } from "./GuideArticle";
+import checkpoints from "../data/build-checkpoints.json";
 import { publicHref } from "./catalog-links";
 import { Preview } from "./Preview";
 import { classPortraitKey } from "./class-portraits";
@@ -299,7 +300,8 @@ function BuildFinder({ p }: { p: Filters }) {
       </Banner>
       <nav className={s.classRail} aria-label="Build classes">
         <a
-          rel="nofollow" href={listLink({ class: "", ascendancy: "", page: "" })}
+          rel="nofollow"
+          href={listLink({ class: "", ascendancy: "", page: "" })}
           aria-current={!p.class ? "page" : undefined}
         >
           All Classes
@@ -307,7 +309,8 @@ function BuildFinder({ p }: { p: Filters }) {
         {classes.map((entry) => (
           <a
             key={entry.id}
-            rel="nofollow" href={listLink({
+            rel="nofollow"
+            href={listLink({
               class: slug(entry.name),
               ascendancy: "",
               page: "",
@@ -427,7 +430,14 @@ function BuildFinder({ p }: { p: Filters }) {
         {pageCount > 1 && (
           <nav className={s.pagination} aria-label="Build pages">
             {page > 1 && (
-              <a rel={Object.keys(p).some(k=>k!=="page" && p[k])?"nofollow":undefined} href={listLink({ page: page === 2 ? "" : String(page - 1) })}>
+              <a
+                rel={
+                  Object.keys(p).some((k) => k !== "page" && p[k])
+                    ? "nofollow"
+                    : undefined
+                }
+                href={listLink({ page: page === 2 ? "" : String(page - 1) })}
+              >
                 Previous
               </a>
             )}
@@ -435,7 +445,16 @@ function BuildFinder({ p }: { p: Filters }) {
               Page {page} of {pageCount}
             </span>
             {page < pageCount && (
-              <a rel={Object.keys(p).some(k=>k!=="page" && p[k])?"nofollow":undefined} href={listLink({ page: String(page + 1) })}>Next</a>
+              <a
+                rel={
+                  Object.keys(p).some((k) => k !== "page" && p[k])
+                    ? "nofollow"
+                    : undefined
+                }
+                href={listLink({ page: String(page + 1) })}
+              >
+                Next
+              </a>
             )}
           </nav>
         )}
@@ -493,7 +512,12 @@ function BuildFinder({ p }: { p: Filters }) {
 function EntityLink({ name, kind }: { name: string; kind?: string }) {
   const entry = findLibraryEntry(name, kind);
   return entry ? (
-    <a href={publicHref(entry.href, entry.name)}>{name}</a>
+    <a
+      rel={entry.href.startsWith("/database/") ? "nofollow" : undefined}
+      href={publicHref(entry.href, entry.name)}
+    >
+      {name}
+    </a>
   ) : (
     <>{name}</>
   );
@@ -568,6 +592,12 @@ const upgradeSlots = [
 ];
 function BuildGuide({ guide }: { guide: Guide }) {
   const guideKey = guide.source.split("/").at(-1)!;
+  const slug = guideSlug(guide.source);
+  const checkpoint = checkpoints[slug as keyof typeof checkpoints];
+  const related = library().guides.find(
+    (g) => guideSlug(g.source) === checkpoint?.[2],
+  );
+  const { cls } = buildGuideIdentity(guide);
   const plan = playbooks[guideKey as keyof typeof playbooks];
   const combo =
     interactions.builds[guideKey as keyof typeof interactions.builds];
@@ -683,12 +713,23 @@ function BuildGuide({ guide }: { guide: Guide }) {
             )}
             <h3>Upgrade order</h3>
             <p>{plan.upgrade}</p>
-            <p>
-              Patch life and resistance gaps before buying damage. Treat each
-              base as a target. Keep the old item if the new rolls lose damage,
-              attributes or Spirit. Compare one slot at a time.
-            </p>
+            {checkpoint && (
+              <>
+                <h3>{checkpoint[0]}</h3>
+                <p>{checkpoint[1]}</p>
+                {related && (
+                  <p>
+                    {checkpoint[3]}{" "}
+                    <a href={"/builds/guides/" + guideSlug(related.source)}>
+                      {related.title}
+                    </a>
+                    .
+                  </p>
+                )}
+              </>
+            )}
             <nav aria-label="Plan this build">
+              {cls && <a href={cls.href}>{cls.name} ascendancies</a>}
               {[
                 [
                   "/skill-tree",
@@ -983,6 +1024,7 @@ function BuildGuide({ guide }: { guide: Guide }) {
                               (canCheck ? (
                                 <a
                                   className={s.typeCheck}
+                                  rel="nofollow"
                                   href={
                                     "/database/support-gems?skill=" +
                                     encodeURIComponent(entry.id)
@@ -1109,8 +1151,8 @@ function CampaignCheckpoints() {
         equipped and revisit any missed objectives on the{" "}
         <a href="/guides/poe-2-campaign-permanent-rewards">
           permanent rewards checklist
-        </a> or use the <a href="/campaign/rewards">act-by-act reward list</a>
-        .
+        </a>{" "}
+        or use the <a href="/campaign/rewards">act-by-act reward list</a>.
       </p>
       <h3>Coming back after a break</h3>
       <p>
@@ -1275,7 +1317,15 @@ function Campaign({ path, p }: { path: string; p: Filters }) {
                       : "Additional bonuses and choices"
                     : "Permanent rewards"}
                 </h2>
-                {!allRewards && <p>Checking an earlier chapter? <a href={"/campaign/rewards#act-" + chapter}>Compare permanent rewards across all six acts</a>.</p>}
+                {!allRewards && (
+                  <p>
+                    Checking an earlier chapter?{" "}
+                    <a href={"/campaign/rewards#act-" + chapter}>
+                      Compare permanent rewards across all six acts
+                    </a>
+                    .
+                  </p>
+                )}
                 <div className={s.recordList}>
                   {rows.map((reward) => (
                     <article key={reward.id}>
@@ -1354,6 +1404,7 @@ function CampaignAreas({ act, q }: { act: number; q?: string }) {
                 {bosses.length > 0 && (
                   <small>
                     <a
+                      rel="nofollow"
                       href={
                         "/database/bosses/campaign?act=" +
                         act +
@@ -1398,7 +1449,9 @@ function CampaignEncounterList({
   act,
   q,
   bonusOnly,
+  overview = false,
 }: {
+  overview?: boolean;
   act?: number;
   q?: string;
   bonusOnly?: boolean;
@@ -1443,6 +1496,13 @@ function CampaignEncounterList({
                 <a href={"/campaign/act-" + n + "#encounters"}>Act {n}</a>
               </h3>
             )}
+            {!overview && !act && !q && (
+              <p>
+                {rows.filter((row) => row.act === n && row.optional).length}{" "}
+                optional fights ·{" "}
+                <a href={"/campaign/rewards#act-" + n}>Check Act {n} rewards</a>
+              </p>
+            )}
             <ul className={tiles.bosses}>
               {rows
                 .filter((row) => row.act === n)
@@ -1481,16 +1541,26 @@ function CampaignEncounterList({
                       <EntityArtwork
                         id={campaignArtId(row.act, row.name, row.location)}
                       />
-                      <small>{row.location}</small>
+                      {!overview && <small>{row.location}</small>}
                       <strong>{row.name}</strong>
-                      <em>
-                        Lv {row.level} ·{" "}
-                        {row.bonus
-                          ? row.bonusText || "Permanent reward"
-                          : row.optional
-                            ? "Optional"
-                            : "Main route"}
-                      </em>
+                      {overview ? (
+                        <em>
+                          {row.bonus
+                            ? "Permanent bonus"
+                            : row.optional
+                              ? "Optional"
+                              : "Main route"}
+                        </em>
+                      ) : (
+                        <em>
+                          Lv {row.level} ·{" "}
+                          {row.bonus
+                            ? row.bonusText || "Permanent reward"
+                            : row.optional
+                              ? "Optional"
+                              : "Main route"}
+                        </em>
+                      )}
                     </Preview>
                   </li>
                 ))}
@@ -1684,7 +1754,13 @@ function Bosses({ path, p }: { path: string; p: Filters }) {
         title={all ? "Bosses" : campaign ? "Campaign Bosses" : "Endgame Bosses"}
         compact
         art="g-campaign"
-        detail="Find the area, entrance requirements and rewards for campaign and endgame encounters."
+        detail={
+          all
+            ? "Look up a boss by name, area or drop. Open a portrait for the encounter details."
+            : campaign
+              ? "Follow the route through six acts, find optional fights and check which rewards stay with your character."
+              : "Match each encounter to its entrance, required items and possible drops."
+        }
       >
         <nav className={s.tabs} aria-label="Encounter type">
           <a href={route} aria-current={all ? "page" : undefined}>
@@ -1704,6 +1780,31 @@ function Bosses({ path, p }: { path: string; p: Filters }) {
           </a>
         </nav>
       </Banner>
+      {all && !p.q && !p.act && !p.group && !p.reward && (
+        <section className={s.playbook}>
+          <h2>Which fight comes next?</h2>
+          <div className={s.tactics}>
+            <div>
+              <h3>During the campaign</h3>
+              <p>
+                Before leaving a zone, check the{" "}
+                <a href="/database/bosses/campaign">optional encounters</a>.
+                Missed a bonus? Match it to the{" "}
+                <a href="/campaign/rewards">quest that grants it</a>.
+              </p>
+            </div>
+            <div>
+              <h3>When farming a drop</h3>
+              <p>
+                Search for the item and check the reward pool. For a repeat run,
+                check the{" "}
+                <a href="/database/bosses/endgame">entry requirements</a> before
+                spending fragments.
+              </p>
+            </div>
+          </div>
+        </section>
+      )}
       <SearchBar action={path} q={p.q} clear={path}>
         {campaign || all ? (
           <>
@@ -1784,11 +1885,36 @@ function Bosses({ path, p }: { path: string; p: Filters }) {
           <h2>
             Endgame encounters <small>{rows.length} results</small>
           </h2>
+          {!all && rows.length > 0 && (
+            <div className={s.tactics}>
+              {groups
+                .filter((group) =>
+                  rows.some((entry) => accessFor(entry.slug)?.group === group),
+                )
+                .map((group) => (
+                  <div key={group}>
+                    <h3>{group}</h3>
+                    {rows
+                      .filter((entry) => accessFor(entry.slug)?.group === group)
+                      .map((entry) => (
+                        <p key={entry.slug}>
+                          <a href={"#fight-" + entry.slug}>{entry.name}</a> ·{" "}
+                          {accessFor(entry.slug)?.key}
+                        </p>
+                      ))}
+                  </div>
+                ))}
+            </div>
+          )}
           <ul className={tiles.bosses}>
             {rows.map((entry) => {
               const access = accessFor(entry.slug);
               return (
-                <li className={tiles.boss} key={entry.id}>
+                <li
+                  id={"fight-" + entry.slug}
+                  className={tiles.boss}
+                  key={entry.id}
+                >
                   <Preview
                     item={{
                       id: entry.id,
@@ -1849,6 +1975,7 @@ function Bosses({ path, p }: { path: string; p: Filters }) {
                     <small>{access?.group}</small>
                     <strong>{entry.name}</strong>
                     <span className={tiles.place}>{access?.location}</span>
+                    {!all && access && <em>Entry · {access.key}</em>}
                     <span className={tiles.drops}>
                       {entry.loot.slice(0, 3).join(" · ")}
                     </span>
@@ -1870,7 +1997,7 @@ function Bosses({ path, p }: { path: string; p: Filters }) {
         </section>
       )}
       {all && !p.act && !p.reward && !p.group && (
-        <CampaignEncounterList q={p.q} />
+        <CampaignEncounterList q={p.q} overview />
       )}
     </>
   );
@@ -2344,7 +2471,8 @@ function GemCatalog({
                                 <a
                                   className={tiles.tag}
                                   key={tag}
-                                  rel="nofollow" href={route + "?tag=" + tag.toLowerCase()}
+                                  rel="nofollow"
+                                  href={route + "?tag=" + tag.toLowerCase()}
                                 >
                                   {tag}
                                 </a>
@@ -2407,11 +2535,33 @@ function GemCatalog({
       </section>
       {pageCount > 1 && (
         <nav className={s.pagination} aria-label="Gem pages">
-          {page > 1 && <a rel={Object.keys(p).some(k=>k!=="page" && p[k])?"nofollow":undefined} href={link(page - 1)}>← Previous</a>}
+          {page > 1 && (
+            <a
+              rel={
+                Object.keys(p).some((k) => k !== "page" && p[k])
+                  ? "nofollow"
+                  : undefined
+              }
+              href={link(page - 1)}
+            >
+              ← Previous
+            </a>
+          )}
           <span>
             Page {page} of {pageCount}
           </span>
-          {page < pageCount && <a rel={Object.keys(p).some(k=>k!=="page" && p[k])?"nofollow":undefined} href={link(page + 1)}>Next →</a>}
+          {page < pageCount && (
+            <a
+              rel={
+                Object.keys(p).some((k) => k !== "page" && p[k])
+                  ? "nofollow"
+                  : undefined
+              }
+              href={link(page + 1)}
+            >
+              Next →
+            </a>
+          )}
         </nav>
       )}
     </>
@@ -2895,7 +3045,14 @@ function ItemCatalog({
       {pageCount > 1 && (
         <nav className={s.pagination} aria-label="Catalog pages">
           {data.page > 1 && (
-            <a rel={Object.keys(p).some(k=>k!=="page" && p[k])?"nofollow":undefined} href={link(data.page - 1)}>
+            <a
+              rel={
+                Object.keys(p).some((k) => k !== "page" && p[k])
+                  ? "nofollow"
+                  : undefined
+              }
+              href={link(data.page - 1)}
+            >
               <ChevronLeft aria-hidden="true" size={16} /> Previous
             </a>
           )}
@@ -2903,7 +3060,14 @@ function ItemCatalog({
             Page {data.page} of {pageCount}
           </span>
           {data.page < pageCount && (
-            <a rel={Object.keys(p).some(k=>k!=="page" && p[k])?"nofollow":undefined} href={link(data.page + 1)}>
+            <a
+              rel={
+                Object.keys(p).some((k) => k !== "page" && p[k])
+                  ? "nofollow"
+                  : undefined
+              }
+              href={link(data.page + 1)}
+            >
               Next <ChevronRight aria-hidden="true" size={16} />
             </a>
           )}
@@ -3110,6 +3274,7 @@ export function Directory({ expanded = false }: { expanded?: boolean }) {
           {list.map((t) => (
             <a
               key={t}
+              rel="nofollow"
               href={
                 (baseSlots.has(t)
                   ? "/database/items"

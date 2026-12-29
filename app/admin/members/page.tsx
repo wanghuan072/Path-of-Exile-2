@@ -14,7 +14,6 @@ const subscriptionStatus = new Map([
   ["ended", "已结束"],
 ]);
 
-export const instant = false;
 export const metadata = {
   title: "订阅会员 | Path of Exile 2",
   robots: { index: false, follow: false },

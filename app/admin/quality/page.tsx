@@ -244,7 +244,6 @@ function QualityPanel({
   );
 }
 
-export const instant = false;
 export const metadata = {
   title: "回答质量与检索效率 | Path of Exile 2",
   robots: { index: false, follow: false },

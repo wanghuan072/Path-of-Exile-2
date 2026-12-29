@@ -1,6 +1,5 @@
 import { pageMetadataParams } from "./catalog-routing";
 import { PlayerRoutes } from "./PlayerRoutes";
-import {cacheLife} from "next/cache";
 import {GlobalSearch} from "./GlobalSearch"
 import { ClassHelp, TreeHelp, DatabaseHelp } from "./PlayerNotes";
 import { BuildAdvice } from "./BuildAdvice";
@@ -229,9 +228,7 @@ export function AppHeader({ path,publicOnly=false }: { path: string;publicOnly?:
     </header>
   );
 }
-async function CopyrightYear() {
-  "use cache";
-  cacheLife("hours");
+function CopyrightYear() {
   return new Date().getUTCFullYear();
 }
 
@@ -1043,7 +1040,7 @@ function Details({ e, p }: { e: Entry; p: Record<string, string> }) {
         title={n ? "Tree Location" : c ? "Starting Passives" : "Passive Tree"}
       />
       <Tree start={e.node} commit={a.commit} small />
-      <a href={tree}>Open full tree ↗</a>
+      <a rel="nofollow" href={tree}>Open full tree ↗</a>
     </>
   );
   return (
@@ -1064,12 +1061,12 @@ function Details({ e, p }: { e: Entry; p: Record<string, string> }) {
         </h1>
         <p>{tdk(e.href).description}</p>
         {c && (
-          <a className={s.btn} href={"/builds?class=" + e.name.toLowerCase()}>
+          <a className={s.btn} rel="nofollow" href={"/builds?class=" + e.name.toLowerCase()}>
             View builds
           </a>
         )}
         {n && (
-          <a className={s.btn} href={tree}>
+          <a className={s.btn} rel="nofollow" href={tree}>
             Locate on tree ↗
           </a>
         )}
@@ -1204,7 +1201,7 @@ function Details({ e, p }: { e: Entry; p: Record<string, string> }) {
                         <a
                           className={s.btn}
                           key={id}
-                          href={"/skill-tree?node=" + id}
+                          rel="nofollow" href={"/skill-tree?node=" + id}
                         >
                           {a.nodes.find((x) => x.id === id)?.name} ↗
                         </a>

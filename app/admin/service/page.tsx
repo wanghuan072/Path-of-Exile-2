@@ -119,7 +119,6 @@ async function ServiceHealth() {
   );
 }
 
-export const instant = false;
 export const metadata = {
   title: "AI 服务状态 | Path of Exile 2",
   robots: { index: false, follow: false },

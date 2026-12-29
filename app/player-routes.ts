@@ -7,6 +7,46 @@ const rewards = "/campaign/rewards",
   arrow = "/builds/guides/lightning-arrow-deadeye",
   spin = "/builds/guides/cyclone-duelist-endgame";
 const guides: Record<string, Guide> = {
+  "/database/skill-gems": {
+    title: "From a skill to a build",
+    rows: [
+      [
+        "How do I use Tempest Bell?",
+        "Check how the Monk builds charges between packs and how the sequence changes when there are no extra enemies in the arena.",
+        "Whirling Martial Artist",
+        "/builds/guides/whirling-martial-artist",
+      ],
+      [
+        "When does Spark need a new setup?",
+        "Compare the supports and equipment for the initial swap with the later Comet setup before you spend currency.",
+        "Spark Comet Stormweaver",
+        "/builds/guides/spark-stormweaver-endgame",
+      ],
+      [
+        "Ready to add a support?",
+        "Match the action the support modifies to the skill you use. A projectile hit and a secondary effect can behave differently even when they share one skill button.",
+        "Read support restrictions",
+        "/database/support-gems",
+      ],
+    ],
+  },
+  "/database/support-gems": {
+    title: "Support choices in practice",
+    rows: [
+      [
+        "How does a shorter fuse change the timing?",
+        "Compare the opening for Explosive Spear with the moment you can safely close in for a finishing strike.",
+        "Spear Spirit Walker",
+        "/builds/guides/spear-spirit-walker",
+      ],
+      [
+        "Why do my traps feel slow between packs?",
+        "Check the cooldown support in the endgame setup and compare it with how often you actually place traps.",
+        "Trap Shadow Infiltrator",
+        "/builds/guides/trap-shadow-infiltrator-endgame",
+      ],
+    ],
+  },
   [bosses]: {
     title: "PoE 2 boss questions",
     rows: [
@@ -201,12 +241,6 @@ const lookups: Record<string, Guide["rows"][number]> = {
     "Check the encounter and its entry cost before buying a key. A listed drop is a possibility, not a guarantee.",
     "Check boss drops",
     bosses,
-  ],
-  "skill-gems": [
-    "Ready to add a support?",
-    "Match the action the support modifies to the skill you use. A projectile hit and a secondary effect can behave differently even when they share one skill button.",
-    "Read support restrictions",
-    "/database/support-gems",
   ],
   currency: [
     "About to spend currency on a weapon?",

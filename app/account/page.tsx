@@ -21,7 +21,6 @@ import {
 } from "./AccountForm";
 import styles from "./account.module.css";
 
-export const instant = false;
 
 export const metadata = metadataFor("/account", 1, false);
 

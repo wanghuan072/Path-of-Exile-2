@@ -7,7 +7,6 @@ import s from "../admin.module.css";
 import b from "./budget.module.css";
 import BudgetForm from "./BudgetForm";
 
-export const instant = false;
 export const metadata = {
   title: "预算管理 | Path of Exile 2",
   robots: { index: false, follow: false },

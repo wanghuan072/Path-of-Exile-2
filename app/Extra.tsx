@@ -98,7 +98,7 @@ export function ExtraInfo({ entry: e }: { entry: Entry }) {
         return [
           <div key={b.slug}>
             <a
-              href={"/database/bosses/endgame?q=" + encodeURIComponent(b.name)}
+              rel="nofollow" href={"/database/bosses/endgame?q=" + encodeURIComponent(b.name)}
             >
               {b.name}
             </a>
@@ -191,7 +191,7 @@ export function Drop({ name }: { name: string }) {
         gap: 6,
         margin: 5,
       }}
-      href={"/database/unique-items?q=" + encodeURIComponent(name) + "#inspect"}
+      rel="nofollow" href={"/database/unique-items?q=" + encodeURIComponent(name) + "#inspect"}
     >
       <span style={{ width: 36 }}>
         <EntityArtwork id={e.id} />

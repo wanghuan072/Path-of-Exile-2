@@ -8,7 +8,6 @@ import s from "../admin.module.css";
 import { AdminNav } from "../AdminNav";
 import u from "./usage.module.css";
 
-export const instant = false;
 export const metadata = {
   title: "AI 调用记录 | Path of Exile 2",
   robots: { index: false, follow: false },

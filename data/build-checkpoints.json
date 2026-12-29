@@ -1,0 +1,104 @@
+{
+  "poison-shadow-infiltrator": [
+    "When should I use Viper’s Bite?",
+    "Watch one tough enemy through a full poison cycle. If you convert early and the target survives, start stacking again immediately. Compare that with waiting for the next safe opening before converting.",
+    "trap-shadow-infiltrator-endgame",
+    "For a Shadow that sets up damage before the target arrives, try"
+  ],
+  "trap-shadow-infiltrator-endgame": [
+    "Traps are ready but the burst misses",
+    "Watch where the boss lands after a dash. Place the next group there and hold your detonation until the target stops. If that fixes the miss, more cooldown recovery won’t fix your original placement.",
+    "shrapnel-dart-trap-infiltrator",
+    "For the campaign path into traps, follow"
+  ],
+  "shrapnel-dart-trap-infiltrator": [
+    "Are you detonating too early?",
+    "Try one pack without changing supports. Place the traps across its path and let the front enemies cross them. Once Detonate is available, compare that timing with a manual burst from cover.",
+    "poison-shadow-infiltrator",
+    "For a more mobile Shadow opener, compare"
+  ],
+  "cyclone-duelist": [
+    "Where should the first slash end?",
+    "Line up Charged Slash along the outside of a pack. If you land in the middle and take a hit before the next stance opening, shorten the crossing. Keep Bloodied Blade ready for the exit.",
+    "cyclone-duelist-endgame",
+    "Once you can sustain a channel, continue with"
+  ],
+  "cyclone-duelist-endgame": [
+    "Why does the channel stop?",
+    "Spin in short arcs and watch which resource falls first. With a life cost, test one arc without Berserk before adding it back. With a mana cost, check the cost after each support swap.",
+    "cyclone-duelist",
+    "If the channel is too expensive, revisit the opening stages of"
+  ],
+  "earthshatter-warbringer": [
+    "Where did the pillars land?",
+    "Place one set after a boss finishes a leap. Check that the pillars are still near the target when you use the warcry. If the next leap beats the detonation, save the slam for a longer recovery.",
+    "whirling-martial-artist",
+    "For another melee setup built around a placed target, compare"
+  ],
+  "whirling-martial-artist": [
+    "Did the bell give you a charge?",
+    "Once Hollow Focus is available, stop attacking just before the bell breaks. Try Killing Palm and look at the charge counter before using Falling Thunder. Another hit can destroy the bell first.",
+    "earthshatter-warbringer",
+    "For a different way to time a melee burst, try"
+  ],
+  "essence-drain-contagion-lich": [
+    "Why does the spread stop at one enemy?",
+    "Pick a weak enemy in the centre of the pack. Apply Contagion first, land Essence Drain on that same enemy and watch the neighbours when it dies. An isolated rare makes a poor first target.",
+    "essence-drain-contagion-lich-endgame",
+    "For curses and boss damage in maps, continue with"
+  ],
+  "essence-drain-contagion-lich-endgame": [
+    "Does the curse stay on the boss?",
+    "Check the curse icon as you retreat. If it vanishes outside Blasphemy range, try casting Despair manually for the next phase. Refresh Essence Drain before spending another opening on Dark Effigy.",
+    "essence-drain-contagion-lich",
+    "For the basic spread sequence, return to"
+  ],
+  "grenade-tactician": [
+    "Why does the burst land behind the boss?",
+    "Throw one grenade where the boss stops, then watch how far it travels before the explosion. Adjust the next throw for that gap. Save a reload for the move back to cover.",
+    "spear-spirit-walker",
+    "For a thrown attack with a melee finish, compare"
+  ],
+  "lightning-arrow-deadeye": [
+    "Do the rods still cover the target?",
+    "Place a cluster just after the boss lands. Fire from the same spot before and after its next jump. If damage falls off after the jump, move the cluster before swapping bows.",
+    "poisonburst-arrow-acolyte-of-chayula",
+    "For a bow setup that prepares a poison burst, compare"
+  ],
+  "poisonburst-arrow-acolyte-of-chayula": [
+    "Where should Toxic Growth land?",
+    "Wait for a pause, place the growth near the target and aim Poisonburst Arrow through the pustules. Watch their detonation before firing again. A moving target can leave the patch before it bursts.",
+    "lightning-arrow-deadeye",
+    "For a bow build that uses rods instead, see"
+  ],
+  "plant-oracle-druid": [
+    "Why are enemies walking out of the plants?",
+    "Cast down the path the pack must take to reach you. Step back along that line and watch where the first enemies stop. Use that point for the next growth cycle.",
+    "grenade-tactician",
+    "For another way to punish predictable movement, try"
+  ],
+  "skeletal-sniper-infernalist": [
+    "Why do the Snipers survive but miss their command?",
+    "Watch where the gas lands after a leap. Wait for the boss to finish moving, aim again and check the command cost before repeating. More minions won’t keep a moving target in the cloud.",
+    "essence-drain-contagion-lich",
+    "For a Witch who applies the damage herself, compare"
+  ],
+  "spark-stormweaver-endgame": [
+    "Why does Spark feel weaker in open ground?",
+    "Compare a narrow passage with an open arena using the same supports. In the arena, move the orb close to the boss and leave Mana Tempest while you can still afford the next cast.",
+    "ember-fusillade-stormweaver",
+    "For the earlier Stormweaver stages, see"
+  ],
+  "ember-fusillade-stormweaver": [
+    "When should I release the cast?",
+    "Build embers while the target is moving. Release as it stops and watch where the volley lands. If you are still charging when you need to dodge, start with a smaller volley.",
+    "spark-stormweaver-endgame",
+    "To switch to lightning in maps, follow"
+  ],
+  "spear-spirit-walker": [
+    "When is it safe to close the gap?",
+    "Plant Explosive Spear after the target commits to an attack. Step out for the explosion and check whether Cull The Weak can finish the fight before going back in.",
+    "whirling-martial-artist",
+    "For a close-range route that uses a cull to set up damage, try"
+  ]
+}

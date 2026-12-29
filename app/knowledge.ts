@@ -38,7 +38,7 @@ const officialFiles = ["data/game-patches.json", "data/patch-notes.local.json"];
 const gameplayFile = "data/gameplay-import.local.json";
 export function importedKnowledgeStamp(snapshot: string) {
   try {
-    return [knowledgeFile(snapshot), ...officialFiles, gameplayFile].reduce(
+    return [...new Set([knowledgeFile(snapshot), "data/game-entries.json", ...officialFiles, gameplayFile])].reduce(
       (stamp, file) =>
         stamp + (fs.statSync(file, { throwIfNoEntry: false })?.mtimeMs ?? 0),
       0,
@@ -78,13 +78,17 @@ export function loadImportedKnowledge(snapshot: string): Entry[] {
           : fs.existsSync("data/game-entries.json")
             ? fs.readFileSync("data/game-entries.json", "utf8")
             : null;
-    const batch = (
+    let batch = (
       raw === null ? { snapshot, schema: 1, records: [] } : JSON.parse(raw)
     ) as {
       snapshot: string;
       schema: number;
       records: ImportedRecord[];
     };
+    // A stale developer import must not shadow the published catalogue.
+    if (batch.snapshot !== snapshot && !override && !fs.existsSync(scoped) && fs.existsSync("data/game-entries.json")) {
+      batch = JSON.parse(fs.readFileSync("data/game-entries.json", "utf8"));
+    }
     if (batch.schema !== 1 || !Array.isArray(batch.records))
       throw Error("Invalid knowledge batch");
     // Preserve published posts absent from an older local refresh. Replace a

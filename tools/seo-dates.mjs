@@ -83,8 +83,7 @@ for (const p of [
   routes[p] = details[p];
 }
 const optional = (f) => (fs.existsSync(f) ? json(f) : null);
-const updates =
-  optional("data/patch-notes.local.json") ?? json("data/game-patches.json");
+const updates = json("data/game-patches.json");
 function inputs(p) {
   if (p === "/market" || p === "/tools" || p.startsWith("/tools/"))
     return [
@@ -121,6 +120,13 @@ function inputs(p) {
         ? [json("data/runeforging.json"), text("app/player-tools/Forge.tsx")]
         : []),
       part(lib, "function MaterialList(", "function ItemCatalog("),
+      json("data/game-entries.json").records.filter((r) =>
+        k === "omens"
+          ? r.itemClass === "Omen"
+          : k === "essences"
+            ? /Essence/.test(r.id)
+            : /SoulCore|Rune|Talisman/.test(r.id),
+      ),
       Object.entries(json("data/catalog-extra.json").extra).filter(([id]) =>
         ({ essences: /Essence/, omens: /Omen/, augments: /SoulCores/ })[k].test(
           id,
@@ -204,6 +210,7 @@ function inputs(p) {
     return [
       part(lib, "function guideGem(", "function ActTabs("),
       builds[p],
+      json("data/build-checkpoints.json")[k],
       json("data/build-playbooks.json")[builds[p].source.split("/").at(-1)],
       jsonInteractions.builds[builds[p].source.split("/").at(-1)],
       builds[p].stages.flatMap((s) =>
@@ -265,6 +272,15 @@ function inputs(p) {
   if (p.startsWith("/database/bosses"))
     return [
       part(lib, "function Bosses(", "const notes:"),
+      ...(k === "endgame"
+        ? []
+        : [
+            part(lib, "function CampaignEncounterList(", "function Bosses("),
+            quests,
+          ]),
+      ...(k === "campaign"
+        ? []
+        : [text("app/encounter-access.ts"), text("app/encounter-loot.ts")]),
       k === "endgame" ? null : campaign,
       k === "campaign" ? null : json("data/endgame-reference.json"),
       group("bosses"),

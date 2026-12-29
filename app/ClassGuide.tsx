@@ -209,7 +209,12 @@ function progression(guide: Guide) {
                     <span key={item}>
                       {j > 0 && " · "}
                       {entry ? (
-                        <a href={publicHref(entry.href, entry.name)}>{name}</a>
+                        <a
+                          rel="nofollow"
+                          href={publicHref(entry.href, entry.name)}
+                        >
+                          {name}
+                        </a>
                       ) : (
                         name
                       )}
@@ -275,7 +280,11 @@ export function ClassGuide({
       .filter((g) => g.kind === "support-gems");
     return (
       <article key={skill.id}>
-        <a className={s.gem} href={publicHref(skill.href, skill.name)}>
+        <a
+          className={s.gem}
+          rel="nofollow"
+          href={publicHref(skill.href, skill.name)}
+        >
           <EntityArtwork id={skill.id} />
           <span>
             {skill.name}
@@ -288,7 +297,7 @@ export function ClassGuide({
             <summary>Suggested supports ({supports.length})</summary>
             <div className={s.links}>
               {supports.map((g) => (
-                <a key={g.id} href={publicHref(g.href, g.name)}>
+                <a key={g.id} rel="nofollow" href={publicHref(g.href, g.name)}>
                   {g.name}
                 </a>
               ))}
@@ -355,7 +364,9 @@ export function ClassGuide({
           function passive(n: Entry) {
             return (
               <div className={s.passive} key={n.id}>
-                <a href={n.href}>{n.name}</a>
+                <a rel="nofollow" href={n.href}>
+                  {n.name}
+                </a>
                 {n.body && <p>{n.body.replace(/[{}]/g, "")}</p>}
               </div>
             );
@@ -435,7 +446,7 @@ export function ClassGuide({
         {neighbours.length > 0 && (
           <div className={s.neighbours}>
             {neighbours.map((n) => (
-              <a key={n.id} href={"/skill-tree?node=" + n.id}>
+              <a key={n.id} rel="nofollow" href={"/skill-tree?node=" + n.id}>
                 <small>Adjacent passive ↗</small>
                 {n.body}
               </a>

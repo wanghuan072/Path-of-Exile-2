@@ -9,7 +9,6 @@ import { db, names, route } from "../db";
 import { Site } from "../Site";
 import { libraryTitle } from "../library-data";
 import { legacyAtlasTarget } from "../endgame-data";
-export const instant = false;
 type Input = PageProps<"/[...path]">;
 async function read({ params, searchParams }: Input) {
   const { path } = await params,

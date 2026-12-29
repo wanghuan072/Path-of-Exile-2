@@ -13,6 +13,24 @@ let current = "",
 // Validate before the streaming shell commits HTTP 200.
 export function proxy(req: NextRequest) {
   const path = req.nextUrl.pathname.replace(/\/$/, "");
+  // Empty GET controls must not turn an unfiltered list into a noindex URL.
+  if (
+    (req.method === "GET" || req.method === "HEAD") &&
+    /^\/(database(?:\/|$)|builds$|campaign(?:\/|$))/.test(path)
+  ) {
+    const target = req.nextUrl.clone();
+    for (const [key, value] of req.nextUrl.searchParams) {
+      if (
+        !value.trim() &&
+        /^(q|act|reward|group|class|ascendancy|stage|slot|rarity|category|tag|type|sort|level|ilvl|base|stat)$/.test(
+          key,
+        )
+      )
+        target.searchParams.delete(key, value);
+    }
+    if (target.search !== req.nextUrl.search)
+      return NextResponse.redirect(target, 307);
+  }
   if (
     path === "/database" &&
     req.nextUrl.searchParams.has("page") &&
@@ -73,7 +91,8 @@ export function proxy(req: NextRequest) {
     const target = req.nextUrl.clone();
     if (view.redirect !== undefined) {
       target.search = view.redirect;
-      for (const [key, value] of tracking) target.searchParams.append(key, value);
+      for (const [key, value] of tracking)
+        target.searchParams.append(key, value);
       return NextResponse.redirect(target, 307);
     }
     // Never serve a shared account header to a signed-in player.

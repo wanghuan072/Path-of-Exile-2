@@ -5,7 +5,6 @@ import { MembershipButton } from "../MembershipButton";
 import { AdminPage, requireAdmin, date } from "../AdminPage";
 import s from "../admin.module.css";
 
-export const instant = false;
 export const metadata = {
   title: "注册用户 | Path of Exile 2",
   robots: { index: false, follow: false },

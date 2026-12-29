@@ -1,12 +1,7 @@
 import { modifierIndex } from "../../modifier-index";
-import { cacheLife } from "next/cache";
-async function catalogue() {
-  "use cache";
-  cacheLife("max");
-  return modifierIndex();
-}
+export const dynamic = "force-static";
 export async function GET() {
-  return Response.json(await catalogue(), {
+  return Response.json(modifierIndex(), {
     headers: {
       "X-Robots-Tag": "noindex",
       "Cache-Control": "public, max-age=300, s-maxage=86400",

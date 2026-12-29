@@ -7,6 +7,15 @@ const urls = Object.keys(
   JSON.parse(fs.readFileSync("seo/lastmod.json", "utf8")),
 );
 const origin = "https://pathofexile2.tools";
+const checkpoints = JSON.parse(
+  fs.readFileSync("data/build-checkpoints.json", "utf8"),
+);
+for (const url of urls.filter((p) => p.startsWith("/builds/guides/"))) {
+  const tip = checkpoints[url.split("/").at(-1)];
+  assert(tip?.length === 4 && tip.every(Boolean), url);
+  const related = "/builds/guides/" + tip[2];
+  assert(related !== url && urls.includes(related), related);
+}
 let count = 0;
 for (const path of urls) {
   const meta = metadataFor(path);

@@ -12,7 +12,6 @@ import { billingConfig } from "../billing/waffo";
 import { AdminLogin, LegacySection } from "./AdminLogin";
 import { AdminPage, adminSession, number } from "./AdminPage";
 import s from "./admin.module.css";
-export const instant = false;
 export const metadata = {
   title: "管理后台 | Path of Exile 2",
   robots: { index: false, follow: false },
