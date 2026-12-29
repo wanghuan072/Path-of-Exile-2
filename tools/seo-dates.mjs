@@ -87,7 +87,8 @@ const updates = json("data/game-patches.json");
 function inputs(p) {
   if (p === "/market" || p === "/tools" || p.startsWith("/tools/"))
     return [
-      text("app/player-tools/PlayerTools.tsx"),
+      text("app/player-tools/PlayerTools.tsx").replace(/^.*ToolExamples.*\n/gm, ""),
+      ...(p === "/tools" ? [text("app/player-tools/ToolExamples.tsx")] : []),
       text("app/player-tools/Workbench.tsx"),
       text("app/player-tools/engine.mjs"),
       text("app/player-tools/Advanced.tsx"),
@@ -364,6 +365,7 @@ for (const [p, meta] of Object.entries(routes)) {
   titles.add(title);
   descriptions.add(description);
   const dependencies = [meta, inputs(p)];
+  if (p === "/" || p === "/database/unique-items") dependencies.push(text("app/entry-intro.ts"));
   const extra = routesFor(p);
   if (extra) dependencies.push(extra);
   if (

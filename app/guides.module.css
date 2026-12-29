@@ -19,6 +19,16 @@
   padding-top: 155px;
   transition: border-color 0.2s;
 }
+@media (min-width: 960px) {
+  .cards:has(> a:nth-child(3)) {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+@media (min-width: 801px) and (max-width: 959px) {
+  .cards > a:nth-child(3):last-child {
+    grid-column: 1 / -1;
+  }
+}
 .cards > a:hover {
   border-color: #ffdb89;
 }
@@ -39,24 +49,21 @@
 .article p,
 .cards p {
   color: #e1ddd5;
-  font:
-    16px/1.7 var(--game-font);
+  font: 16px/1.7 var(--game-font);
   margin: 12px 0 20px;
 }
 .article small,
 .cards small {
   color: #e6bd78;
   letter-spacing: 1.6px;
-  font:
-    12px/1.5 var(--game-font);
+  font: 12px/1.5 var(--game-font);
 }
 .article h2,
 .cards h2 {
   margin: 10px 0;
   display: block;
   color: #f3dfb9;
-  font:
-    600 clamp(22px, 2.1vw, 30px)/1.22 var(--game-font);
+  font: 600 clamp(22px, 2.1vw, 30px)/1.22 var(--game-font);
 }
 .article h2:after,
 .cards h2:after {

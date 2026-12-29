@@ -182,6 +182,15 @@ export function TextPage({ path }: { path: string }) {
             items or benefits. If something looks wrong, email {contact} with
             the page address and the game version you played.
           </p>
+          <h2>How we check game information</h2>
+          <p>
+            Our equipment and passive tools use community game data from
+            RePoE. We track changes in the game’s patch notes and use completed
+            Currency Exchange trades for market estimates. A price on the site
+            is a record of past trades, not an offer. When an item differs from
+            our listing, check the league and the wording on your own copy.
+            A cropped tooltip sent to {contact} helps us check the difference.
+          </p>
         </>
       ) : path === "/legal/contact-us" ? (
         <>

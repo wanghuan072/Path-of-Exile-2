@@ -1,7 +1,7 @@
 {
   "/tools": {
-    "hash": "5b60963a29a65f8ac0e34cde9cd09615667f3247a9f246455b85516254163e48",
-    "date": "2026-12-25"
+    "hash": "4b6a3010215eec6dd4c6f87153b644db4fb1b78ed343d02eb3ec75f943d62613",
+    "date": "2026-12-29"
   },
   "/tools/item-analyzer": {
     "hash": "f99d8f67212142edaec2ec1b72bf6491d4ecb2baf9b846d80b763543979d9e89",
@@ -16,8 +16,8 @@
     "date": "2026-12-25"
   },
   "/": {
-    "hash": "84e777df48b2af70ecccec3329ace7adbcf5006ba9955c0e9b9aa7cae2dd7279",
-    "date": "2026-12-28"
+    "hash": "c6f5850ef9319b1d017710c7016e941d45c1a294d448f1e42cc8ad8a7f558190",
+    "date": "2026-12-29"
   },
   "/classes": {
     "hash": "867925fa46a9d3e7781c6b3fc071d1e9411970ba4225b31f32cd22046ccca14d",
@@ -28,8 +28,8 @@
     "date": "2026-12-25"
   },
   "/guides": {
-    "hash": "818e5c7be1f6dbb289bb089f96873ec23e3e6043e6aed5932ab8b8489882f5a9",
-    "date": "2026-12-23"
+    "hash": "15347f144ad59bbbddea06129f7eb7a35773b8dcb8c73298878ba548ab58a02a",
+    "date": "2026-12-29"
   },
   "/campaign": {
     "hash": "8bb7c6cf7d5c98b06f97c11a89ed44bc8d3b4ba2895770db20f36ff236a897a2",
@@ -68,8 +68,8 @@
     "date": "2026-12-28"
   },
   "/database/unique-items": {
-    "hash": "7c69e63c0f476abf937b1e02803ff1c07b886f9319e9dd48e839f6dd73cd3a8e",
-    "date": "2026-12-28"
+    "hash": "7aea6053b2db8b00cae89fc825e6f59f893557175fd71d4ca71f4d0a721935e2",
+    "date": "2026-12-29"
   },
   "/database/skill-gems": {
     "hash": "fb6ff6bdeb9e20b062f1cecba771f5f70b1d4035e7651910d37b0fae26e0cc8a",
@@ -108,8 +108,8 @@
     "date": "2026-12-21"
   },
   "/legal/privacy-policy": {
-    "hash": "50410e5660eef79bf0667206d903b5af7aedd7ff1619f5a1fee4275c33a298d7",
-    "date": "2026-12-24"
+    "hash": "e436494b6d458b8242c1c69e5463f5214ae3a5c1fd6b1538c35493295756217e",
+    "date": "2026-12-29"
   },
   "/legal/terms-of-service": {
     "hash": "9ee750a8205d18188eb0eb006a6c8ae8997d48f49d967fbb5fdbc55eb93a9645",
@@ -128,8 +128,8 @@
     "date": "2026-12-22"
   },
   "/legal/about-us": {
-    "hash": "7716bd37b27725ff19b0ab522ed9e4395dd9bbf61a75e4bc36ee41f50a4c49f9",
-    "date": "2026-12-22"
+    "hash": "8e7def7f2eef21018842497cdd772ea585b2cd531792a0f587a808e601c035d8",
+    "date": "2026-12-29"
   },
   "/legal/contact-us": {
     "hash": "43b51f770b29234e83d9205e68220b764d85363403fde9b8bd9385ac3d2f1063",
@@ -280,11 +280,15 @@
     "date": "2026-12-29"
   },
   "/guides/poe-2-campaign-permanent-rewards": {
-    "hash": "afc0c5472957db50ffdc9b6ce7912b4fea817fa3e731d553632ca57b87d92ed2",
-    "date": "2026-12-28"
+    "hash": "1724c11cf724804dca23cba3ccb5008505f1945f3aadccd20078ad989fccb202",
+    "date": "2026-12-29"
   },
   "/guides/poe-2-endgame-atlas-waystones": {
-    "hash": "9dcf59ddc5219a9528512f333144f815d32710096743fd9a86596d7e2e0c6132",
-    "date": "2026-12-24"
+    "hash": "b71132b97350cc926256d9946092e66a5dba93fa05aa74eb4528003c41376edb",
+    "date": "2026-12-29"
+  },
+  "/guides/poe-2-craft-or-buy": {
+    "hash": "4b9c84a6bcbf310579409fdf6b7c192bce382c7571a6f2c1768b264e418e5d65",
+    "date": "2026-12-29"
   }
 }

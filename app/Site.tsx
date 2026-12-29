@@ -92,7 +92,7 @@ const databaseLinks = [
 ];
 const guideLinks = [
   ...fieldGuides.map((g) => [
-    g.label === "Campaign" ? "Campaign rewards" : "Atlas & Waystones",
+    g.label === "Campaign" ? "Campaign rewards" : g.label === "Crafting" ? "Craft or buy?" : "Atlas & Waystones",
     "/guides/" + g.slug,
   ]),
 ];

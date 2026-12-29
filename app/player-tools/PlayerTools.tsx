@@ -12,6 +12,7 @@ import { Hub } from "./Hub";
 import { Anoint } from "./Anoint";
 
 import { playerTools } from "./menu";
+import { ToolExamples } from "./ToolExamples";
 import s from "./tools.module.css";
 
 export function PlayerTools({
@@ -155,6 +156,7 @@ export function PlayerTools({
         ))}
 
       <Guide path={path} />
+      {path === "/tools" && <ToolExamples />}
       <footer>
         {tools && (
           <>

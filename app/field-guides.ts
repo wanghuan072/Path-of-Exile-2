@@ -431,6 +431,63 @@ export const fieldGuides: FieldGuide[] = [
       ],
     ],
   },
+  {
+    slug: "poe-2-craft-or-buy",
+    label: "Crafting",
+    name: "PoE 2 Crafting Guide: Craft or Buy Your Next Ring?",
+    cover: "items",
+    aliases: ["craft or buy", "ring upgrade", "crafting budget"],
+    intro: "A ring with better damage drops, but taking off your old one leaves a hole in your defences. Keep both rings for a moment. Here is how to work out exactly what the new one needs, what a failed attempt would cost and when a finished ring is the better deal.",
+    question: "How do I decide whether to craft a ring or buy a finished one?",
+    source: [],
+    chapters: [
+      {
+        key: "compare", heading: "What would the swap actually cost you?",
+        text: "Start in town with your usual equipment and weapon set. Write down your maximum life, the resistances you rely on and the attributes required by your most demanding gem. Take off just the ring you want to replace. If a skill turns grey, solve that problem first. A damage upgrade for a skill you can no longer use has very little value.",
+        checks: [
+          ["Work out the minimum roll", "Suppose your target is 75% lightning resistance. Without the old ring you have 53%. Your replacement needs to supply 22 percentage points if nothing else changes. A ring with 15% leaves you seven short. This calculation uses the character panel after removal, so you do not have to guess how much of the old bonus was hidden above the cap."],
+          ["Separate requirements from preferences", "Put those 22 points and any missing attributes in the first column. Put extra life, damage and other improvements in a second column. Only compare damage between candidates that pass the first column. If you can cover the gap on boots, include the cost of those boots and check what you lose by taking off the old pair."],
+        ],
+        tip: "Keep the original ring intact. Put the spare in the Crafting Assistant so a disappointing outcome still leaves you with a playable character.",
+        link: ["Open the Crafting Assistant", "/tools/item-analyzer"],
+      },
+      {
+        key: "inspect", heading: "Can this ring roll what you need?",
+        text: "Copy the spare with Ctrl + Alt + C in the English client. Open Paste from game and check the base, rarity and item level against the tooltip. A blank base in the planner represents a fresh start. Using it in place of your partly finished rare can make a blocked modifier look available.",
+        checks: [
+          ["Check the side of the open slot", "Look up the resistance you need in the modifier list and check its category. If it needs a suffix and the only available space is a prefix, adding a random modifier cannot fill that gap. Keep the item for another character or look for a different starting ring."],
+          ["Inspect the tier and modifier group", "Check that your item level can reach a roll high enough to solve the problem. Read both ends of the range. A tier that reaches 22 only at its upper end is a riskier target than one whose minimum is already 22. Check whether another modifier in the same group blocks it."],
+        ],
+        tip: "A line printed on an item is not always a separate explicit modifier. Check the advanced description before counting slots by eye.",
+        link: ["Check modifier groups and tiers", "/database/modifiers"],
+      },
+      {
+        key: "budget", heading: "Price a failed attempt before a successful one",
+        text: "Look for a finished ring that meets your minimum requirements. Compare a few offers in your league and ignore extras you would never pay for separately. Use one currency for every figure. The market board helps convert materials, but a completed currency trade cannot tell you what a player will accept for a particular ring.",
+        checks: [
+          ["Set a ceiling", "Imagine a suitable finished ring costs 12 units and you have 17. If you want to keep the option to buy it, you can risk five units. With materials worth two units per attempt, two attempts cost four. A third would leave only 11. These are example prices, and the calculation assumes each attempt has the same cost."],
+          ["Preview a miss", "In Plan a craft, try a result that fills the last useful slot with something else. Check what it would take to get back to your starting position. If the next try needs a fresh base, include that price too. A cheap first step can become expensive when it consumes the only spare you own."],
+        ],
+        tip: "Materials in your stash still have a use elsewhere. Count their replacement value, especially if you also need them for a weapon upgrade.",
+        link: ["Compare currency rates", "/market"],
+      },
+      {
+        key: "verify", heading: "Test the upgrade before selling the old ring",
+        text: "Equip the candidate and restore the same weapon set you used for the first reading. Check your skill bar, life and resistances again. If the numbers surprise you, take a second look at bonuses on the other ring and on gear that depends on your attributes.",
+        checks: [
+          ["Try a familiar encounter", "Choose a fight you know well. Keep the other equipment and skills fixed. Notice whether you can finish a pack before moving and whether you spend more flask charges than usual. One fast clear can be luck, so compare similar fights before paying for another small damage gain."],
+          ["Keep a fallback", "If the new ring works only with a temporary bonus active, try the start of a boss encounter without that bonus. Keep the old ring for that fight if it gives you a more reliable opening. You can revisit the swap after your next armour upgrade."],
+        ],
+        tip: "Write down the remaining shortfall in your stash notes. The next pair of boots you find might solve the problem without another roll.",
+        link: ["Review your first maps", "/guides/poe-2-endgame-atlas-waystones"],
+      },
+    ],
+    faq: [
+      ["Is an available modifier a guaranteed outcome?", "No. Eligibility tells you the modifier can appear. Other outcomes may still share the pool, and the resulting value can fall below your minimum."],
+      ["Should I spend the full budget if the first attempt works?", "Stop and test the ring. If it already fixes the problem, compare any further improvement with what the same currency could buy in another slot."],
+      ["Why did my resistance barely move after the swap?", "Check whether you were already above the displayed cap. Compare the uncapped values where available and repeat the test with the same weapon set and temporary effects."],
+    ],
+  },
 ];
 
 export const guideEntries: Entry[] = fieldGuides.map((g) => ({

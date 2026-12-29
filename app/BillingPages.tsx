@@ -373,6 +373,33 @@ export async function BillingPage({ kind }: { kind: string }) {
             applicable requirements. Waffo handles requests about its own
             billing records.
           </p>
+          <h2>Chat data and advertising choices</h2>
+          <p>
+            Additional notice, 29 December 2026. We do not use your prompts,
+            screenshots or replies to train our own models or build advertising
+            audiences. The service providers described above process submitted
+            content under their own terms. To remove saved conversations on
+            this device, use Clear chats. For account data requests, email
+            {support} without including private chat text.
+          </p>
+          <h3>Third-party advertising cookies</h3>
+          <p>
+            We currently serve no ads. If we enable Google AdSense, third-party
+            vendors, including Google, may use cookies to serve ads based on
+            your previous visits to this website or other websites. Google and
+            its partners may use advertising cookies to personalize ads based on
+            those visits. Ad providers may receive your IP address, browser
+            identifiers and the address of the page you visit. Cookies and web
+            beacons can help measure impressions, limit repeated ads and detect
+            fraud, even when ads are chosen by page topic.
+          </p>
+          <p>
+            You can turn off personalized Google ads in My Ad Center and block
+            or delete third-party cookies in your browser. Where consent is
+            required, we will ask before using advertising cookies and provide
+            a privacy settings link to change your choices or withdraw consent.
+            Declining personalized ads will not affect access to our guides.
+          </p>
         </>
       )}
       {kind === "refunds" && (

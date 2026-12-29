@@ -35,6 +35,23 @@ const uses: Record<string, string> = {
   "Body Armour":
     "A foundation for your defences. Choose a base that suits how you want to survive incoming hits.",
 };
+const swapChecks: Record<string, string> = {
+  Headhunter:
+    "Compare your defences before the first rare kill, when you have no stolen modifiers.",
+  "Kaom's Heart":
+    "List every skill that reserves Spirit before you commit to this chest.",
+  Astramentis:
+    "Try removing it in town and check which gems you can no longer use.",
+  "The Adorned":
+    "Count the corrupted jewels that match the rarity on your copy before giving up a socket.",
+  "Hand of Wisdom and Action":
+    "Compare the next 20-point breakpoint for Dexterity with the next one for Intelligence.",
+  "Prism of Belief":
+    "Check the exact skill name against your main gem before comparing jewel prices.",
+  Goldrim:
+    "When replacing it, check all three elemental resistances on your character sheet.",
+};
+
 export function gearIntro(
   e: Entry,
   base: string | undefined,
@@ -63,19 +80,32 @@ export function gearIntro(
   if (e.name === "Crude Bow")
     return "A simple bow for your first steps on the coast. Keep your distance and try out arrow skills before settling on a build.";
   if (e.props.Rarity === "Unique")
-    return base
-      ? "A unique take on the " +
+    return (
+      (base
+        ? "A unique take on the " +
           base +
           ". " +
           (uses[e.type] ||
             "Its fixed set of modifiers gives it a different role from a crafted base.")
-      : "A unique item with its own set of modifiers.";
+        : "A unique item with its own set of modifiers.") +
+      uniqueNote(e.name, lines)
+    );
   return (
     uses[e.type] ||
     "A " +
       e.name +
       " can serve as the starting point for a crafted piece of equipment."
   );
+}
+function uniqueNote(
+  name: string,
+  lines: { text: string; qualifier?: string }[],
+) {
+  if (swapChecks[name]) return " " + swapChecks[name];
+  const effect = lines
+    .filter((l) => !l.qualifier && !/[#{}]/.test(l.text))
+    .at(1)?.text;
+  return effect ? " " + effect : "";
 }
 export function prose(e: Entry) {
   const line = e.body

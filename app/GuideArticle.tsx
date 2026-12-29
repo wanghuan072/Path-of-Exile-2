@@ -99,20 +99,28 @@ export function GuideIndex() {
 
 export function GuideArticle({ entry }: { entry: Entry }) {
   const g = fieldGuides.find((x) => entry.href === "/guides/" + x.slug)!;
+  const crafting = g.label === "Crafting";
   const campaign = g.label === "Campaign";
   const next = fieldGuides.find((x) => x !== g)!;
-  const steps = campaign
+  const steps = crafting
     ? ([
-        [Flame, "Act 1", "Freythorn", "+30 Spirit", "act-1"],
-        [Flame, "Act 3", "The Azak Bog", "+30 Spirit", "act-3"],
-        [Flame, "Act 5", "Blighted Crypt", "+40 Spirit", "act-5"],
+        [Flag, "Start", "Keep or replace", "Set a minimum", "compare"],
+        [Compass, "Inspect", "Item details", "Check slots", "inspect"],
+        [Map, "Budget", "Two routes", "Set a ceiling", "budget"],
+        [Crown, "Decide", "Try it on", "Verify the swap", "verify"],
       ] as const)
-    : ([
-        [Map, "Enter", "Map Device", "Use a Waystone", "first-map"],
-        [Compass, "Explore", "Precursor Tower", "Light the Beacon", "tower"],
-        [Skull, "Unlock", "Burning Monolith", "Arbiter of Ash", "monolith"],
-        [Crown, "Ascend", "Origin Tower", "Arbiter of Divinity", "origin"],
-      ] as const);
+    : campaign
+      ? ([
+          [Flame, "Act 1", "Freythorn", "+30 Spirit", "act-1"],
+          [Flame, "Act 3", "The Azak Bog", "+30 Spirit", "act-3"],
+          [Flame, "Act 5", "Blighted Crypt", "+40 Spirit", "act-5"],
+        ] as const)
+      : ([
+          [Map, "Enter", "Map Device", "Use a Waystone", "first-map"],
+          [Compass, "Explore", "Precursor Tower", "Light the Beacon", "tower"],
+          [Skull, "Unlock", "Burning Monolith", "Arbiter of Ash", "monolith"],
+          [Crown, "Ascend", "Origin Tower", "Arbiter of Divinity", "origin"],
+        ] as const);
   return (
     <article className={s.article}>
       <Recent item={entry} />
@@ -133,24 +141,41 @@ export function GuideArticle({ entry }: { entry: Entry }) {
           starters={
             campaign
               ? campaignQuestions()
-              : {
-                  title: "Atlas and Waystones",
-                  questions: [
-                    g.question,
-                    "Which Waystone modifiers are dangerous for my build?",
-                    "How do I keep a supply of Waystones?",
-                    "When should I head for a Precursor Tower?",
-                  ],
-                }
+              : crafting
+                ? {
+                    title: "Craft or buy?",
+                    questions: [
+                      g.question,
+                      "How can I check which modifiers will fit?",
+                      "What should I check before replacing a ring?",
+                      "How can I budget for an upgrade?",
+                    ],
+                  }
+                : {
+                    title: "Atlas and Waystones",
+                    questions: [
+                      g.question,
+                      "Which Waystone modifiers are dangerous for my build?",
+                      "How do I keep a supply of Waystones?",
+                      "When should I head for a Precursor Tower?",
+                    ],
+                  }
           }
         />{" "}
         <Star id={entry.id} />
+        {crafting && (
+          <p>
+            <a href="/tools/item-analyzer">Open the Crafting Assistant →</a>
+          </p>
+        )}
       </header>
       <section className={s.diagram}>
         <h2>
           {campaign
             ? "Where to get 100 Spirit"
-            : "Your route through the Atlas"}
+            : crafting
+              ? "Check your upgrade in four steps"
+              : "Your route through the Atlas"}
         </h2>
         <div>
           {steps.map(([Icon, label, title, reward, key], i) => (
@@ -164,7 +189,7 @@ export function GuideArticle({ entry }: { entry: Entry }) {
           ))}
         </div>
       </section>
-      {!campaign && <MapCheck />}
+      {!campaign && !crafting && <MapCheck />}
       <Checklist slug={g.slug}>
         <div className={s.layout}>
           <nav aria-label="Guide chapters">
@@ -176,14 +201,17 @@ export function GuideArticle({ entry }: { entry: Entry }) {
                 0{i + 1}　{c.heading.split(" · ").at(-1)}
               </a>
             ))}
-            {!campaign && <a href="#map-checker">Check Waystone modifiers</a>}
+            {!campaign && !crafting && (
+              <a href="#map-checker">Check Waystone modifiers</a>
+            )}
             <a href="#questions">FAQ</a>
           </nav>
           <div>
             {g.chapters.map((c, i) => (
               <section className={s.chapter} key={c.key} id={c.key}>
                 <small>
-                  {campaign ? "Campaign" : "Atlas"}　/　0{i + 1}
+                  {campaign ? "Campaign" : crafting ? "Crafting" : "Atlas"}
+                  　/　0{i + 1}
                 </small>
                 <h2>{c.heading}</h2>
                 <p>{c.text}</p>

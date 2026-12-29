@@ -13,6 +13,7 @@ let current = "",
 // Validate before the streaming shell commits HTTP 200.
 export function proxy(req: NextRequest) {
   const path = req.nextUrl.pathname.replace(/\/$/, "");
+  if (path === "/ads.txt") return NextResponse.next();
   // Empty GET controls must not turn an unfiltered list into a noindex URL.
   if (
     (req.method === "GET" || req.method === "HEAD") &&
