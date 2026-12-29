@@ -1,11 +1,24 @@
-import { readFileSync } from "node:fs";
+import { existsSync, readFileSync } from "node:fs";
 import { createRequire } from "node:module";
 import assert from "node:assert/strict";
 import { origin, metadataFor } from "../seo/tdk.js";
 const { parse } = createRequire(import.meta.url)(
   "next/dist/compiled/node-html-parser",
 );
-const built = process.argv[2] === "--built";
+// Managed builders can package the Next output before npm postbuild runs.
+// Use the prebuild checks there and run seo:production against the promoted domain.
+const postbuild = process.argv[2] === "--postbuild";
+if (
+  postbuild &&
+  process.env.VERCEL &&
+  !existsSync(".next/server/app/sitemap.xml.body")
+) {
+  console.log(
+    "Managed build artifacts unavailable. Run npm run seo:production after promotion.",
+  );
+  process.exit(0);
+}
+const built = postbuild || process.argv[2] === "--built";
 const base = built ? origin : process.argv[2] || "http://localhost:3000";
 assert(
   [origin, "http://localhost:3000", "http://127.0.0.1:3000"].includes(base),
