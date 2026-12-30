@@ -257,7 +257,7 @@ export function Analyzer({
       </>
     );
     return m?.href ? (
-      <a className={s.material} href={m.href}>
+      <a className={s.material} rel={m.href.includes("?") ? "nofollow" : undefined} href={m.href}>
         {content}
       </a>
     ) : (
@@ -302,7 +302,7 @@ export function Analyzer({
         <button aria-pressed={view === "dps"} onClick={() => mode("dps")}>
           Compare weapon DPS
         </button>
-        <a href="/database/items?view=rankings">Browse base rankings ↗</a>
+        <a rel="nofollow" href="/database/items?view=rankings">Browse base rankings ↗</a>
       </div>
       {baseId && !selected && (
         <p role="alert">
@@ -574,7 +574,7 @@ export function Analyzer({
                   !item.flags.length && (
                     <a
                       className={s.primary}
-                      href={
+                      rel="nofollow" href={
                         "/tools/item-analyzer?base=" +
                         encodeURIComponent(item.base.id) +
                         "&ilvl=" +
@@ -594,7 +594,7 @@ export function Analyzer({
                 )}
                 {item.base && item.level > 0 && item.level <= 100 && (
                   <a
-                    href={
+                    rel="nofollow" href={
                       "/database/modifiers?base=" +
                       encodeURIComponent(item.base.id) +
                       "&ilvl=" +

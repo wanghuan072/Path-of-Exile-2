@@ -240,7 +240,7 @@ export function GuideArticle({ entry }: { entry: Entry }) {
                     Act {i + 1} quests and areas ↗
                   </a>
                 ) : (
-                  c.link && <a href={c.link[1]}>{c.link[0]} ↗</a>
+                  c.link && <a rel={c.link[1].includes("?") ? "nofollow" : undefined} href={c.link[1]}>{c.link[0]} ↗</a>
                 )}
               </section>
             ))}

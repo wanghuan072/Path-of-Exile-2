@@ -493,7 +493,7 @@ export function Anoint({
                   Use this recipe
                 </button>
                 {!r.only && (
-                  <a href={"/skill-tree?node=" + r.id}>View on tree ↗</a>
+                  <a rel="nofollow" href={"/skill-tree?node=" + r.id}>View on tree ↗</a>
                 )}
               </div>
             </article>

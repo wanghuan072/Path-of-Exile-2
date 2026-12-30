@@ -222,6 +222,7 @@ export function Timeline({
                           .map((e) => (
                             <a
                               key={e.id}
+                              rel={publicHref(e.href, e.name).includes("?") ? "nofollow" : undefined}
                               href={publicHref(e.href, e.name) + "#inspect"}
                             >
                               View {e.name} ↗{" "}

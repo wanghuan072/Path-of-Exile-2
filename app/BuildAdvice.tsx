@@ -221,7 +221,7 @@ export function EndgameTransition({ id }: { id: string }) {
           <p>
             The second stage lists Cast on Elemental Ailment where the first
             uses Flame Wall. Read the trigger conditions in the{" "}
-            <a href="/database/skill-gems?q=Cast+on+Elemental+Ailment">
+            <a rel="nofollow" href="/database/skill-gems?q=Cast+on+Elemental+Ailment">
               skill description
             </a>
             . Check the spell in the trigger socket before testing on a single

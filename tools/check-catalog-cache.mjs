@@ -1,11 +1,21 @@
 // Run after next build, without starting a server.
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
-import { publicLists, publicView } from "../app/catalog-routing.ts";
+import { publicLists, publicView, modifierLocation, readModifierLocation, modifierParams } from "../app/catalog-routing.ts";
 import { catalogPageSize } from "../app/catalog-links.ts";
 const read = (file) => readFileSync(".next/server/app/" + file, "utf8");
 const path = "/database/modifiers";
 const view = (q) => publicView(path, new URLSearchParams(q));
+for (const raw of ["slot=Bow&q=Fire+%26+Ice", "base=b&plan=a,b&page=3", "ilvl=80&type=suffix", "base=a%23b&plan=x%2By"]) {
+  const input = new URLSearchParams(raw);
+  for (const anchor of ["", "#affixes"]) {
+    const share = new URL(path + modifierLocation(input, anchor), "https://pathofexile2.tools");
+    assert.equal(share.search, "");
+    assert.equal(readModifierLocation(share.search, share.hash).toString(), modifierParams(input).toString());
+    assert.equal(readModifierLocation("?" + raw, anchor).toString(), modifierParams(input).toString());
+  }
+}
+assert.equal(modifierLocation(new URLSearchParams("page=2"), "#affixes"), "?page=2#affixes");
 assert.equal(view("entry=foo"), undefined);
 assert.equal(view("page=01").redirect, "");
 assert.equal(view("page=002").redirect, "page=2");

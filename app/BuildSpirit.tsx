@@ -1206,7 +1206,7 @@ export function BuildSpirit({
                 {links.map((g) => (
                   <span key={g.name}>
                     <a
-                      href={
+                      rel="nofollow" href={
                         "/database/support-gems?q=" + encodeURIComponent(g.name)
                       }
                     >

@@ -47,6 +47,19 @@ export function modifierParams(input: URLSearchParams) {
   }
   return out;
 }
+// A shared filter is browser state. Only plain pagination needs another document.
+export function modifierLocation(input: URLSearchParams, hash: string) {
+  const params = modifierParams(input);
+  if (!params.size || (params.size === 1 && params.has("page")))
+    return (params.size ? "?" + params : "") + hash;
+  return (hash === "#affixes" ? "#affixes?" : "#filters?") + params;
+}
+
+export function readModifierLocation(search: string, hash: string) {
+  const fragment = /^#(?:filters|affixes)[?](.+)$/.exec(hash);
+  return modifierParams(new URLSearchParams(fragment?.[1] ?? search));
+}
+
 export function pageMetadataParams(p: Record<string, string>) {
   const keys = Object.keys(p).filter((k) => !isTrackingKey(k));
   const page =

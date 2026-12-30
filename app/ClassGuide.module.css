@@ -95,6 +95,7 @@
 }
 .guide nav a:hover,
 .links a:hover,
+.links button:hover,
 .neighbours a:hover {
   background: #382a1e;
 }
@@ -173,6 +174,13 @@
   margin-top: 6px;
   font-size: 13px;
 }
+.links button {
+  background: transparent;
+  color: var(--gold);
+  font: inherit;
+  cursor: pointer;
+}
+.links button,
 .links a {
   padding: 4px 9px;
   border: 1px solid var(--edge);

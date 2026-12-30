@@ -1,19 +1,19 @@
 {
   "/tools": {
-    "hash": "4b6a3010215eec6dd4c6f87153b644db4fb1b78ed343d02eb3ec75f943d62613",
-    "date": "2026-12-29"
+    "hash": "d0fd6576eb835c1720b97a00db874d02fc5405c5e25a0df119aab68402f023b3",
+    "date": "2026-12-30"
   },
   "/tools/item-analyzer": {
-    "hash": "f99d8f67212142edaec2ec1b72bf6491d4ecb2baf9b846d80b763543979d9e89",
-    "date": "2026-12-25"
+    "hash": "983a486ba7a5bb53ce9bd825a2020c6821a39dcaf1fc5565dc70a8be6077ae63",
+    "date": "2026-12-30"
   },
   "/market": {
-    "hash": "e9d360bcb9d991e8e0676ca94ddd7d240e490adb878a3c9edb78f26b8c5b2b08",
-    "date": "2026-12-25"
+    "hash": "9edf07944e709d276c8c399c7b2b2bb43f73b5d8c94469a33b221e4180175ec5",
+    "date": "2026-12-30"
   },
   "/tools/anoint-calculator": {
-    "hash": "7a4e7506ec72dba1daa3f6503796e683a6ebfeacdab1941ad1063274b16efb92",
-    "date": "2026-12-25"
+    "hash": "fb4ec1b8d86137147034935ea2e1ef8a2896b19815d99fc15fe4a18d7a7a714e",
+    "date": "2026-12-30"
   },
   "/": {
     "hash": "c6f5850ef9319b1d017710c7016e941d45c1a294d448f1e42cc8ad8a7f558190",
@@ -28,8 +28,8 @@
     "date": "2026-12-25"
   },
   "/guides": {
-    "hash": "15347f144ad59bbbddea06129f7eb7a35773b8dcb8c73298878ba548ab58a02a",
-    "date": "2026-12-29"
+    "hash": "d6dfac5b6c6a13ef798ac7094d8259f97b3a89523c8385b9fc59d7419e50b4c5",
+    "date": "2026-12-30"
   },
   "/campaign": {
     "hash": "8bb7c6cf7d5c98b06f97c11a89ed44bc8d3b4ba2895770db20f36ff236a897a2",
@@ -40,52 +40,52 @@
     "date": "2026-12-29"
   },
   "/skill-tree": {
-    "hash": "ca58d9aae736d313fd3c279cbe72e87cc59392586d71ede183bcee8a7bf64be4",
-    "date": "2026-12-23"
+    "hash": "b3e05a65771171743f9e0ce23617d25a4b8cd9e5ae962ffc880d77886932a705",
+    "date": "2026-12-30"
   },
   "/updates": {
-    "hash": "0073163c7420313086f5415a206ec203daf13d19559089fbe87cdec593b3d825",
-    "date": "2026-12-29"
+    "hash": "86da37f818bc1552805d01795b6e8cac0ea8ad7a8d1c2c47a321a07a27db5072",
+    "date": "2026-12-30"
   },
   "/database": {
     "hash": "2a62759815dc22f51bf734f7d20861199fd6f032c326feb34666791c0890a6ab",
     "date": "2026-12-29"
   },
   "/database/essences": {
-    "hash": "64810b82d0600d3b42fb3e6b7c8460bb639f3eeaeca3fda9f43ebb6666984b75",
-    "date": "2026-12-29"
+    "hash": "84a64cba3f5e9d7e122938f7f2f6674e6ec27dec32f1328a2697ad20a818a50b",
+    "date": "2026-12-30"
   },
   "/database/omens": {
-    "hash": "a7f312ff1bcee402518f7d98412eca5131565ca8726b96e465268edcba8e0e65",
-    "date": "2026-12-29"
+    "hash": "6c10bf02fc7ec2383f063d38dc647bff10212a9cfc90f6c2be1b77bb1d501fac",
+    "date": "2026-12-30"
   },
   "/database/augments": {
-    "hash": "945bdbea9aa2420ced13e1fe16e01c25420422017d0b1795333ac827fc5b2e8b",
-    "date": "2026-12-29"
+    "hash": "6ac99233712b13d75ee2709f92712a1e1c3e3a0620c2547496b17fd6d82c5a97",
+    "date": "2026-12-30"
   },
   "/database/items": {
-    "hash": "678b8c70c81034a29baa7071ec082a41d222b8b9256a0c80d307378c6d98f257",
-    "date": "2026-12-28"
+    "hash": "80a7ab69c7902f14f3eb2241c27bf3e98520f689504afb43aeba96183fbc8f20",
+    "date": "2026-12-30"
   },
   "/database/unique-items": {
-    "hash": "7aea6053b2db8b00cae89fc825e6f59f893557175fd71d4ca71f4d0a721935e2",
-    "date": "2026-12-29"
+    "hash": "fcc8e7ac50d160aecba9d61366a87c29daf5385bcc6bde5af1fa22a250c8e684",
+    "date": "2026-12-30"
   },
   "/database/skill-gems": {
-    "hash": "fb6ff6bdeb9e20b062f1cecba771f5f70b1d4035e7651910d37b0fae26e0cc8a",
-    "date": "2026-12-29"
+    "hash": "43936e21c7d1c78553b32550dae329292c2ad7e66d3a7f7ed69b091b3dbaa360",
+    "date": "2026-12-30"
   },
   "/database/support-gems": {
-    "hash": "3972d35f39fe48310fe85cb783dce091ba0dff44d4c6024e528219cbdbdb074e",
-    "date": "2026-12-29"
+    "hash": "a866461aa56c69e6fa2f6091e44d21e774b4712e50f31a1209c67efed0cd9486",
+    "date": "2026-12-30"
   },
   "/database/modifiers": {
-    "hash": "dedecf509a75052351970003ff1c98d4ad68d9e3071f30d21f33bbee63b0f715",
-    "date": "2026-12-25"
+    "hash": "fcacc91ab04260ad2ba3ac1b15601c4b415fd5d11e634914c29774af3ed583b7",
+    "date": "2026-12-30"
   },
   "/database/currency": {
-    "hash": "42538eaa2ba4daee8eb747902cf1b310c5354c796df1009bde6c5729bc0b3197",
-    "date": "2026-12-28"
+    "hash": "bb201f457297f3eb5e237188f242d9b352ee7a46b58fdf128237a8e86b74322a",
+    "date": "2026-12-30"
   },
   "/database/bosses": {
     "hash": "a28fc83eaaa0dd6f63eac4541d2c654e475037c3f4c6a97f051edb3ceb28977c",
@@ -100,20 +100,20 @@
     "date": "2026-12-29"
   },
   "/pricing": {
-    "hash": "40f28237937f9680c41361a403710fc9b067d52b98402da0966f65b920594aee",
-    "date": "2026-12-22"
+    "hash": "e2826984ba14fc7a612f91c6e694f500c8ee5e02027cf5e82677b26c68fae09e",
+    "date": "2026-12-30"
   },
   "/refunds": {
-    "hash": "d2aa6134d770f0b2aa8f0556005f1cad8bdea8f9dc68ef4685e0eca9a1dc055b",
-    "date": "2026-12-21"
+    "hash": "c22f7d966231320ed3f3f869c5fc2b2b03477a1bdcec1dbc3d7ec01fb2614aa8",
+    "date": "2026-12-30"
   },
   "/legal/privacy-policy": {
     "hash": "e436494b6d458b8242c1c69e5463f5214ae3a5c1fd6b1538c35493295756217e",
     "date": "2026-12-29"
   },
   "/legal/terms-of-service": {
-    "hash": "9ee750a8205d18188eb0eb006a6c8ae8997d48f49d967fbb5fdbc55eb93a9645",
-    "date": "2026-12-22"
+    "hash": "d2c8e484222d4cea8e051f9f004b0fb93767f59344fc5bd817ad9d1604a9455e",
+    "date": "2026-12-30"
   },
   "/legal/acceptable-use-policy": {
     "hash": "c7e18c4fa0e8c141988f10b418ff64f1ba5c3d453ce448bd82588f8512f7380c",
@@ -136,124 +136,124 @@
     "date": "2026-12-22"
   },
   "/classes/witch": {
-    "hash": "0a7e3c0d12857080700d768f22576ef65b108c5edeb6e275acda3fdb886802df",
-    "date": "2026-12-29"
+    "hash": "6b32fc79041f699416915f097e8621faaab2822e88a5df1a642862e1fbee7c9d",
+    "date": "2026-12-30"
   },
   "/classes/ranger": {
-    "hash": "d80387362f6261cabb553c34ee043fb55ab2860966eed08543d3ea14283db756",
-    "date": "2026-12-29"
+    "hash": "86a49b9b048bd4ee494cc086e5f76b312d7584b8c1d4679c04d29a587f8bea46",
+    "date": "2026-12-30"
   },
   "/classes/duelist": {
-    "hash": "bcfc32c0401ddb571cb1bae99b8194a1757e5cfb66b02d99e70e8c0b0a8614fb",
-    "date": "2026-12-29"
+    "hash": "61deab3229437ec5f80ed1f09fa7b12243955a356733c8739239ebabdbfffaa0",
+    "date": "2026-12-30"
   },
   "/classes/shadow": {
-    "hash": "3383e22c1474a5f34b201f53d15cabbfe64b36715b9474623179fd730367e664",
-    "date": "2026-12-29"
+    "hash": "0faed2025092a48bd196950464a28bd85f8377b2ef1c94a0d734445661a33efb",
+    "date": "2026-12-30"
   },
   "/classes/warrior": {
-    "hash": "4627d05d7747325e91a9c39ccf14f908a82b0b457d6e039dc8181f0fbb422c82",
-    "date": "2026-12-29"
+    "hash": "c96b91ba2a8d174a05d3f1c1e48a09817e8bca26f6064059f508d7fd2ce0618d",
+    "date": "2026-12-30"
   },
   "/classes/sorceress": {
-    "hash": "9148827a39e6136c20e22b353492bf2602329e4a0c31967f5d9584443f0d3943",
-    "date": "2026-12-29"
+    "hash": "8690de91754a91d071d4a432fbe9595e89cd134d52ed87aac742fc7cf1e3c222",
+    "date": "2026-12-30"
   },
   "/classes/huntress": {
-    "hash": "774d9d7dd1fd59e17ed2d252f78114ef630e322b6eda0ef9bffff7bbf731e57f",
-    "date": "2026-12-29"
+    "hash": "c0c57a2f7b42cb926acf4405be569ff22f837a52762b50e0c34432d3af73ca58",
+    "date": "2026-12-30"
   },
   "/classes/mercenary": {
-    "hash": "73780d2371b3c77d470c897d6b1506e1e30c3a2b45625c9fd4ef505d6cba0721",
-    "date": "2026-12-29"
+    "hash": "70e8ab9f404ff75e9646ea090fdea33c1b7db88e6055f97c45760e05ed9e8edd",
+    "date": "2026-12-30"
   },
   "/classes/monk": {
-    "hash": "8c2334681769e17f1989ddd857feae50872eb8388972c7a2028a90fef5281b8b",
-    "date": "2026-12-29"
+    "hash": "2daf811f2d6f432eae06370abdc40cf8cc8fc308d191d34667bc107c2c530be6",
+    "date": "2026-12-30"
   },
   "/classes/druid": {
-    "hash": "c3048dc63002a82a73e80e96a1295b0af1735949d6438dbf637854800cbd1dca",
-    "date": "2026-12-29"
+    "hash": "ccbe9569588d33f7b1386fb7e0b0c716d70baa117c783ee78b5b172eb6e8ea42",
+    "date": "2026-12-30"
   },
   "/builds/ice-shot-deadeye": {
-    "hash": "c5dd9a5e0029a9c49b99696d825ed936b99e6e0c18a5b2639d5752eb394c8943",
-    "date": "2026-12-29"
+    "hash": "a4c5eec0ffe430631a17f5d244de830823f70df49be403d6933443505304d0cf",
+    "date": "2026-12-30"
   },
   "/builds/rolling-slam-titan": {
-    "hash": "a2e4189e408a5a7940041e657839f4d639f32a6bed20341212fc73aa078b7620",
-    "date": "2026-12-29"
+    "hash": "98c2bc772ee9d2b82c86c0ffac61bdd76a6ed2b88cc23749b0382fe056e5a613",
+    "date": "2026-12-30"
   },
   "/builds/arc-stormweaver": {
-    "hash": "563a09028d74d5fced6636eec4fac63d34aabcad8a7504281c5cf9e528fd4bb5",
-    "date": "2026-12-29"
+    "hash": "43fb1a0aca5ee0b212121e1af271836a7598d1766e4a15f9a77f8a3da2b31dbe",
+    "date": "2026-12-30"
   },
   "/builds/guides/poison-shadow-infiltrator": {
-    "hash": "21b90dddbc4e17fad3617756f64c36478f247cf7e6a887ecf353adae1e62f1b4",
-    "date": "2026-12-29"
+    "hash": "521fb35719559be31847dc7394012e5546b3a655a31f0b9edeb68090d52142f5",
+    "date": "2026-12-30"
   },
   "/builds/guides/cyclone-duelist": {
-    "hash": "4cb5573ffd51d9aee563834596249fee6482839a901090b6e2c5ebc23e6c1b1b",
-    "date": "2026-12-29"
+    "hash": "558d7a46651dea6736311d10cb789c4c6aaa16b83a2a49bb3744a572f65db0a5",
+    "date": "2026-12-30"
   },
   "/builds/guides/cyclone-duelist-endgame": {
-    "hash": "2a06f18f5dc8d8f4e6d721c476b008621eeff245b66b5e94d07f69867e3ebd16",
-    "date": "2026-12-29"
+    "hash": "47314a5dfc3f0d15b0f43829a144249166b6e87128cfbbbbb5027e71a7cddebf",
+    "date": "2026-12-30"
   },
   "/builds/guides/earthshatter-warbringer": {
-    "hash": "4e22ec91f91398f31341c94d5d80fa9040678ec3a16f49df04e39ee3bf14d90f",
-    "date": "2026-12-29"
+    "hash": "f38b41a3ed5053e5a76ad81aba12c11053ced16cdab5541df4ba6f5e8e6392e3",
+    "date": "2026-12-30"
   },
   "/builds/guides/essence-drain-contagion-lich-endgame": {
-    "hash": "5903781424f2e9a3efae84286ace8fd463f71e9e0f22970b256c4b70e87c67b6",
-    "date": "2026-12-29"
+    "hash": "dadf1539ec485fa9fc09fbaeb1ed9f839b03054ff35439409a189cc75c984bb1",
+    "date": "2026-12-30"
   },
   "/builds/guides/essence-drain-contagion-lich": {
-    "hash": "5f305d7a837673855c88c2c56aedecb5103e9a3722fa6dc8a44d1abae4cf5d9f",
-    "date": "2026-12-29"
+    "hash": "9a358f762500090827996978614e6f0987548f98bdd4889f64d51dfe48d5eb20",
+    "date": "2026-12-30"
   },
   "/builds/guides/grenade-tactician": {
-    "hash": "165414e7dce6c994dc10742e89043736285bfa7eaf1b818cb36e1affa616ef24",
-    "date": "2026-12-29"
+    "hash": "339a32519bd14e8bcb600d6348aa4a267056214b45d7038500054d85e59c2cb2",
+    "date": "2026-12-30"
   },
   "/builds/guides/lightning-arrow-deadeye": {
-    "hash": "dc925c68ddb3c8c97843031f95eb542f6371fd79592d5e788013620871492ee5",
-    "date": "2026-12-29"
+    "hash": "455856340cc50e807b4d7ad99cd740a37aabefab76ccb2d85d5d1000aa81dbcf",
+    "date": "2026-12-30"
   },
   "/builds/guides/plant-oracle-druid": {
-    "hash": "d89c873cd60c98be8800897c7ea9b49b3ab5c0cfe03250908e7dea55a334f5d1",
-    "date": "2026-12-29"
+    "hash": "4816b280977022eaf6a3c9db4188d9fbb3e78fd77d9eb14abbf08e76660f43c0",
+    "date": "2026-12-30"
   },
   "/builds/guides/poisonburst-arrow-acolyte-of-chayula": {
-    "hash": "4af91ca42663ffe2b9fbb04d81ab72c81bbc47525d9a51464fabde0e273bf9cf",
-    "date": "2026-12-29"
+    "hash": "294e1a48414d72c258d042f263848fbed78cbfcd4d0225dabc9d53915f9d5a53",
+    "date": "2026-12-30"
   },
   "/builds/guides/shrapnel-dart-trap-infiltrator": {
-    "hash": "90a6b57a29debf603d7a4c3532bbafa230541bb614585c91daade4ee15befd30",
-    "date": "2026-12-29"
+    "hash": "99f874096024c79e1adcb8acd7d13b7f09e6a84e9627ab6152a58061c6693a43",
+    "date": "2026-12-30"
   },
   "/builds/guides/skeletal-sniper-infernalist": {
-    "hash": "eacab6cd8562989ba381a570213149b62e40e19aa4336be8272ee7447c753100",
-    "date": "2026-12-29"
+    "hash": "31390fa305bb21131b6851ea223d4a8d71b127cb2f0a80d4d8b736f5960125cc",
+    "date": "2026-12-30"
   },
   "/builds/guides/spark-stormweaver-endgame": {
-    "hash": "83d9a15149295ec3b98f85b1e1a62e32fbf5f60ed53cd9e291491064243fbb33",
-    "date": "2026-12-29"
+    "hash": "e62f50ce58b0bca9639b69b47148fb2a40cf090762b3888129d640535eb7146b",
+    "date": "2026-12-30"
   },
   "/builds/guides/ember-fusillade-stormweaver": {
-    "hash": "2d47d719f70e972132cb53292d898a85b4eb741827ef87386d150b56fc971526",
-    "date": "2026-12-29"
+    "hash": "a448a7b680507aa6efe1b6082420fce1f75cc79c628bf929bf4b2eb8236920fa",
+    "date": "2026-12-30"
   },
   "/builds/guides/trap-shadow-infiltrator-endgame": {
-    "hash": "345e70aaf9fddb2b8a05e8a96ad3ffadf420d1de4df0be3682e9dfbf737441d7",
-    "date": "2026-12-29"
+    "hash": "74809fe027d2ffca53186359e2edfe554dc4acd890175fdb76cb3c06d97fabc9",
+    "date": "2026-12-30"
   },
   "/builds/guides/spear-spirit-walker": {
-    "hash": "0e5bb77434cf6f9c3631145bd02c5b572e390a5846fb8eb7050556f577279069",
-    "date": "2026-12-29"
+    "hash": "b8fecc5810c340ed74dbdd64016089d2a1fd5ffb814fbcf662e1bcc89108fc00",
+    "date": "2026-12-30"
   },
   "/builds/guides/whirling-martial-artist": {
-    "hash": "f842ba244743f63bfd3d1bad7d3b17e7cda5ed6ba4b5061274e28f0c97ac9372",
-    "date": "2026-12-29"
+    "hash": "ff7a0b4eba023bb3850d7b0ff1dc6bd0a44dad97173627d3f66e5ac1d58e4141",
+    "date": "2026-12-30"
   },
   "/campaign/act-1": {
     "hash": "5b872db5e672aaaa7f89e1a435e1fb1a93247e7fd6a946bbf7cf9951e9c441b3",
@@ -280,15 +280,15 @@
     "date": "2026-12-29"
   },
   "/guides/poe-2-campaign-permanent-rewards": {
-    "hash": "1724c11cf724804dca23cba3ccb5008505f1945f3aadccd20078ad989fccb202",
-    "date": "2026-12-29"
+    "hash": "42027afe1337fc863fc2be4b75a43232195f182e9618b2ed29491f5cb1fbe70a",
+    "date": "2026-12-30"
   },
   "/guides/poe-2-endgame-atlas-waystones": {
-    "hash": "b71132b97350cc926256d9946092e66a5dba93fa05aa74eb4528003c41376edb",
-    "date": "2026-12-29"
+    "hash": "64d9c3bcbd71be9ed03a57e903f040fc04daf98626192fcec423c3de99476554",
+    "date": "2026-12-30"
   },
   "/guides/poe-2-craft-or-buy": {
-    "hash": "4b9c84a6bcbf310579409fdf6b7c192bce382c7571a6f2c1768b264e418e5d65",
-    "date": "2026-12-29"
+    "hash": "bb04dad06d2051d9006c91accd372b71cacec5f9379575c2f44031cee8d95ca8",
+    "date": "2026-12-30"
   }
 }

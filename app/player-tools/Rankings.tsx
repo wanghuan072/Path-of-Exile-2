@@ -317,7 +317,7 @@ export function Rankings({
                 );
               })}
             </div>
-            <a href={"/database/modifiers?base=" + encodeURIComponent(base.id)}>
+            <a rel="nofollow" href={"/database/modifiers?base=" + encodeURIComponent(base.id)}>
               View full modifier pool ↗
             </a>
           </section>

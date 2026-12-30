@@ -5,7 +5,7 @@ import type { config } from "./db";
 import { Ask } from "./Chat";
 import { Preview } from "./Preview";
 import { modifierSearchText } from "./modifier-search";
-import { modifierParams } from "./catalog-routing";
+import { modifierLocation, readModifierLocation } from "./catalog-routing";
 import { catalogPageSize } from "./catalog-links";
 import s from "./workbench.module.css";
 type Entry = ModifierIndex["rows"][number];
@@ -112,10 +112,13 @@ export function ModifierControls({
   useEffect(() => {
     const controller = new AbortController();
     const sync = () => {
-      const input = new URLSearchParams(location.search);
-      setParams(
-        input.has("entry") ? params : Object.fromEntries(modifierParams(input)),
-      );
+      if (new URLSearchParams(location.search).has("entry")) {
+        setParams(params);
+        return;
+      }
+      setParams(Object.fromEntries(readModifierLocation(location.search, location.hash)));
+      if (location.hash.startsWith("#affixes?"))
+        requestAnimationFrame(() => document.getElementById("affixes")?.scrollIntoView());
     };
     fetch("/api/modifier-index?v=" + encodeURIComponent(settings.snapshot), {
       signal: controller.signal,
@@ -134,22 +137,23 @@ export function ModifierControls({
         if (!controller.signal.aborted) setError(true);
       });
     window.addEventListener("popstate", sync);
+    window.addEventListener("hashchange", sync);
     return () => {
       controller.abort();
       window.removeEventListener("popstate", sync);
+      window.removeEventListener("hashchange", sync);
     };
   }, [settings.snapshot, params]);
   function navigate(url: string) {
     const next = new URL(url, location.href);
-    next.search = modifierParams(next.searchParams).toString();
-    url = next.pathname + next.search + next.hash;
+    url = path + modifierLocation(next.searchParams, next.hash);
     if (!ready) {
       location.assign(url);
       return;
     }
     history.pushState(null, "", url);
-    setParams(Object.fromEntries(new URLSearchParams(location.search)));
-    if (location.hash === "#affixes")
+    setParams(Object.fromEntries(readModifierLocation(location.search, location.hash)));
+    if (next.hash === "#affixes")
       requestAnimationFrame(() =>
         document.getElementById("affixes")?.scrollIntoView(),
       );

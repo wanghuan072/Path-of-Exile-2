@@ -137,6 +137,19 @@ if (!built)
     if (path.startsWith("/builds/guides/") && links.size < 2)
       failures.push("Insufficient inbound links " + path);
   }
+// Keep pagination discoverable. Interactive filter combinations should never
+// become crawl paths, including relative hrefs on the current document.
+for (const url of followed) {
+  const u = new URL(url, origin);
+  if (!/^\?page=[1-9]\d*$/.test(u.search) ||
+      !/^\/(?:database\/[^/]+|builds)$/.test(u.pathname))
+    failures.push("Unexpected followable filter " + url);
+}
+for (const url of params) {
+  const u = new URL(url, origin);
+  if (u.pathname === "/database/modifiers" && u.searchParams.has("plan"))
+    failures.push("Modifier combination exposed as link " + url);
+}
 const pairs = [];
 for (const [x, a] of pages)
   for (const [y, b] of pages)

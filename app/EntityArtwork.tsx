@@ -1,5 +1,4 @@
 import { cache } from "react";
-import Image from "next/image";
 import fs from "node:fs";
 import { db } from "./db";
 import { matchesArtwork } from "./local-artwork";
@@ -88,13 +87,16 @@ function ArtworkImage({
   viewable: boolean;
 }) {
   const img = (
-    <Image
+    // Content-addressed files already change URL when their bytes change.
+    // eslint-disable-next-line @next/next/no-img-element
+    <img
+      loading="lazy"
+      decoding="async"
       alt={asset.name}
       className={detail ? s.full : s.thumb}
       src={asset.src}
       width={asset.width}
       height={asset.height}
-      unoptimized
       data-entity-art={id}
     />
   );

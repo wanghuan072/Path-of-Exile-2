@@ -297,9 +297,11 @@ export function ClassGuide({
             <summary>Suggested supports ({supports.length})</summary>
             <div className={s.links}>
               {supports.map((g) => (
-                <a key={g.id} rel="nofollow" href={publicHref(g.href, g.name)}>
-                  {g.name}
-                </a>
+                <form key={g.id} action="/database/support-gems" method="get">
+                  <button type="submit" name="q" value={g.name}>
+                    {g.name}
+                  </button>
+                </form>
               ))}
             </div>
           </details>

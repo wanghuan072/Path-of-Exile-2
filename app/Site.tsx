@@ -347,7 +347,7 @@ function Rows({ rows, compact = false }: { rows: Entry[]; compact?: boolean }) {
               )}
             </Preview>
           ) : (
-            <a href={publicHref(e.href, e.name)}>
+            <a rel={publicHref(e.href, e.name).includes("?") ? "nofollow" : undefined} href={publicHref(e.href, e.name)}>
               <EntityArtwork id={e.id} />
               <span>
                 <strong>{e.name}</strong>
@@ -1110,7 +1110,7 @@ function Details({ e, p }: { e: Entry; p: Record<string, string> }) {
               <a
                 key={x}
                 className={x === stage ? s.primary : s.btn}
-                href={"?stage=" + x}
+                rel="nofollow" href={"?stage=" + x}
               >
                 {x.replace("-", " ")}
               </a>

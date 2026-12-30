@@ -112,7 +112,7 @@ export function Supplies({
                 <Thumb src={r.image} />
                 <div>
                   <a
-                    href={
+                    rel="nofollow" href={
                       "/database/" + path + "?q=" + encodeURIComponent(r.name)
                     }
                   >

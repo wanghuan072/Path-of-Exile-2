@@ -11,6 +11,7 @@ const checkpoints = JSON.parse(
   fs.readFileSync("data/build-checkpoints.json", "utf8"),
 );
 for (const url of urls.filter((p) => p.startsWith("/builds/guides/"))) {
+  assert.ok(routesFor(url)?.rows.some(([, , , href]) => urls.includes(href)), "Missing contextual route for " + url);
   const tip = checkpoints[url.split("/").at(-1)];
   assert(tip?.length === 4 && tip.every(Boolean), url);
   const related = "/builds/guides/" + tip[2];

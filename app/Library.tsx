@@ -1022,16 +1022,12 @@ function BuildGuide({ guide }: { guide: Guide }) {
                             )}
                             {entry &&
                               (canCheck ? (
-                                <a
-                                  className={s.typeCheck}
-                                  rel="nofollow"
-                                  href={
-                                    "/database/support-gems?skill=" +
-                                    encodeURIComponent(entry.id)
-                                  }
-                                >
-                                  Check support types
-                                </a>
+                                <form action="/database/support-gems" method="get">
+                                  <input type="hidden" name="skill" value={entry.id} />
+                                  <button type="submit" className={s.typeCheck}>
+                                    Check support types
+                                  </button>
+                                </form>
                               ) : (
                                 <span>Verify supports in game</span>
                               ))}
@@ -2633,13 +2629,13 @@ function MaterialList({ path, p }: { path: string; p: Filters }) {
           ))}
           <a
             aria-current={view === "forge" ? "page" : undefined}
-            href="/database/augments?view=forge"
+            rel="nofollow" href="/database/augments?view=forge"
           >
             Runeforging
           </a>
           <a
             aria-current={view === "catalysts" ? "page" : undefined}
-            href="/database/augments?view=catalysts"
+            rel="nofollow" href="/database/augments?view=catalysts"
           >
             Catalysts
           </a>
@@ -2772,7 +2768,7 @@ function ItemCatalog({
         >
           <nav className={s.tabs} aria-label="Item collections">
             <a href="/database/items">Items</a>
-            <a href="/database/items?view=rankings" aria-current="page">
+            <a rel="nofollow" href="/database/items?view=rankings" aria-current="page">
               Base Rankings
             </a>
             <a href="/database/unique-items">Unique Items</a>
@@ -2913,7 +2909,7 @@ function ItemCatalog({
           >
             Items
           </a>
-          <a href="/database/items?view=rankings">Base Rankings</a>
+          <a rel="nofollow" href="/database/items?view=rankings">Base Rankings</a>
           <a
             href="/database/unique-items"
             aria-current={uniqueOnly ? "page" : undefined}

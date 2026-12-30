@@ -74,7 +74,7 @@ export async function BillingPage({ kind }: { kind: string }) {
             </ul>
             {billing && !paused ? (
               <>
-                <a className={s.primary} href={monthlySignup}>
+                <a className={s.primary} rel="nofollow" href={monthlySignup}>
                   {billing.environment === "test"
                     ? "Open test checkout"
                     : "Continue with Monthly"}
@@ -146,7 +146,7 @@ export async function BillingPage({ kind }: { kind: string }) {
           <details>
             <summary>How do I cancel or request a refund?</summary>
             <p>
-              Open <a href={subscriptionSection}>Account → Billing</a> and
+              Open <a rel="nofollow" href={subscriptionSection}>Account → Billing</a> and
               choose <strong>Manage renewal in Waffo</strong>, or use the link
               in your Waffo receipt. Cancel at least 48 hours before renewal.
               For a past charge, request a refund separately. See our{" "}
@@ -158,7 +158,7 @@ export async function BillingPage({ kind }: { kind: string }) {
             <summary>Where can I find a receipt?</summary>
             <p>
               Use your Waffo receipt email to open the Buyer Portal. You can
-              also check your order in <a href={subscriptionSection}>Billing</a>
+              also check your order in <a rel="nofollow" href={subscriptionSection}>Billing</a>
               . See the {paymentTerms}.
             </p>
           </details>
@@ -239,7 +239,7 @@ export async function BillingPage({ kind }: { kind: string }) {
             to check your billing status or update your payment method.
           </p>
           <p>
-            Manage your plan from <a href={subscriptionSection}>Account</a>. Our{" "}
+            Manage your plan from <a rel="nofollow" href={subscriptionSection}>Account</a>. Our{" "}
             <a href="/refunds">Cancellation and Refund Policy</a> explains how
             to stop renewal, verify the date access ends and request a refund.
           </p>
@@ -422,7 +422,7 @@ export async function BillingPage({ kind }: { kind: string }) {
           <ol>
             <li>Sign in to the site account you used at checkout.</li>
             <li>
-              Open <a href={subscriptionSection}>Account → Billing</a> and
+              Open <a rel="nofollow" href={subscriptionSection}>Account → Billing</a> and
               select <strong>Manage renewal in Waffo</strong>. You can also open
               the Buyer Portal from your Waffo receipt.
             </li>
