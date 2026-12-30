@@ -12,6 +12,19 @@ export default function Layout({ children }: { children: React.ReactNode }) {
   const { chatEnabled, visionEnabled } = getAIConfig();
   return (
     <html lang="en">
+      <head>
+        <script
+          async
+          src="https://www.googletagmanager.com/gtm.js?id=GTM-KZB97H95"
+        />
+        <script
+          dangerouslySetInnerHTML={{
+            __html: `window.dataLayer = window.dataLayer || [];
+function gtag(){dataLayer.push(arguments);}
+gtag('js', new Date());`,
+          }}
+        />
+      </head>
       <body>
         <script
           type="application/ld+json"
