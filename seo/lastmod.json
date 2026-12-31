@@ -1,19 +1,19 @@
 {
   "/tools": {
-    "hash": "d0fd6576eb835c1720b97a00db874d02fc5405c5e25a0df119aab68402f023b3",
-    "date": "2026-12-30"
+    "hash": "d82d2a38c38588cfff688d43ed0e062781b927569cfc524174b261fd40a32c0a",
+    "date": "2026-12-31"
   },
   "/tools/item-analyzer": {
-    "hash": "983a486ba7a5bb53ce9bd825a2020c6821a39dcaf1fc5565dc70a8be6077ae63",
-    "date": "2026-12-30"
+    "hash": "ef521db0ca94136383202a05e5068cfd448331e5941d980f574332cab5339e66",
+    "date": "2026-12-31"
   },
   "/market": {
-    "hash": "9edf07944e709d276c8c399c7b2b2bb43f73b5d8c94469a33b221e4180175ec5",
-    "date": "2026-12-30"
+    "hash": "8526b453ede58956d4e8643d6119101484ff6dd3a9aa09a8c704f97dd5683b70",
+    "date": "2026-12-31"
   },
   "/tools/anoint-calculator": {
-    "hash": "fb4ec1b8d86137147034935ea2e1ef8a2896b19815d99fc15fe4a18d7a7a714e",
-    "date": "2026-12-30"
+    "hash": "6e81017304680b7c8dfa3907327b23828d01bb02adf854bdec3ec91b17fb0781",
+    "date": "2026-12-31"
   },
   "/": {
     "hash": "c6f5850ef9319b1d017710c7016e941d45c1a294d448f1e42cc8ad8a7f558190",
@@ -64,12 +64,12 @@
     "date": "2026-12-30"
   },
   "/database/items": {
-    "hash": "80a7ab69c7902f14f3eb2241c27bf3e98520f689504afb43aeba96183fbc8f20",
-    "date": "2026-12-30"
+    "hash": "88fbf3c293e9962e2430cc476e91d00c9c6e72afefa1e7ed7800cc67146c691a",
+    "date": "2026-12-31"
   },
   "/database/unique-items": {
-    "hash": "fcc8e7ac50d160aecba9d61366a87c29daf5385bcc6bde5af1fa22a250c8e684",
-    "date": "2026-12-30"
+    "hash": "8d0554fce3294c017f5b5e2e03af589e5cc487cf5f2bfb413435ecccf2400094",
+    "date": "2026-12-31"
   },
   "/database/skill-gems": {
     "hash": "43936e21c7d1c78553b32550dae329292c2ad7e66d3a7f7ed69b091b3dbaa360",
